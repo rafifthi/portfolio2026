@@ -1,13 +1,4 @@
-import type { DesktopItem, Note, Photo, MailMessage, StudyCase, Playlist } from "./types";
-
-/**
- * Static desktop items. Positions come from `src/lib/desktop-layout.ts` (the
- * single source of truth) — there is deliberately no `x`/`y` here anymore.
- */
-export const desktopItems: DesktopItem[] = [
-  { id: "readme", label: "README.txt", image: "/icons/readme-md.svg", appId: "readme" },
-  { id: "cv", label: "CV.pdf", image: "/icons/cv-pdf.svg", appId: "cv" },
-];
+import type { Note, Photo, StudyCase, Playlist } from "./types";
 
 export const notes: Note[] = [
   {
@@ -74,59 +65,6 @@ export const notes: Note[] = [
       "Institution: Google (via Coursera)\nCertification: Foundation of UX Design\nYear: 2022\n\nDescription: Completed Google's Foundation of UX Design course, covering core UX principles, user research, wireframing, and prototyping.",
     date: "2022",
   },
-  {
-    id: "n9",
-    folder: "Goals",
-    title: "Q2 Personal Goals",
-    content:
-      "- Run 5K under 25 minutes\n- Learn to cook 10 new dishes\n- Read 4 books\n- Travel to one new city\n- Save 30% of income",
-    date: "Apr 1, 2026",
-  },
-  {
-    id: "n10",
-    folder: "Goals",
-    title: "Side Project Ideas",
-    content:
-      "- AI-powered habit tracker\n- Local-first notes app with sync\n- Minimalist portfolio generator\n- Browser extension for focus",
-    date: "Apr 15, 2026",
-  },
-  {
-    id: "n11",
-    folder: "Quotes",
-    title: "Be stubborn with the visions, but be flexible with the plan",
-    content: "Be stubborn with the visions, but be flexible with the plan.",
-    date: "Mar 20, 2026",
-  },
-  {
-    id: "n11b",
-    folder: "Quotes",
-    title: "Mending yang ga pasti daripada udah pasti tai",
-    content: "Mending yang ga pasti daripada udah pasti tai.",
-    date: "Feb 14, 2026",
-  },
-  {
-    id: "n11c",
-    folder: "Quotes",
-    title: "Life is not about what you want, but is what you can",
-    content: "Life is not about what you want, but is what you can.",
-    date: "Jan 5, 2026",
-  },
-  {
-    id: "n12",
-    folder: "Random",
-    title: "Kata-kata aneh tapi beneran ada",
-    content:
-      "- capitan gorengan\n- plastik stnk\n- cengkeh nastar\n- patahan regal\n- waduk pacitan\n- kulit tumit\n- perut cicak\n- timbangan abon\n- laba2 brazil\n- pabrik sedotan\n- oleh2 haji\n- bahasa kaldu\n- kutang britney spears\n- beli tralis\n- kursi voli\n- manset oyj\n- pilot ultraman\n- genteng contoh\n- tenda artis\n- les ludruk",
-    date: "May 11, 2026",
-  },
-  {
-    id: "n13",
-    folder: "Random",
-    title: "Ide Nama Bisnis",
-    content:
-      "1. Kebab Lasan\n2. Kebab Akibat\n3. Kebab Turkiyem\n4. Salon Yanto\n5. Jejak Risol",
-    date: "Apr 3, 2026",
-  },
 ];
 
 export const photos: Photo[] = [
@@ -138,13 +76,6 @@ export const photos: Photo[] = [
   { id: "p6", src: "", title: "City Architecture", date: "2025-05-18" },
   { id: "p7", src: "", title: "Street Food", date: "2025-04-05" },
   { id: "p8", src: "", title: "Concert", date: "2025-03-12" },
-];
-
-export const mailMessages: MailMessage[] = [
-  { id: "m1", from: "hello@lumona.io", subject: "Welcome to Lumona ERP", preview: "Thank you for signing up...", date: "Today", read: false },
-  { id: "m2", from: "recruiter@techcorp.com", subject: "Frontend Engineer Position", preview: "We loved your portfolio...", date: "Yesterday", read: false },
-  { id: "m3", from: "newsletter@vercel.com", subject: "Next.js 16 Release", preview: "What's new in the latest...", date: "May 10", read: true },
-  { id: "m4", from: "friend@example.com", subject: "Re: Weekend Plans", preview: "Sounds great, let's meet at...", date: "May 8", read: true },
 ];
 
 /** Deezer album IDs — all metadata fetched dynamically */

@@ -19,28 +19,6 @@ export interface AppDefinition {
   component: React.ComponentType<{ windowId: string; onClose: () => void }>;
 }
 
-export interface DesktopItem {
-  id: string;
-  label: string;
-  finderLabel?: string;
-  finderIcon?: string;
-  image: string;
-  /** Desktop position (percent). Optional: `desktop-layout.ts` is the source
-   *  of truth, these are the CMS-authored overrides for that module. */
-  x?: number;
-  y?: number;
-  /** Icon box width in px. Also a `desktop-layout.ts` override. */
-  width?: number;
-  /** CMS-authored mobile home-screen position (percent), used as the `base`
-   *  breakpoint override. */
-  mobileX?: number;
-  mobileY?: number;
-  /** Icon image aspect ratio (height ÷ width) from CMS media metadata — lets
-   *  `desktop-layout.ts` reserve the right box height per item. */
-  imageAspect?: number;
-  appId: string;
-}
-
 export interface FinderItem {
   id: string;
   name: string;
@@ -101,6 +79,8 @@ export interface Song {
   duration: string;
   track: number;
   audioUrl: string;
+  /** The track's own album art, when the source gives it (playlist tracks do). */
+  cover?: string;
 }
 
 export interface Playlist {

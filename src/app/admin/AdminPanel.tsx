@@ -17,13 +17,14 @@ import {
   browserImageUrl,
   croppedCloudinaryUrl,
   DEFAULT_PORTFOLIO_PASSCODE,
+  PORTFOLIO_CATEGORIES,
+  type PortfolioCategory,
   slugify,
   uncroppedCloudinaryUrl,
 } from "@/lib/cms";
 import { NotionBlock } from "@/lib/types";
 import { Icon } from "@/components/Icon";
 import { BlockEditor, EditorBlock, fromEditorBlocks, toEditorBlocks } from "./BlockEditor";
-import DesktopLayoutPanel from "./DesktopLayoutPanel";
 
 type FormData = GalleryImageData | NoteData | PortfolioEntryData | AboutData | WifeData | NetflixTitleData;
 type FormState = CmsEntryInput<FormData>;
@@ -48,7 +49,6 @@ const tabs: { type: CmsEntryType; label: string; icon: string }[] = [
   { type: "about", label: "About Rafif", icon: "UserRound" },
   { type: "wife", label: "Wife", icon: "Heart" },
   { type: "netflix", label: "Netflix", icon: "Play" },
-  { type: "layout", label: "Desktop Layout", icon: "LayoutGrid" },
 ];
 
 const singletonTypes = new Set<CmsEntryType>(["about", "wife"]);
@@ -408,13 +408,6 @@ export default function AdminPanel() {
     setForm(emptyData(type));
     setEditorOpen(isSingletonType(type));
     if (type === "notes") setNotesFolder(null);
-
-    // Desktop Layout is a module of its own: it has a dedicated editor and API
-    // (the generic CMS form above would edit the wrong payload).
-    if (type === "layout") {
-      setEditorOpen(false);
-      return;
-    }
 
     if (!isSingletonType(type)) return;
 
@@ -1057,11 +1050,9 @@ export default function AdminPanel() {
                 >
                   <Icon name={tab.icon} size={16} />
                   {tab.label}
-                  {tab.type !== "layout" && (
-                    <span className="ml-auto text-xs text-white/35">
-                      {entries.filter((entry) => entry.type === tab.type).length}
-                    </span>
-                  )}
+                  <span className="ml-auto text-xs text-white/35">
+                    {entries.filter((entry) => entry.type === tab.type).length}
+                  </span>
                 </button>
               ))}
             </div>
@@ -1077,9 +1068,7 @@ export default function AdminPanel() {
           </aside>
 
           <main className="min-h-0 overflow-auto p-5">
-            {activeType === "layout" ? (
-              <DesktopLayoutPanel onSaved={showSuccessToast} onError={setMessage} />
-            ) : activeType === "gallery" ? (
+            {activeType === "gallery" ? (
               <GalleryManager
                 entries={filteredEntries}
                 busy={busy}
@@ -1788,34 +1777,14 @@ function DesktopAssetFields<TData extends { desktop: PortfolioEntryData["desktop
   return (
     <section className="space-y-4 rounded-lg border border-white/10 bg-white/[0.03] p-4">
       <div>
-        <h2 className="text-sm font-semibold text-white">Desktop icon</h2>
-        <p className="mt-1 text-xs text-white/40">Separate artwork and placement for the desktop surface.</p>
+        <h2 className="text-sm font-semibold text-white">Canvas icon</h2>
+        <p className="mt-1 text-xs text-white/40">The artwork and label shown on the canvas.</p>
       </div>
       <AssetField label="Desktop Icon" value={data.desktop.image} onChange={(image) => setData((current) => ({ ...current, desktop: { ...current.desktop, image } }))} onFile={upload} />
       <div className="grid gap-3 md:grid-cols-4">
         <label>
           <span className="mb-1 block text-xs font-medium text-white/50">Desktop Label</span>
           <input value={data.desktop.label} onChange={(event) => setData((current) => ({ ...current, desktop: { ...current.desktop, label: event.target.value } }))} className={inputClass()} />
-        </label>
-        <label>
-          <span className="mb-1 block text-xs font-medium text-white/50">Width</span>
-          <input type="number" value={data.desktop.width} onChange={(event) => setData((current) => ({ ...current, desktop: { ...current.desktop, width: Number(event.target.value) } }))} className={inputClass()} />
-        </label>
-        <label>
-          <span className="mb-1 block text-xs font-medium text-white/50">X %</span>
-          <input type="number" value={data.desktop.x} onChange={(event) => setData((current) => ({ ...current, desktop: { ...current.desktop, x: Number(event.target.value) } }))} className={inputClass()} />
-        </label>
-        <label>
-          <span className="mb-1 block text-xs font-medium text-white/50">Y %</span>
-          <input type="number" value={data.desktop.y} onChange={(event) => setData((current) => ({ ...current, desktop: { ...current.desktop, y: Number(event.target.value) } }))} className={inputClass()} />
-        </label>
-        <label>
-          <span className="mb-1 block text-xs font-medium text-white/50">Mobile X %</span>
-          <input type="number" placeholder="auto" value={data.desktop.mobile?.x ?? ""} onChange={(event) => setData((current) => { const raw = event.target.value; const x = raw === "" ? undefined : Number(raw); const y = current.desktop.mobile?.y; const mobile = x === undefined && y === undefined ? undefined : { x: x ?? 0, y: y ?? 0 }; return { ...current, desktop: { ...current.desktop, mobile } }; })} className={inputClass()} />
-        </label>
-        <label>
-          <span className="mb-1 block text-xs font-medium text-white/50">Mobile Y %</span>
-          <input type="number" placeholder="auto" value={data.desktop.mobile?.y ?? ""} onChange={(event) => setData((current) => { const raw = event.target.value; const y = raw === "" ? undefined : Number(raw); const x = current.desktop.mobile?.x; const mobile = x === undefined && y === undefined ? undefined : { x: x ?? 0, y: y ?? 0 }; return { ...current, desktop: { ...current.desktop, mobile } }; })} className={inputClass()} />
         </label>
       </div>
     </section>
@@ -2943,6 +2912,25 @@ function PortfolioForm({
             <textarea value={metaText} onChange={(event) => setMetaText(event.target.value)} className={inputClass("min-h-32 font-mono")} />
           </label>
           <label className="block">
+            <span className="mb-1 block text-xs font-medium text-white/50">Work ring</span>
+            <select
+              value={data.category || ""}
+              onChange={(event) => {
+                const value = event.target.value as PortfolioCategory | "";
+                setData((current) => ({ ...current, category: value || undefined }));
+              }}
+              className={inputClass()}
+            >
+              <option value="">None (shown under All only)</option>
+              {PORTFOLIO_CATEGORIES.map((item) => (
+                <option key={item.id} value={item.id}>{item.label}</option>
+              ))}
+            </select>
+            <span className="mt-1 block text-xs text-white/35">
+              Which ring of the Work orbit this project sits on.
+            </span>
+          </label>
+          <label className="block">
             <span className="mb-1 block text-xs font-medium text-white/50">Project URL</span>
             <input
               type="url"
@@ -3045,28 +3033,7 @@ function PortfolioForm({
               onClose={() => setCropSource("")}
             />
           )}
-          <label>
-            <span className="mb-1 block text-xs font-medium text-white/50">Width</span>
-            <input type="number" value={data.desktop.width} onChange={(event) => setData((current) => ({ ...current, desktop: { ...current.desktop, width: Number(event.target.value) } }))} className={inputClass()} />
-          </label>
-          <label>
-            <span className="mb-1 block text-xs font-medium text-white/50">X %</span>
-            <input type="number" value={data.desktop.x} onChange={(event) => setData((current) => ({ ...current, desktop: { ...current.desktop, x: Number(event.target.value) } }))} className={inputClass()} />
-          </label>
-          <label>
-            <span className="mb-1 block text-xs font-medium text-white/50">Y %</span>
-            <input type="number" value={data.desktop.y} onChange={(event) => setData((current) => ({ ...current, desktop: { ...current.desktop, y: Number(event.target.value) } }))} className={inputClass()} />
-          </label>
-          <label>
-            <span className="mb-1 block text-xs font-medium text-white/50">Mobile X %</span>
-            <input type="number" placeholder="auto" value={data.desktop.mobile?.x ?? ""} onChange={(event) => setData((current) => { const raw = event.target.value; const x = raw === "" ? undefined : Number(raw); const y = current.desktop.mobile?.y; const mobile = x === undefined && y === undefined ? undefined : { x: x ?? 0, y: y ?? 0 }; return { ...current, desktop: { ...current.desktop, mobile } }; })} className={inputClass()} />
-          </label>
-          <label>
-            <span className="mb-1 block text-xs font-medium text-white/50">Mobile Y %</span>
-            <input type="number" placeholder="auto" value={data.desktop.mobile?.y ?? ""} onChange={(event) => setData((current) => { const raw = event.target.value; const y = raw === "" ? undefined : Number(raw); const x = current.desktop.mobile?.x; const mobile = x === undefined && y === undefined ? undefined : { x: x ?? 0, y: y ?? 0 }; return { ...current, desktop: { ...current.desktop, mobile } }; })} className={inputClass()} />
-          </label>
         </div>
-        <p className="mt-2 text-xs text-white/35">Mobile X/Y set this icon&apos;s position on phone home screens (percent). Leave blank to auto-place. Desktop X/Y also drives tablet (scaled).</p>
       </div>
 
       <div>

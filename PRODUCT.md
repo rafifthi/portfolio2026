@@ -1,9 +1,5 @@
 # Product
 
-## Register
-
-product
-
 ## Users
 
 The portfolio owner uses the private admin panel to maintain published portfolio content. The primary job is to add, remove, and organize content quickly without unnecessary metadata entry.

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { ImagePlaceholder } from "@/components/term/Term";
 import { AnimatePresence, motion } from "framer-motion";
 import { Icon } from "@/components/Icon";
 import { photos } from "@/lib/data";
@@ -15,23 +16,21 @@ interface GalleryPhoto extends Photo {
 
 const FAVORITES_STORAGE_KEY = "portfolio-photo-favorites";
 
-function PhotoTile({ item }: { item: GalleryPhoto }) {
+/** A gallery picture: dithered in the grid; `raw` shows the real photo (the enlarged view). */
+function PhotoTile({ item, raw = false }: { item: GalleryPhoto; raw?: boolean }) {
   if (item.src) {
     return (
       <img
         src={browserImageUrl(item.src)}
         alt={item.title || "Gallery photo"}
-        className="h-full w-full object-cover"
+        className={`${raw ? "" : "dither "}h-full w-full object-cover`}
         draggable={false}
       />
     );
   }
 
   return (
-    <div className="flex h-full w-full flex-col items-center justify-center gap-2" style={{ background: "var(--bg-card)", color: "var(--text-tertiary)" }}>
-      <Icon name="ImageOff" size={24} />
-      <span className="text-[11px]">Image unavailable</span>
-    </div>
+    <ImagePlaceholder label="Image unavailable" className="h-full w-full" />
   );
 }
 
@@ -45,7 +44,7 @@ function FavoriteButton({ active, onClick, label, compact = false }: { active: b
       }}
       aria-label={label}
       aria-pressed={active}
-      className={`${compact ? "p-2" : "p-2.5"} rounded-full shadow-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2`}
+      className={`${compact ? "p-2" : "p-2.5"} rounded-none shadow-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2`}
       style={{
         background: active ? "var(--bg-app)" : "rgba(15, 18, 24, 0.66)",
         color: active ? "#e64c68" : "rgba(248, 248, 248, 0.88)",
@@ -87,7 +86,7 @@ function GalleryGrid({
       {items.map((photo) => {
         const favorite = isFavorite(photo);
         return (
-          <article key={photo.id} className={`group relative aspect-square overflow-hidden ${compact ? "rounded-md" : "rounded-lg"}`} style={{ background: "var(--bg-card)" }}>
+          <article key={photo.id} className={"group relative aspect-square overflow-hidden"} style={{ background: "var(--bg-card)" }}>
             <button type="button" onClick={() => selectPhoto(photo.id)} className="h-full w-full focus-visible:outline-2 focus-visible:outline-offset-[-2px]" style={{ outlineColor: "var(--accent)" }} aria-label={`Open ${photo.title || "photo"}`}>
               <PhotoTile item={photo} />
               {(photo.title || photo.labels.length > 0) && (
@@ -130,13 +129,13 @@ function PhotoDetail({
       {mobile ? (
         <MobileBackHeader label="Photos" onBack={close} />
       ) : (
-        <button type="button" onClick={close} aria-label="Close photo" className="absolute right-4 top-3 z-10 rounded-full p-2 transition-colors" style={{ background: "var(--bg-hover)", color: "var(--text-primary)" }}>
+        <button type="button" onClick={close} aria-label="Close photo" className="absolute right-4 top-3 z-10 rounded-none p-2 transition-colors" style={{ background: "var(--bg-hover)", color: "var(--text-primary)" }}>
           <Icon name="X" size={18} />
         </button>
       )}
       <div className={`flex flex-1 flex-col items-center justify-center ${mobile ? "p-5" : "p-8"}`} style={{ background: "var(--bg-base)" }}>
-        <div className={`relative w-full overflow-hidden rounded-xl shadow-2xl ${mobile ? "max-w-sm aspect-square" : "max-w-lg aspect-square"}`}>
-          <PhotoTile item={photo} />
+        <div className={`relative w-full overflow-hidden border-[3px] ${mobile ? "max-w-sm aspect-square" : "max-w-lg aspect-square"}`} style={{ borderColor: "var(--paper)" }}>
+          <PhotoTile item={photo} raw />
           <div className="absolute right-3 top-3">
             <FavoriteButton active={favorite} onClick={toggleFavorite} label={favorite ? "Remove from favorites" : "Add to favorites"} />
           </div>
@@ -168,14 +167,15 @@ function LibraryNav({
   counts: Record<string, number>;
   selectView: (view: string) => void;
 }) {
-  const itemClass = "flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm transition-colors";
+  // Menu rows: the selected one inverts (phosphor fill, screen-coloured text).
+  const itemClass = "flex w-full items-center gap-2 px-2.5 py-2 text-left text-sm";
   const itemStyle = (active: boolean) => ({
-    background: active ? "var(--accent)" : "transparent",
-    color: active ? "rgb(248, 250, 252)" : "var(--text-secondary)",
+    background: active ? "var(--select-bg, var(--paper))" : "transparent",
+    color: active ? "var(--select-fg, var(--ink))" : "var(--text-secondary)",
   });
 
   return (
-    <>
+    <div data-nav>
       <div className="mb-2 px-2 text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--text-tertiary)" }}>Library</div>
       <button type="button" onClick={() => selectView("all")} className={itemClass} style={itemStyle(activeView === "all")}>
         <Icon name="Image" size={16} /><span>All Photos</span><span className="ml-auto text-[11px] opacity-60">{counts.all || 0}</span>
@@ -194,7 +194,7 @@ function LibraryNav({
         );
       })}
       {!labels.length && <div className="px-2 py-2 text-xs leading-5" style={{ color: "var(--text-tertiary)" }}>Albums appear after photos are labelled in the CMS.</div>}
-    </>
+    </div>
   );
 }
 

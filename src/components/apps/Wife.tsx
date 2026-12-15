@@ -3,38 +3,21 @@
 import type { WifeData } from "@/lib/cms";
 import { fallbackWifeData } from "@/lib/profile-content";
 
+/** A photo file: the picture first, one caption under it. */
 export default function Wife({ wifeData = fallbackWifeData }: { wifeData?: WifeData }) {
   return (
-    <div
-      className="h-full overflow-auto flex flex-col items-center px-8 py-10"
-      style={{ background: "var(--bg-app)", color: "var(--text-primary)" }}
-    >
-      {/* Framed portrait */}
+    <figure className="flex h-full flex-col overflow-auto" style={{ background: "var(--bg-app)", color: "var(--text-primary)" }}>
       {wifeData.photo && (
-        <div
-          className="rounded-2xl p-3"
-          style={{
-            background: "var(--bg-card)",
-            border: "1px solid var(--border-subtle)",
-            boxShadow: "var(--window-shadow)",
-          }}
-        >
-          <div className="overflow-hidden rounded-xl" style={{ width: 240, aspectRatio: "3 / 4" }}>
-            <img src={wifeData.photo} alt={wifeData.name} className="w-full h-full object-cover" draggable={false} />
-          </div>
+        <div className="min-h-0 flex-1">
+          <img src={wifeData.photo} alt={wifeData.name} className="dither h-full max-h-[70vh] w-full object-cover" draggable={false} />
         </div>
       )}
-
-      {/* Name */}
-      <h1 className="text-2xl font-bold mt-6">{wifeData.name}</h1>
-
-      {/* Short narrative */}
-      <p
-        className="text-sm leading-relaxed text-center max-w-sm mt-4"
-        style={{ color: "var(--text-secondary)" }}
-      >
-        {wifeData.description}
-      </p>
-    </div>
+      <figcaption className="px-6 py-5">
+        <p className="font-display text-[1.75rem] font-bold uppercase leading-[0.95]">{wifeData.name}</p>
+        <p className="mt-2 max-w-md text-[15px] leading-[1.55]" style={{ color: "var(--text-primary)" }}>
+          {wifeData.description}
+        </p>
+      </figcaption>
+    </figure>
   );
 }

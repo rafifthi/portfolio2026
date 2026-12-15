@@ -34,6 +34,7 @@ function mapTrack(t: any): Song {
     duration: formatDuration(t.duration),
     track: t.track_position || 0,
     audioUrl: t.preview || "",
+    cover: t.album?.cover_big || t.album?.cover_medium || t.album?.cover || undefined,
   };
 }
 

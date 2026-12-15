@@ -1,0 +1,494 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-11T11:10:37.727Z",
+  "title": "Design System: Rafif Fathi",
+  "extensions": {
+    "colorMeta": {
+      "star-cream": {
+        "role": "primary",
+        "displayName": "Star Cream",
+        "canonical": "#efe9dc",
+        "tonalRamp": [
+          "oklch(15% 0.009 85)",
+          "oklch(26% 0.018 85)",
+          "oklch(37% 0.018 85)",
+          "oklch(48% 0.018 85)",
+          "oklch(59% 0.018 85)",
+          "oklch(70% 0.018 85)",
+          "oklch(82% 0.018 85)",
+          "oklch(94% 0.009 85)"
+        ]
+      },
+      "live-sage": {
+        "role": "secondary",
+        "displayName": "Live Sage",
+        "canonical": "#a9bba6",
+        "tonalRamp": [
+          "oklch(15% 0.015 140)",
+          "oklch(26% 0.030 140)",
+          "oklch(37% 0.030 140)",
+          "oklch(48% 0.030 140)",
+          "oklch(59% 0.030 140)",
+          "oklch(70% 0.030 140)",
+          "oklch(82% 0.030 140)",
+          "oklch(94% 0.015 140)"
+        ]
+      },
+      "live-sage-day": {
+        "role": "secondary",
+        "displayName": "Day Sage",
+        "canonical": "#4f7a4f",
+        "tonalRamp": [
+          "oklch(15% 0.035 145)",
+          "oklch(26% 0.070 145)",
+          "oklch(37% 0.070 145)",
+          "oklch(48% 0.070 145)",
+          "oklch(59% 0.070 145)",
+          "oklch(70% 0.070 145)",
+          "oklch(82% 0.070 145)",
+          "oklch(94% 0.035 145)"
+        ]
+      },
+      "ember": {
+        "role": "tertiary",
+        "displayName": "Ember",
+        "canonical": "#d9826f",
+        "tonalRamp": [
+          "oklch(15% 0.050 35)",
+          "oklch(26% 0.100 35)",
+          "oklch(37% 0.100 35)",
+          "oklch(48% 0.100 35)",
+          "oklch(59% 0.100 35)",
+          "oklch(70% 0.100 35)",
+          "oklch(82% 0.100 35)",
+          "oklch(94% 0.050 35)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#0b0b0a",
+        "tonalRamp": [
+          "oklch(15% 0.002 100)",
+          "oklch(26% 0.003 100)",
+          "oklch(37% 0.003 100)",
+          "oklch(48% 0.003 100)",
+          "oklch(59% 0.003 100)",
+          "oklch(70% 0.003 100)",
+          "oklch(82% 0.003 100)",
+          "oklch(94% 0.002 100)"
+        ]
+      },
+      "ink-raised": {
+        "role": "neutral",
+        "displayName": "Raised Ink",
+        "canonical": "#121211",
+        "tonalRamp": [
+          "oklch(15% 0.002 100)",
+          "oklch(26% 0.003 100)",
+          "oklch(37% 0.003 100)",
+          "oklch(48% 0.003 100)",
+          "oklch(59% 0.003 100)",
+          "oklch(70% 0.003 100)",
+          "oklch(82% 0.003 100)",
+          "oklch(94% 0.002 100)"
+        ]
+      },
+      "ink-sidebar": {
+        "role": "neutral",
+        "displayName": "Sidebar Ink",
+        "canonical": "#0f0f0e",
+        "tonalRamp": [
+          "oklch(15% 0.002 100)",
+          "oklch(26% 0.003 100)",
+          "oklch(37% 0.003 100)",
+          "oklch(48% 0.003 100)",
+          "oklch(59% 0.003 100)",
+          "oklch(70% 0.003 100)",
+          "oklch(82% 0.003 100)",
+          "oklch(94% 0.002 100)"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "#ebe7dd",
+        "tonalRamp": [
+          "oklch(15% 0.007 85)",
+          "oklch(26% 0.014 85)",
+          "oklch(37% 0.014 85)",
+          "oklch(48% 0.014 85)",
+          "oklch(59% 0.014 85)",
+          "oklch(70% 0.014 85)",
+          "oklch(82% 0.014 85)",
+          "oklch(94% 0.007 85)"
+        ]
+      },
+      "paper-raised": {
+        "role": "neutral",
+        "displayName": "Raised Paper",
+        "canonical": "#f4f1ea",
+        "tonalRamp": [
+          "oklch(15% 0.006 85)",
+          "oklch(26% 0.012 85)",
+          "oklch(37% 0.012 85)",
+          "oklch(48% 0.012 85)",
+          "oklch(59% 0.012 85)",
+          "oklch(70% 0.012 85)",
+          "oklch(82% 0.012 85)",
+          "oklch(94% 0.006 85)"
+        ]
+      },
+      "paper-sidebar": {
+        "role": "neutral",
+        "displayName": "Sidebar Paper",
+        "canonical": "#eeeae1",
+        "tonalRamp": [
+          "oklch(15% 0.006 85)",
+          "oklch(26% 0.012 85)",
+          "oklch(37% 0.012 85)",
+          "oklch(48% 0.012 85)",
+          "oklch(59% 0.012 85)",
+          "oklch(70% 0.012 85)",
+          "oklch(82% 0.012 85)",
+          "oklch(94% 0.006 85)"
+        ]
+      },
+      "paper-ink": {
+        "role": "neutral",
+        "displayName": "Paper Ink",
+        "canonical": "#1b1a17",
+        "tonalRamp": [
+          "oklch(15% 0.003 85)",
+          "oklch(26% 0.006 85)",
+          "oklch(37% 0.006 85)",
+          "oklch(48% 0.006 85)",
+          "oklch(59% 0.006 85)",
+          "oklch(70% 0.006 85)",
+          "oklch(82% 0.006 85)",
+          "oklch(94% 0.003 85)"
+        ]
+      },
+      "sage-deep": {
+        "role": "neutral",
+        "displayName": "Deep Sage (unused; --accent now aliases primary text)",
+        "canonical": "#56735f",
+        "tonalRamp": [
+          "oklch(15% 0.020 155)",
+          "oklch(26% 0.040 155)",
+          "oklch(37% 0.040 155)",
+          "oklch(48% 0.040 155)",
+          "oklch(59% 0.040 155)",
+          "oklch(70% 0.040 155)",
+          "oklch(82% 0.040 155)",
+          "oklch(94% 0.020 155)"
+        ]
+      },
+      "cream-secondary": {
+        "role": "neutral",
+        "displayName": "Cream Secondary Text",
+        "canonical": "rgba(239, 233, 220, 0.68)"
+      },
+      "cream-tertiary": {
+        "role": "neutral",
+        "displayName": "Cream Tertiary Text",
+        "canonical": "rgba(239, 233, 220, 0.5)"
+      },
+      "cream-hairline": {
+        "role": "neutral",
+        "displayName": "Cream Hairline",
+        "canonical": "rgba(239, 233, 220, 0.1)"
+      },
+      "cream-hairline-strong": {
+        "role": "neutral",
+        "displayName": "Cream Hairline Strong",
+        "canonical": "rgba(239, 233, 220, 0.22)"
+      },
+      "cream-wash": {
+        "role": "neutral",
+        "displayName": "Cream Wash (hover)",
+        "canonical": "rgba(239, 233, 220, 0.07)"
+      },
+      "cream-field": {
+        "role": "neutral",
+        "displayName": "Cream Field",
+        "canonical": "rgba(239, 233, 220, 0.06)"
+      },
+      "ink-secondary": {
+        "role": "neutral",
+        "displayName": "Ink Secondary Text (day)",
+        "canonical": "rgba(27, 26, 23, 0.7)"
+      },
+      "ink-tertiary": {
+        "role": "neutral",
+        "displayName": "Ink Tertiary Text (day)",
+        "canonical": "rgba(27, 26, 23, 0.54)"
+      },
+      "ink-hairline": {
+        "role": "neutral",
+        "displayName": "Ink Hairline (day)",
+        "canonical": "rgba(27, 26, 23, 0.12)"
+      },
+      "ink-hairline-strong": {
+        "role": "neutral",
+        "displayName": "Ink Hairline Strong (day)",
+        "canonical": "rgba(27, 26, 23, 0.24)"
+      },
+      "ink-wash": {
+        "role": "neutral",
+        "displayName": "Ink Wash (day hover)",
+        "canonical": "rgba(27, 26, 23, 0.06)"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Case-study title only."
+      },
+      "display-next": {
+        "displayName": "Display Next",
+        "purpose": "Next-case link at the foot of a case page."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Window reading titles and level-1 case headings."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Level-2 case headings, contact lead line, photo-file name, pull quotes."
+      },
+      "wordmark": {
+        "displayName": "Wordmark",
+        "purpose": "The name in the top frame and case header; 19px on phones."
+      },
+      "body-long": {
+        "displayName": "Body Long",
+        "purpose": "Case-study paragraphs and lists, 42rem column."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Reading inside windows and case fact values, 34rem column."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Socials, footer, hints, fact labels."
+      },
+      "data": {
+        "displayName": "Data",
+        "purpose": "Geist Mono file captions; 13px for clock, coordinates and window titles."
+      },
+      "data-small": {
+        "displayName": "Data Small",
+        "purpose": "Year · discipline line under work folders."
+      }
+    },
+    "shadows": [
+      {
+        "name": "window",
+        "value": "0 24px 60px rgba(0,0,0,0.55), 0 2px 6px rgba(0,0,0,0.4)",
+        "purpose": "Windows, phone sheets and the passcode dialog (dark theme). The only elevation in the system."
+      },
+      {
+        "name": "window-light",
+        "value": "0 24px 60px rgba(60,50,30,0.16), 0 2px 6px rgba(60,50,30,0.12)",
+        "purpose": "Window shadow in the light theme."
+      },
+      {
+        "name": "caption-halo",
+        "value": "0 0 2px var(--bg-base), 0 0 4px var(--bg-base), 0 0 8px var(--bg-base)",
+        "purpose": "text-shadow keeping file captions legible over the sky; not elevation."
+      },
+      {
+        "name": "orbit-handle-ring",
+        "value": "0 0 0 1px var(--text-primary), 0 0 0 5px color-mix(in srgb, var(--bg-base) 55%, transparent)",
+        "purpose": "Ring and moat separating the orbit handle from the bright core."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Exponential ease-out for every authored transition (--ease-out)."
+      },
+      {
+        "name": "dur-fast",
+        "value": "150ms",
+        "purpose": "Hover washes, colour shifts, node and handle resizes."
+      },
+      {
+        "name": "dur-base",
+        "value": "300ms",
+        "purpose": "Theme change, frame fades, window open, orbit-fade."
+      },
+      {
+        "name": "dur-slow",
+        "value": "600ms",
+        "purpose": "Files flying out from the core (40ms stagger, from scale 0.2)."
+      },
+      {
+        "name": "file-exit",
+        "value": "250ms ease-out",
+        "purpose": "Files flying back to the core."
+      },
+      {
+        "name": "sheet",
+        "value": "360ms ease-out",
+        "purpose": "Phone bottom sheet slide."
+      },
+      {
+        "name": "tether-spring",
+        "value": "spring(stiffness 420, damping 32)",
+        "purpose": "Orbit handle and tether returning or snapping to a node."
+      },
+      {
+        "name": "status-pulse",
+        "value": "2.4s ease-out infinite, scale 1 to 2.6, opacity 0.55 to 0",
+        "purpose": "The single breathing ring on the Open to work dot."
+      },
+      {
+        "name": "motion-paused",
+        "value": "[data-motion-paused] → duration 0.01ms, 1 iteration",
+        "purpose": "Pause motion collapses every authored animation and transition."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "coarse-pointer",
+        "value": "(pointer: coarse)"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Control Button",
+      "kind": "button",
+      "refersTo": "control-button",
+      "description": "Round 36px icon control in the top frame and case header (theme, pause motion, fullscreen).",
+      "html": "<button class=\"ds-control\" aria-label=\"Pause motion\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><rect x=\"14\" y=\"4\" width=\"4\" height=\"16\" rx=\"1\"/><rect x=\"6\" y=\"4\" width=\"4\" height=\"16\" rx=\"1\"/></svg></button>",
+      "css": ".ds-control { display:flex; align-items:center; justify-content:center; width:36px; height:36px; border:0; border-radius:9999px; background:transparent; color:var(--text-primary, #efe9dc); transition: background-color 150ms cubic-bezier(0.16,1,0.3,1); cursor:pointer; } .ds-control:hover { background: var(--bg-hover, rgba(239,233,220,0.07)); } .ds-control:focus-visible { outline:1px solid var(--text-primary, #efe9dc); outline-offset:3px; }"
+    },
+    {
+      "name": "Project Link",
+      "kind": "button",
+      "refersTo": "project-link",
+      "description": "Full-width hairline pill linking out to a project, in the case facts column.",
+      "html": "<a class=\"ds-project-link\" href=\"#\"><svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M15 3h6v6\"/><path d=\"M10 14 21 3\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/></svg><span>Project Link</span><svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M7 7h10v10\"/><path d=\"M7 17 17 7\"/></svg></a>",
+      "css": ".ds-project-link { display:flex; align-items:center; gap:8px; width:100%; max-width:272px; padding:10px 16px; border:1px solid var(--border-hover, rgba(239,233,220,0.22)); border-radius:9999px; color:var(--text-primary, #efe9dc); font:500 14px/1.2 var(--font-geist-sans, Geist, system-ui, sans-serif); text-decoration:none; transition: background-color 150ms cubic-bezier(0.16,1,0.3,1); } .ds-project-link span { flex:1; } .ds-project-link:hover { background: var(--bg-hover, rgba(239,233,220,0.07)); } .ds-project-link:focus-visible { outline:1px solid var(--text-primary, #efe9dc); outline-offset:3px; }"
+    },
+    {
+      "name": "Window",
+      "kind": "card",
+      "refersTo": "window",
+      "description": "An opened file: solid raised sheet, hairline edge, mono title bar, the only shadowed surface.",
+      "html": "<section class=\"ds-window\" role=\"dialog\" aria-label=\"contact.txt\"><header class=\"ds-window-bar\"><h2>contact.txt</h2><button aria-label=\"Close contact.txt\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/></svg></button></header><div class=\"ds-window-body\"><p class=\"ds-window-lead\">Open to product and design work.</p><dl><div><dt>Email</dt><dd>hello@example.com</dd></div><div><dt>GitHub</dt><dd>handle</dd></div></dl></div></section>",
+      "css": ".ds-window { width:360px; background:var(--bg-window, #121211); border:1px solid var(--border-subtle, rgba(239,233,220,0.1)); border-radius:10px; box-shadow: var(--window-shadow, 0 24px 60px rgba(0,0,0,0.55), 0 2px 6px rgba(0,0,0,0.4)); color:var(--text-primary, #efe9dc); overflow:hidden; } .ds-window-bar { display:flex; align-items:center; height:44px; padding:0 6px 0 16px; border-bottom:1px solid var(--border-subtle, rgba(239,233,220,0.1)); } .ds-window-bar h2 { flex:1; margin:0; font:400 13px var(--font-geist-mono, 'Geist Mono', monospace); color:var(--text-secondary, rgba(239,233,220,0.68)); } .ds-window-bar button { display:flex; align-items:center; justify-content:center; width:32px; height:32px; border:0; border-radius:9999px; background:transparent; color:inherit; cursor:pointer; transition: background-color 150ms; } .ds-window-bar button:hover { background:var(--bg-hover, rgba(239,233,220,0.07)); } .ds-window-bar button:focus-visible { outline:1px solid var(--text-primary, #efe9dc); outline-offset:3px; } .ds-window-body { padding:28px; } .ds-window-lead { margin:0; font:300 1.75rem/1.1 var(--font-funnel, 'Funnel Display', sans-serif); letter-spacing:-0.015em; } .ds-window-body dl { margin:28px 0 0; border-top:1px solid var(--border-subtle, rgba(239,233,220,0.1)); } .ds-window-body dl div { display:grid; grid-template-columns:7rem 1fr; padding:12px 0; border-bottom:1px solid var(--border-subtle, rgba(239,233,220,0.1)); } .ds-window-body dt { font-size:14px; color:var(--text-tertiary, rgba(239,233,220,0.5)); } .ds-window-body dd { margin:0; font:14px var(--font-geist-mono, 'Geist Mono', monospace); }"
+    },
+    {
+      "name": "Passcode Field",
+      "kind": "input",
+      "refersTo": "input-passcode",
+      "description": "Hairline field on the translucent field fill, used in the passcode dialog.",
+      "html": "<label class=\"ds-field\"><input type=\"password\" placeholder=\"Enter passcode\" aria-label=\"Project link passcode\"/><span class=\"ds-field-error\" role=\"alert\">Incorrect passcode. Try again.</span></label>",
+      "css": ".ds-field { display:block; width:320px; } .ds-field input { width:100%; padding:8px 12px; border:1px solid var(--border-subtle, rgba(239,233,220,0.1)); border-radius:6px; background:var(--bg-input, rgba(239,233,220,0.06)); color:var(--text-primary, #efe9dc); font:14px var(--font-geist-sans, Geist, system-ui, sans-serif); outline:none; } .ds-field input:focus-visible { outline:1px solid var(--text-primary, #efe9dc); outline-offset:3px; } .ds-field-error { display:block; margin-top:8px; font-size:12px; color:var(--accent-red, #d9826f); }"
+    },
+    {
+      "name": "Orbit",
+      "kind": "nav",
+      "refersTo": "orbit-handle",
+      "description": "The home navigation: hairline orbit, five view nodes with curved labels, the handle and its tether.",
+      "html": "<svg class=\"ds-orbit\" viewBox=\"-150 -150 300 300\" width=\"300\" height=\"300\" role=\"img\" aria-label=\"Orbit navigation\"><circle r=\"112\" fill=\"none\" stroke=\"rgba(239,233,220,0.22)\"/><path id=\"ds-arc-work\" d=\"M -81.3 -96.9 A 125 125 0 0 1 81.3 -96.9\" fill=\"none\"/><text class=\"ds-orbit-label is-lit\"><textPath href=\"#ds-arc-work\" startOffset=\"50%\" text-anchor=\"middle\">Work</textPath></text><path id=\"ds-arc-about\" d=\"M 125 -10 A 125 125 0 0 1 74 101\" fill=\"none\"/><text class=\"ds-orbit-label\"><textPath href=\"#ds-arc-about\" startOffset=\"50%\" text-anchor=\"middle\">About</textPath></text><line x1=\"0\" y1=\"0\" x2=\"0\" y2=\"-112\" stroke=\"#efe9dc\" stroke-opacity=\"0.35\"/><circle cx=\"0\" cy=\"-112\" r=\"3.5\" fill=\"#efe9dc\" stroke=\"#efe9dc\"/><circle cx=\"106.5\" cy=\"34.6\" r=\"2.5\" fill=\"#0b0b0a\" stroke=\"#efe9dc\"/><circle class=\"ds-orbit-handle\" cx=\"0\" cy=\"-112\" r=\"8\"/></svg>",
+      "css": ".ds-orbit { background:var(--bg-base, #0b0b0a); overflow:visible; } .ds-orbit-label { font:15px var(--font-geist-sans, Geist, system-ui, sans-serif); fill:var(--text-secondary, rgba(239,233,220,0.68)); stroke:var(--bg-base, #0b0b0a); stroke-width:4px; stroke-linejoin:round; paint-order:stroke; transition: fill 150ms; } .ds-orbit-label.is-lit, .ds-orbit:hover .ds-orbit-label { fill:var(--text-primary, #efe9dc); } .ds-orbit-handle { fill:var(--text-primary, #efe9dc); stroke:var(--text-primary, #efe9dc); stroke-width:1; cursor:grab; transition: r 150ms cubic-bezier(0.16,1,0.3,1); } .ds-orbit-handle:hover { r:10; }"
+    },
+    {
+      "name": "File Object",
+      "kind": "custom",
+      "refersTo": "file-caption",
+      "description": "A drawn folder on the sky with a mono caption and a year · discipline line; selected state inverts the caption.",
+      "html": "<button class=\"ds-file\" aria-label=\"Open the Lumona ERP case study\"><span class=\"ds-file-well\"><svg viewBox=\"0 0 70 54\" width=\"70\" height=\"54\"><path d=\"M0.5 8.5 H24 L29 13.5 H69.5 V53.5 H0.5 Z\" fill=\"#121211\" stroke=\"#efe9dc\"/><path d=\"M0.5 20.5 H69.5 V53.5 H0.5 Z\" fill=\"#121211\" stroke=\"#efe9dc\"/></svg></span><span class=\"ds-file-name\">Lumona ERP</span><span class=\"ds-file-detail\">2024 · Product</span></button>",
+      "css": ".ds-file { display:flex; flex-direction:column; align-items:center; gap:8px; width:108px; padding:0; border:0; background:transparent; cursor:default; } .ds-file-well { display:flex; align-items:flex-end; justify-content:center; height:62px; padding:4px; border-radius:6px; transition: background-color 150ms; } .ds-file-name { padding:2px 6px; border-radius:3px; font:12px/1.35 var(--font-geist-mono, 'Geist Mono', monospace); color:var(--text-primary, #efe9dc); text-shadow:0 0 2px var(--bg-base, #0b0b0a), 0 0 4px var(--bg-base, #0b0b0a), 0 0 8px var(--bg-base, #0b0b0a); text-align:center; } .ds-file-detail { margin-top:-6px; font:11px var(--font-geist-mono, 'Geist Mono', monospace); color:var(--text-secondary, rgba(239,233,220,0.68)); text-shadow:0 0 2px var(--bg-base, #0b0b0a), 0 0 4px var(--bg-base, #0b0b0a); } .ds-file:focus .ds-file-well, .ds-file:hover .ds-file-well { background:var(--bg-hover, rgba(239,233,220,0.07)); } .ds-file:focus .ds-file-name { background:var(--text-primary, #efe9dc); color:var(--text-inverse, #0b0b0a); text-shadow:none; } .ds-file:focus-visible { outline:none; } .ds-file:focus-visible .ds-file-well { outline:1px solid var(--text-primary, #efe9dc); outline-offset:2px; }"
+    },
+    {
+      "name": "Status Footer",
+      "kind": "custom",
+      "refersTo": "status-footer",
+      "description": "Mono coordinates and live WIB clock, role, and the sage Open to work dot with one slow pulse.",
+      "html": "<footer class=\"ds-status\"><span class=\"ds-status-data\">6.21°S 106.85°E &nbsp; Jakarta 18:00:27 WIB</span><span>Product designer &amp; PM</span><span class=\"ds-status-live\"><i></i>Open to work</span></footer>",
+      "css": ".ds-status { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; height:48px; padding:0 20px; background:var(--bg-base, #0b0b0a); color:var(--text-secondary, rgba(239,233,220,0.68)); font:13px var(--font-geist-sans, Geist, system-ui, sans-serif); } .ds-status-data { font-family:var(--font-geist-mono, 'Geist Mono', monospace); } .ds-status-live { display:flex; align-items:center; justify-content:flex-end; gap:8px; color:var(--text-primary, #efe9dc); } .ds-status-live i { position:relative; width:8px; height:8px; border-radius:9999px; background:var(--status, #a9bba6); } .ds-status-live i::after { content:''; position:absolute; inset:0; border-radius:inherit; background:inherit; animation: ds-pulse 2.4s cubic-bezier(0.16,1,0.3,1) infinite; } @keyframes ds-pulse { 0% { transform:scale(1); opacity:.55 } 70%,100% { transform:scale(2.6); opacity:0 } }"
+    },
+    {
+      "name": "Case Facts",
+      "kind": "custom",
+      "refersTo": "case-facts",
+      "description": "Sticky hairline facts list beside a case story, ending with Case n of N.",
+      "html": "<dl class=\"ds-facts\"><div><dt>Discipline</dt><dd>Product</dd></div><div><dt>Year</dt><dd>2024</dd></div><div><dt>Case</dt><dd>1 of 3</dd></div></dl>",
+      "css": ".ds-facts { width:272px; margin:0; border-top:1px solid var(--border-subtle, rgba(239,233,220,0.1)); color:var(--text-primary, #efe9dc); font-family:var(--font-geist-sans, Geist, system-ui, sans-serif); } .ds-facts div { padding:14px 0; border-bottom:1px solid var(--border-subtle, rgba(239,233,220,0.1)); } .ds-facts dt { font-size:13px; color:var(--text-tertiary, rgba(239,233,220,0.5)); } .ds-facts dd { margin:4px 0 0; font-size:15px; line-height:1.375; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Night Sky as Working Surface",
+    "overview": "The whole site is one live WebGL sky with a glowing core at dead centre. The core is the navigation: a single dot sits on it, and the visitor pulls it along a spring tether onto one of five words set on curved paths around an orbit (Work, About, Notes, Contact, Archive). Releasing over a word snaps the dot there and that part of the sky spills out as drawn files that fly out from the core. Work adds a second, outer arc (All, Product, Design, Build) that filters the projects. Nothing sits over the sky except a thin top frame (socials, name, three controls) and a status footer (Jakarta coordinates and live WIB clock, role, \"Open to work\").\n\nThe palette is ink and star-cream at night, inverted to paper and near-black ink by day. Type is Funnel Display for the name and case titles, Geist for reading, Geist Mono for anything that is data. Structure comes from 1px hairlines and empty space; there are no cards, no glass, and the only elevated surfaces are windows. Opening a file raises a solid window on desktop or a modal bottom sheet on phones; a case study leaves the sky for an editorial page with a sticky facts column.\n\nMotion is exponential ease-out at 150 / 300 / 600ms plus one spring for the tether, and the \"Pause motion\" control collapses every authored transition and animation site-wide. The build ships no raster assets of its own: every image on screen is a CMS- or owner-supplied photo or cover, and the sky, the core, the file objects and the icons are all drawn in code.",
+    "keyCharacteristics": [
+      "One live sky, one core, one draggable dot: the orbit is the only navigation on the home canvas.",
+      "Ink / paper with star-cream type; sage appears only as the live \"Open to work\" signal.",
+      "Hairline rules (1px) and spacing instead of containers; windows are the only shadowed surface.",
+      "Files are line-drawn objects (folder, sheet, pdf, photo, app) with Geist Mono captions.",
+      "Every drag has a click or keyboard equivalent; pause-motion is honoured everywhere."
+    ],
+    "rules": [
+      {
+        "name": "The Live Sage Rule",
+        "body": "Sage marks the live \"Open to work\" state and nothing else on new surfaces. It is not a link, selection or brand colour.",
+        "section": "colors"
+      },
+      {
+        "name": "The Inverted Day Rule",
+        "body": "The light theme is the same world inverted (paper ground, near-black ink, dark core with no glow), not a second palette. Every token is swapped under `[data-theme=\"light\"]`; components read the role variables, never the raw hex.",
+        "section": "colors"
+      },
+      {
+        "name": "The Mono Means Data Rule",
+        "body": "Geist Mono is for clocks, coordinates, file names, years and handles. Prose, labels and headings never use it.",
+        "section": "typography"
+      },
+      {
+        "name": "The Light Display Rule",
+        "body": "Funnel Display appears at weight 300 for every heading and title; 400 is reserved for the wordmark. No bold display.",
+        "section": "typography"
+      },
+      {
+        "name": "The Only Windows Rise Rule",
+        "body": "Elevation shadows belong to windows. Captions, controls, orbit and case pages stay flat; background-colour halos for legibility over the sky are the one exception and are never offset.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** keep the orbit as the only home navigation, and give every drag a click and keyboard path (label buttons, arrow-key roving focus, Enter to reach the labels).",
+      "**Do** draw structure with 1px hairlines (cream-hairline / ink-hairline) and space; lists of facts, contacts and tags are ruled rows.",
+      "**Do** use Geist Mono for data only: clock, coordinates, file names, years, handles.",
+      "**Do** set every heading in Funnel Display 300 with negative tracking (-0.015em to -0.035em).",
+      "**Do** read role variables (`--bg-base`, `--text-primary`, `--border-subtle`) so both themes follow; never hard-code ink or paper in a component.",
+      "**Do** use the motion tokens: `cubic-bezier(0.16, 1, 0.3, 1)` at 150 / 300 / 600ms, and make sure new animation collapses under `[data-motion-paused]`.",
+      "**Do** keep captions legible over the sky with a background-colour halo or stroke, not a chip or panel."
+    ],
+    "donts": [
+      "**Don't** put a nav bar over a hero or lay projects out as a card grid; projects are folders on the sky.",
+      "**Don't** add cards, glass or backdrop blur; windows are solid raised sheets.",
+      "**Don't** give anything but windows an elevation shadow, and never an offset shadow.",
+      "**Don't** use sage for links, selection or decoration; it means \"Open to work\".",
+      "**Don't** add bold display weights, uppercase eyebrows or kickers above titles; facts like \"Case n of N\" belong in the facts list.",
+      "**Don't** ship new raster decoration; the sky, core, glyphs and icons are drawn in code, and images are only CMS- or owner-supplied photos and covers."
+    ]
+  }
+}

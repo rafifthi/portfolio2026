@@ -1,53 +1,54 @@
 "use client";
 
-import React, { createContext, useContext, useState, useCallback, useEffect } from "react";
+import React, { createContext, useContext, useState, useCallback, useEffect, useRef } from "react";
+import { flushSync } from "react-dom";
 
-type Theme = "dark" | "light";
+/** "ink": Manga, two values, black and paper. "anime": Retro Anime, painted 90s cel colour. */
+export type ColorMode = "ink" | "anime";
 
 interface ThemeContextValue {
-  theme: Theme;
-  toggle: () => void;
-  setTheme: (t: Theme) => void;
-  wallpaper: string | null;
-  setWallpaper: (url: string | null) => void;
-  accentColor: string;
-  setAccentColor: (color: string) => void;
+  /** User-controlled "pause motion" for the galaxy, orbit and transitions. */
+  motionPaused: boolean;
+  setMotionPaused: (paused: boolean) => void;
+  mode: ColorMode;
+  setMode: (mode: ColorMode) => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue>({
-  theme: "dark",
-  toggle: () => {},
-  setTheme: () => {},
-  wallpaper: null,
-  setWallpaper: () => {},
-  accentColor: "#3b82f6",
-  setAccentColor: () => {},
+  motionPaused: false,
+  setMotionPaused: () => {},
+  mode: "ink",
+  setMode: () => {},
 });
 
-const THEME_KEY = "portfolio-theme";
-const WALLPAPER_KEY = "portfolio-wallpaper";
-const ACCENT_KEY = "portfolio-accent";
+const MOTION_KEY = "portfolio-motion-paused";
+/** Also read before hydration by the inline script in app/layout.tsx. */
+export const MODE_KEY = "portfolio-mode";
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>("dark");
-  const [wallpaper, setWallpaperState] = useState<string | null>("/wallpaper/ascii-magic-1.gif");
-  const [accentColor, setAccentColorState] = useState("#3b82f6");
+  const [motionPaused, setMotionPausedState] = useState(false);
+  const [mode, setModeState] = useState<ColorMode>("ink");
   // Gate persistence writes until the saved values have been read on mount, so
   // the initial render's defaults don't clobber what the user chose last time.
   const [ready, setReady] = useState(false);
 
   // Restore persisted preferences once, after hydration. localStorage is
   // client-only, so state must start at the defaults on the server and resolve
-  // here (same deliberate setState-in-effect pattern as the boot flag).
+  // here.
   useEffect(() => {
     /* eslint-disable react-hooks/set-state-in-effect */
     try {
-      const savedTheme = localStorage.getItem(THEME_KEY);
-      if (savedTheme === "light" || savedTheme === "dark") setThemeState(savedTheme);
-      const savedWallpaper = localStorage.getItem(WALLPAPER_KEY);
-      if (savedWallpaper !== null) setWallpaperState(savedWallpaper === "" ? null : savedWallpaper);
-      const savedAccent = localStorage.getItem(ACCENT_KEY);
-      if (savedAccent) setAccentColorState(savedAccent);
+      // The sky is dark only now; drop the old light/dark preference.
+      localStorage.removeItem("portfolio-theme");
+      // "cel" was this mode's earlier name; the save effect below rewrites it as "anime".
+      const savedMode = localStorage.getItem(MODE_KEY);
+      if (savedMode === "anime" || savedMode === "cel") setModeState("anime");
+      const savedMotion = localStorage.getItem(MOTION_KEY);
+      if (savedMotion === "1" || savedMotion === "0") {
+        setMotionPausedState(savedMotion === "1");
+      } else if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        setMotionPausedState(true);
+      }
     } catch {
       // localStorage may be unavailable (private mode) — ignore.
     }
@@ -56,43 +57,54 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    document.documentElement.setAttribute("data-theme", theme);
+    document.documentElement.toggleAttribute("data-motion-paused", motionPaused);
     if (ready) {
-      try { localStorage.setItem(THEME_KEY, theme); } catch {}
+      try { localStorage.setItem(MOTION_KEY, motionPaused ? "1" : "0"); } catch {}
     }
-  }, [theme, ready]);
+  }, [motionPaused, ready]);
 
   useEffect(() => {
-    if (ready) {
-      try { localStorage.setItem(WALLPAPER_KEY, wallpaper ?? ""); } catch {}
-    }
-  }, [wallpaper, ready]);
+    if (!ready) return;
+    document.documentElement.setAttribute("data-mode", mode);
+    try { localStorage.setItem(MODE_KEY, mode); } catch {}
+  }, [mode, ready]);
 
+  const setMotionPaused = useCallback((paused: boolean) => setMotionPausedState(paused), []);
+  // Where the last press landed: the recolour spreads from there.
+  const lastPress = useRef<{ x: number; y: number } | null>(null);
   useEffect(() => {
-    document.documentElement.style.setProperty("--accent", accentColor);
-    if (ready) {
-      try { localStorage.setItem(ACCENT_KEY, accentColor); } catch {}
+    const note = (event: PointerEvent) => {
+      lastPress.current = { x: event.clientX, y: event.clientY };
+    };
+    window.addEventListener("pointerdown", note, true);
+    return () => window.removeEventListener("pointerdown", note, true);
+  }, []);
+
+  /**
+   * Switching modes recolours the page: the new palette spreads as a circle
+   * from the press (a view transition). Instant when the browser has no view
+   * transitions, motion is paused, or the visitor prefers reduced motion.
+   */
+  const setMode = useCallback((next: ColorMode) => {
+    const root = document.documentElement;
+    const doc = document as Document & { startViewTransition?: (update: () => void) => unknown };
+    const still =
+      root.hasAttribute("data-motion-paused") || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!doc.startViewTransition || still) {
+      setModeState(next);
+      return;
     }
-  }, [accentColor, ready]);
-
-  const toggle = useCallback(() => {
-    setThemeState((prev) => (prev === "dark" ? "light" : "dark"));
-  }, []);
-
-  const setTheme = useCallback((t: Theme) => {
-    setThemeState(t);
-  }, []);
-
-  const setWallpaper = useCallback((url: string | null) => {
-    setWallpaperState(url);
-  }, []);
-
-  const setAccentColor = useCallback((color: string) => {
-    setAccentColorState(color);
+    const origin = lastPress.current ?? { x: window.innerWidth - 40, y: 28 };
+    root.style.setProperty("--recolor-x", `${origin.x}px`);
+    root.style.setProperty("--recolor-y", `${origin.y}px`);
+    doc.startViewTransition(() => {
+      flushSync(() => setModeState(next));
+      root.setAttribute("data-mode", next);
+    });
   }, []);
 
   return (
-    <ThemeContext.Provider value={{ theme, toggle, setTheme, wallpaper, setWallpaper, accentColor, setAccentColor }}>
+    <ThemeContext.Provider value={{ motionPaused, setMotionPaused, mode, setMode }}>
       {children}
     </ThemeContext.Provider>
   );

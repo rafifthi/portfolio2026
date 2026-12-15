@@ -1,17 +1,33 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Comic_Neue, Newsreader, Noto_Serif } from "next/font/google";
 import "./globals.css";
 import ClientProviders from "@/components/ClientProviders";
+import { DitherFilters } from "@/components/term/Term";
 import { siteUrl, siteConfig } from "@/lib/site";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+// Titles (Helvetica Neue) and reading text (SF Pro) are system faces: see --font-title and --font-text in globals.css.
+
+
+/** Manga's label lettering (clock, coordinates, file names, captions): a comic face. Retro Anime uses SF instead (see --font-label). */
+const comicNeue = Comic_Neue({
+  variable: "--font-comic",
   subsets: ["latin"],
+  weight: ["400", "700"],
+  style: ["normal", "italic"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+/** Manga's headlines: a condensed, high-contrast serif in flat white, like a broadcast title card. */
+const serifDisplay = Noto_Serif({
+  variable: "--font-serif-display",
   subsets: ["latin"],
+  axes: ["wdth"],
+});
+
+/** The data line under a title card (section index, file count, times). */
+const newsreader = Newsreader({
+  variable: "--font-newsreader",
+  subsets: ["latin"],
+  style: ["normal", "italic"],
 });
 
 export const metadata: Metadata = {
@@ -81,9 +97,22 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      // The mode script below sets data-mode before React hydrates.
+      suppressHydrationWarning
+      className={`${comicNeue.variable} ${serifDisplay.variable} ${newsreader.variable} h-full antialiased`}
     >
-      <body className="h-full overflow-hidden">
+      <head>
+        {/* Paint the saved colour mode before first paint, so Retro Anime visitors never see a frame of ink.
+            A saved "cel" (the earlier name) reads as "anime".
+            A plain inline script: next/script's beforeInteractive only runs once Next boots. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{document.documentElement.setAttribute("data-mode",/^(anime|cel)$/.test(localStorage.getItem("portfolio-mode")||"")?"anime":"ink")}catch(e){}`,
+          }}
+        />
+      </head>
+      <body className="h-full">
+        <DitherFilters />
         <ClientProviders>{children}</ClientProviders>
       </body>
     </html>

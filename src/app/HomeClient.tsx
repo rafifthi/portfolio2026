@@ -1,122 +1,63 @@
 "use client";
 
-import { useState, useCallback, useEffect, useMemo } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
+import { useRouter } from "next/navigation";
+import { AnimatePresence, MotionConfig } from "framer-motion";
 import { useTheme } from "@/components/ThemeProvider";
 import Window from "@/components/desktop/Window";
-import DesktopIcon from "@/components/desktop/DesktopIcon";
-import Dock from "@/components/dock/Dock";
-import Finder from "@/components/apps/Finder";
-import Mail from "@/components/apps/Mail";
+import Orbit, { orbitFootprint } from "@/components/canvas/Orbit";
+import FileObject, { FILE_BOX } from "@/components/canvas/FileObject";
+import { FRAME_BOTTOM, FRAME_TOP, StatusFooter, TopFrame } from "@/components/canvas/Frame";
+import AboutRafif from "@/components/apps/AboutRafif";
+import Contact from "@/components/apps/Contact";
+import { Splash } from "@/components/TitleCard";
+import { siteConfig } from "@/lib/site";
+import CV from "@/components/apps/CV";
+import Music from "@/components/apps/Music";
+import Netflix from "@/components/apps/Netflix";
 import Notes from "@/components/apps/Notes";
 import Photos from "@/components/apps/Photos";
-import Music from "@/components/apps/Music";
-import Terminal from "@/components/apps/Terminal";
-import LumonaERP from "@/components/apps/LumonaERP";
-import DigitalInvitation from "@/components/apps/DigitalInvitation";
-import Netflix from "@/components/apps/Netflix";
-import AppLauncher from "@/components/apps/AppLauncher";
 import Readme from "@/components/apps/Readme";
-import AboutRafif from "@/components/apps/AboutRafif";
 import Wife from "@/components/apps/Wife";
-import CV from "@/components/apps/CV";
-import MenuDropdown from "@/components/MenuDropdown";
-import Onboarding from "@/components/Onboarding";
-import BootScreen from "@/components/BootScreen";
-import Settings from "@/components/apps/Settings";
-import StructuredCaseViewer from "@/components/apps/StructuredCaseViewer";
-import { Icon } from "@/components/Icon";
-import { DesktopItem, WindowState } from "@/lib/types";
+import type { AboutData, CmsEntry, NetflixTitleData, NoteData, PortfolioCategory, PortfolioEntryData, WifeData } from "@/lib/cms";
 import {
-  buildDesktopLayout,
-  DESKTOP_DEFAULT_ICON_WIDTH,
-  estimateImageHeight,
-  layoutBreakpointQueries,
-  MOBILE_ICON_WIDTH,
-  normalizeLayoutOverlay,
-  resolveDesktopItemLayout,
-  resolveLayoutBreakpoint,
-  type DesktopLayoutData,
-  type LayoutBreakpoint,
-  type LayoutViewport,
-} from "@/lib/desktop-layout";
-import { AboutData, CmsEntry, NetflixTitleData, NoteData, PortfolioEntryData, WifeData } from "@/lib/cms";
-import {
-  aboutDesktopItem,
-  portfolioDesktopItem,
-  staticDesktopItems,
-  wifeDesktopItem,
-} from "@/lib/desktop-items";
-import { buildNetflixLists, NetflixTitle } from "@/lib/netflix-data";
+  type CanvasFile,
+  isRingId,
+  WORK_RINGS_ENABLED,
+  isViewId,
+  resolveViewId,
+  placeFiles,
+  placeFilesCompact,
+  type ViewId,
+  viewFiles,
+} from "@/lib/canvas";
+import { buildNetflixLists } from "@/lib/netflix-data";
+import { withPortfolioFallback } from "@/lib/portfolio-source";
 import { fallbackAboutData, fallbackWifeData } from "@/lib/profile-content";
 
-interface AppComponentProps {
-  windowId: string;
-  onClose: () => void;
-  onOpenApp: (appId: string) => void;
-  finderItems?: DesktopItem[];
-  initialNoteEntries?: CmsEntry<NoteData>[];
-  aboutData?: AboutData;
-  wifeData?: WifeData;
-  netflixMovies?: NetflixTitle[];
-  netflixSeries?: NetflixTitle[];
-  netflixMyList?: NetflixTitle[];
-  isMaximized?: boolean;
-  isMobile?: boolean;
-  isTablet?: boolean;
+// three.js + WebGL: client-only and split out of the initial bundle.
+const GalaxyBackground = dynamic(() => import("@/components/galaxy/GalaxyBackground"), { ssr: false });
+
+const HINT_KEY = "portfolio-orbit-hint-seen";
+/** Room the Start race button takes above the footer. */
+const RACE_BUTTON_SPACE = 60;
+
+interface OpenWindow {
+  id: string;
+  appId: string;
+  x: number;
+  y: number;
+  z: number;
+  maximized: boolean;
 }
 
-interface AppConfig {
+interface SheetConfig {
   title: string;
-  icon: string;
-  color: string;
   width: number;
   height: number;
-  component: React.ComponentType<AppComponentProps>;
+  render: () => React.ReactNode;
 }
-
-const APP_CONFIGS: Record<string, AppConfig> = {
-  // Desktop items
-  readme: { title: "README.txt", icon: "FileText", color: "#6b7280", width: 520, height: 640, component: Readme },
-  wife: { title: "wife", icon: "Heart", color: "#ec4899", width: 520, height: 640, component: Wife },
-  cv: { title: "CV.pdf", icon: "FileText", color: "#ef4444", width: 640, height: 720, component: CV },
-  // Dock apps
-  finder: { title: "Finder", icon: "FolderOpen", color: "#60a5fa", width: 640, height: 440, component: Finder },
-  mail: { title: "Mail", icon: "Mail", color: "#3b82f6", width: 560, height: 540, component: Mail },
-  notes: { title: "Notes", icon: "StickyNote", color: "#f59e0b", width: 980, height: 620, component: Notes },
-  photos: { title: "Photos", icon: "Image", color: "#a78bfa", width: 640, height: 480, component: Photos },
-  music: { title: "Music", icon: "Music", color: "#ff2d55", width: 800, height: 520, component: Music },
-  terminal: { title: "Terminal", icon: "Terminal", color: "#1f2937", width: 600, height: 420, component: Terminal },
-  lumona: { title: "Lumona ERP", icon: "Box", color: "#3b82f6", width: 720, height: 520, component: LumonaERP },
-  invitation: { title: "Digital Invitation", icon: "Mail", color: "#d4a574", width: 640, height: 520, component: DigitalInvitation },
-  netflix: { title: "Netflix", icon: "Play", color: "#E50914", width: 960, height: 600, component: Netflix },
-  apps: { title: "Spotlight", icon: "/dock/spotlight.png", color: "#6b7280", width: 640, height: 520, component: AppLauncher },
-  settings: { title: "Settings", icon: "Settings", color: "#6b7280", width: 680, height: 540, component: Settings },
-  about: { title: "About Rafif", icon: "User", color: "#3b82f6", width: 560, height: 600, component: AboutRafif },
-};
-
-/** Reads a `/api/content` list; failures degrade to `null` (static fallbacks). */
-async function fetchEntries<TEntry>(url: string): Promise<{ entries?: TEntry[] } | null> {
-  try {
-    const response = await fetch(url);
-    if (!response.ok) return null;
-    return (await response.json()) as { entries?: TEntry[] };
-  } catch {
-    return null;
-  }
-}
-
-const DOCK_ITEMS = [
-  { id: "finder", name: "Finder", icon: "FolderOpen", color: "#60a5fa" },
-  { id: "mail", name: "Mail", icon: "Mail", color: "#3b82f6" },
-  { id: "notes", name: "Notes", icon: "StickyNote", color: "#f59e0b" },
-  { id: "photos", name: "Photos", icon: "Image", color: "#a78bfa" },
-  { id: "music", name: "Music", icon: "Music", color: "#ff2d55" },
-  { id: "terminal", name: "Terminal", icon: "Terminal", color: "#1f2937" },
-  { id: "netflix", name: "Netflix", icon: "Play", color: "#E50914" },
-  { id: "separator", name: "", icon: "", color: "", isSeparator: true },
-  { id: "apps", name: "Spotlight", icon: "Search", color: "#6b7280" },
-];
 
 interface HomeClientProps {
   initialPortfolioEntries: CmsEntry<PortfolioEntryData>[];
@@ -124,10 +65,27 @@ interface HomeClientProps {
   initialAboutEntry: CmsEntry<AboutData> | null;
   initialWifeEntry: CmsEntry<WifeData> | null;
   initialNetflixEntries: CmsEntry<NetflixTitleData>[];
-  /** Published payload of the CMS **Desktop Layout** module (singleton `layout`
-   *  entry) — the primary source of icon positions. `null` before the module has
-   *  ever been saved. */
-  initialLayoutData: DesktopLayoutData | null;
+}
+
+/** Reads a `/api/content` list; failures degrade to `null` (server data stays). */
+async function fetchEntries<TEntry>(url: string): Promise<TEntry[] | null> {
+  try {
+    const response = await fetch(url);
+    if (!response.ok) return null;
+    return ((await response.json()) as { entries?: TEntry[] }).entries ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function readLocation(): { view: ViewId | null; ring: PortfolioCategory | null } {
+  const params = new URLSearchParams(window.location.search);
+  const view = resolveViewId(params.get("view"));
+  const ring = params.get("ring");
+  return {
+    view,
+    ring: WORK_RINGS_ENABLED && isViewId(view) && view === "work" && isRingId(ring) ? ring : null,
+  };
 }
 
 export default function HomeClient({
@@ -136,624 +94,360 @@ export default function HomeClient({
   initialAboutEntry,
   initialWifeEntry,
   initialNetflixEntries,
-  initialLayoutData,
 }: HomeClientProps) {
-  const { theme, toggle, wallpaper } = useTheme();
-  const [windows, setWindows] = useState<WindowState[]>([]);
-  const [nextZIndex, setNextZIndex] = useState(100);
-  // Layout breakpoint driving desktop icon placement (see desktop-layout.ts).
-  // "xl" on the server and the first client render keeps SSR deterministic; the
-  // effect below resolves the real breakpoint from matchMedia after hydration.
-  const [breakpoint, setBreakpoint] = useState<LayoutBreakpoint>("xl");
-  const [viewport, setViewport] = useState<LayoutViewport>({ width: 0, height: 0 });
-  // Two-mode flags the window/sheet/dock code already speaks, derived from the
-  // breakpoint: base = phones (<640), sm/md = tablets (640–1023).
-  const isMobile = breakpoint === "base";
-  const isTablet = breakpoint === "sm" || breakpoint === "md";
-  const [time, setTime] = useState("");
-  const [date, setDate] = useState("");
-  const [activeMenu, setActiveMenu] = useState<string | null>(null);
-  const [portfolioEntries, setPortfolioEntries] = useState(initialPortfolioEntries);
-  const [layoutData, setLayoutData] = useState<DesktopLayoutData | null>(initialLayoutData);
-  // CMS Desktop Layout rows — precedence 1 in `buildDesktopLayout`. Validated
-  // (clamped, unknown rows dropped) so a bad payload can never break the desktop.
-  const layoutOverlay = useMemo(() => normalizeLayoutOverlay(layoutData), [layoutData]);
-  const aboutData = useMemo<AboutData>(() => ({
-    ...fallbackAboutData,
-    ...initialAboutEntry?.data,
-    desktop: { ...fallbackAboutData.desktop, ...initialAboutEntry?.data.desktop },
-  }), [initialAboutEntry]);
-  const wifeData = useMemo<WifeData>(() => ({
-    ...fallbackWifeData,
-    ...initialWifeEntry?.data,
-    desktop: { ...fallbackWifeData.desktop, ...initialWifeEntry?.data.desktop },
-  }), [initialWifeEntry]);
-  const netflixLists = useMemo(() => buildNetflixLists(initialNetflixEntries), [initialNetflixEntries]);
-  // "pending" on both server and first client render (no hydration mismatch);
-  // resolved to "booting" (first visit) or "done" (returning) in an effect.
-  const [bootStatus, setBootStatus] = useState<"pending" | "booting" | "done">("pending");
+  const router = useRouter();
+  const { motionPaused, mode } = useTheme();
 
+  const [view, setView] = useState<ViewId | null>(null);
+  const [ring, setRing] = useState<PortfolioCategory | null>(null);
+  const [windows, setWindows] = useState<OpenWindow[]>([]);
+  const [topZ, setTopZ] = useState(40);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [runOpen, setRunOpen] = useState(false);
+  const [galaxyFailed, setGalaxyFailed] = useState(false);
+  const [viewport, setViewport] = useState({ width: 0, height: 0 });
+  const [hintSeen, setHintSeen] = useState(true);
+  const [portfolio, setPortfolio] = useState(initialPortfolioEntries);
+
+  const compact = viewport.width > 0 && viewport.width < 640;
+
+  const aboutData = useMemo<AboutData>(
+    () => ({ ...fallbackAboutData, ...initialAboutEntry?.data, desktop: { ...fallbackAboutData.desktop, ...initialAboutEntry?.data.desktop } }),
+    [initialAboutEntry]
+  );
+  const wifeData = useMemo<WifeData>(
+    () => ({ ...fallbackWifeData, ...initialWifeEntry?.data, desktop: { ...fallbackWifeData.desktop, ...initialWifeEntry?.data.desktop } }),
+    [initialWifeEntry]
+  );
+  const netflixLists = useMemo(() => buildNetflixLists(initialNetflixEntries), [initialNetflixEntries]);
+
+  // ── Client-only state, resolved after hydration ──────────────────────────
   useEffect(() => {
-    const booted = localStorage.getItem("portfolio-boot-completed");
-    // Deliberate setState-in-effect: localStorage is client-only, so the state
-    // must start as "pending" on the server and resolve after hydration.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setBootStatus(booted ? "done" : "booting");
+    /* eslint-disable react-hooks/set-state-in-effect */
+    const sync = () => setViewport({ width: window.innerWidth, height: window.innerHeight });
+    sync();
+    window.addEventListener("resize", sync);
+    const location = readLocation();
+    setView(location.view);
+    setRing(location.ring);
+    try {
+      setHintSeen(localStorage.getItem(HINT_KEY) === "1");
+    } catch {}
+    const onPop = () => {
+      const next = readLocation();
+      setView(next.view);
+      setRing(next.ring);
+      setSelected(null);
+    };
+    window.addEventListener("popstate", onPop);
+    /* eslint-enable react-hooks/set-state-in-effect */
+    return () => {
+      window.removeEventListener("resize", sync);
+      window.removeEventListener("popstate", onPop);
+    };
   }, []);
 
+  // A CMS save shows up on the next visit without waiting for the server cache.
   useEffect(() => {
     let cancelled = false;
-    // Re-read the two modules the desktop is built from, so a CMS save shows up
-    // on the next visit without waiting for the server cache to expire.
-    const load = async () => {
-      const [portfolio, layout] = await Promise.all([
-        fetchEntries<CmsEntry<PortfolioEntryData>>("/api/content?type=portfolio"),
-        fetchEntries<CmsEntry<DesktopLayoutData>>("/api/content?type=layout"),
-      ]);
-      if (cancelled) return;
-      if (portfolio?.entries?.length) setPortfolioEntries(portfolio.entries);
-      const layoutEntry = layout?.entries?.[0];
-      if (layoutEntry?.data) setLayoutData(layoutEntry.data);
-    };
-    void load();
-
+    void fetchEntries<CmsEntry<PortfolioEntryData>>("/api/content?type=portfolio").then((entries) => {
+      if (!cancelled && entries?.length) setPortfolio(entries);
+    });
     return () => {
       cancelled = true;
     };
   }, []);
 
-  const handleBootComplete = useCallback(() => {
-    // Always persist, including the slow-connection cap path, so a visitor is
-    // never re-trapped in the boot screen.
-    localStorage.setItem("portfolio-boot-completed", "true");
-    setBootStatus("done");
-  }, []);
-
-  useEffect(() => {
-    // Desktop icon placement is resolved per breakpoint, against the live
-    // viewport. matchMedia drives the breakpoint switches; the resize listener
-    // refreshes the viewport for changes that stay inside one breakpoint.
-    const mediaQueries = layoutBreakpointQueries().map(({ query }) => window.matchMedia(query));
-    const syncLayout = () => {
-      const width = window.innerWidth;
-      const height = window.innerHeight;
-      setBreakpoint(resolveLayoutBreakpoint(width));
-      setViewport((current) => (current.width === width && current.height === height ? current : { width, height }));
-    };
-    syncLayout();
-    mediaQueries.forEach((list) => list.addEventListener("change", syncLayout));
-    window.addEventListener("resize", syncLayout);
-
-    const updateTime = () => {
-      const now = new Date();
-      setTime(now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
-      setDate(now.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" }));
-    };
-    updateTime();
-    const interval = setInterval(updateTime, 1000);
-
-    return () => {
-      mediaQueries.forEach((list) => list.removeEventListener("change", syncLayout));
-      window.removeEventListener("resize", syncLayout);
-      clearInterval(interval);
-    };
-  }, []);
-
-  // Item ids/labels/media metadata come from `desktop-items.ts` so the CMS
-  // Desktop Layout editor and this render path can never disagree.
-  const cmsDesktopItems = useMemo(
-    () => portfolioEntries.map(portfolioDesktopItem),
-    [portfolioEntries]
-  );
-
-  const profileDesktopItems = useMemo<DesktopItem[]>(
-    () => [aboutDesktopItem(aboutData), wifeDesktopItem(wifeData)].filter((item) => Boolean(item.image)),
-    [aboutData, wifeData]
-  );
-
-  const allDesktopItems = useMemo(
-    () => [...staticDesktopItems(), ...profileDesktopItems, ...cmsDesktopItems],
-    [cmsDesktopItems, profileDesktopItems]
-  );
-
-  // Every desktop item's position/width per breakpoint — CMS Desktop Layout rows
-  // (edited in /admin), curated config fallback, and an auto-generated slot for
-  // anything else. Rebuilt when the breakpoint or the viewport changes
-  // (generated slots are viewport-aware).
-  const desktopLayout = useMemo(
-    () =>
-      buildDesktopLayout(allDesktopItems, {
-        activeBreakpoint: breakpoint,
-        viewport,
-        overlay: layoutOverlay,
-      }),
-    [allDesktopItems, breakpoint, viewport, layoutOverlay]
-  );
-
-  const getAppConfig = useCallback(
-    (appId: string) => {
-      if (appId.startsWith("cms-portfolio:")) {
-        const entryId = appId.replace("cms-portfolio:", "");
-        const entry = portfolioEntries.find((item) => item.id === entryId);
-        if (!entry) return null;
-        const desktop = entry.data.desktop;
+  // ── Sheets (opened files) ────────────────────────────────────────────────
+  const sheetConfig = useCallback(
+    (appId: string): SheetConfig | null => {
+      if (appId.startsWith("notes:")) {
+        const folder = appId.slice("notes:".length);
         return {
-          title: entry.data.title || entry.title,
-          icon: desktop?.icon || "BriefcaseBusiness",
-          color: desktop?.color || "#3b82f6",
-          width: 720,
-          height: 640,
-          component: () => <StructuredCaseViewer entry={entry} />,
+          title: `notes/${folder.toLowerCase()}`,
+          width: 920,
+          height: 600,
+          render: () => <Notes isMobile={compact} initialNoteEntries={initialNoteEntries} initialFolder={folder} />,
         };
       }
-
-      if (appId === "about") {
-        return {
-          ...APP_CONFIGS.about,
-          title: aboutData.title,
-          icon: aboutData.desktop.image || aboutData.desktop.icon || APP_CONFIGS.about.icon,
-          color: aboutData.desktop.color || APP_CONFIGS.about.color,
-        };
-      }
-
-      if (appId === "wife") {
-        return {
-          ...APP_CONFIGS.wife,
-          title: wifeData.name,
-          icon: wifeData.desktop.image || wifeData.desktop.icon || APP_CONFIGS.wife.icon,
-          color: wifeData.desktop.color || APP_CONFIGS.wife.color,
-        };
-      }
-
-      return APP_CONFIGS[appId] || null;
-    },
-    [aboutData, portfolioEntries, wifeData]
-  );
-
-  const focusWindow = useCallback(
-    (id: string) => {
-      // Skip the state update when the window is already frontmost. focusWindow
-      // fires on every pointerdown inside a window/sheet; on touch devices an
-      // unnecessary re-render (and z-index churn) here cancels the native scroll
-      // gesture a touch-drag is starting — so scrolling silently fails on phones
-      // while mouse-wheel scrolling (which fires no pointerdown) still works.
-      const target = windows.find((w) => w.id === id);
-      if (!target) return;
-      const maxZ = windows.reduce((max, w) => Math.max(max, w.zIndex), 0);
-      if (target.zIndex === maxZ && !target.isMinimized) return;
-      setWindows((prev) =>
-        prev.map((w) => (w.id === id ? { ...w, zIndex: nextZIndex, isMinimized: false } : w))
-      );
-      setNextZIndex((z) => z + 1);
-    },
-    [windows, nextZIndex]
-  );
-
-  const openApp = useCallback(
-    (appId: string) => {
-      const existing = windows.find((w) => w.appId === appId);
-      if (existing) {
-        if (existing.isMinimized) {
-          setWindows((prev) =>
-            prev.map((w) => (w.id === existing.id ? { ...w, isMinimized: false, zIndex: nextZIndex } : w))
-          );
-          setNextZIndex((z) => z + 1);
-        } else {
-          focusWindow(existing.id);
-        }
-        return;
-      }
-
-      const config = getAppConfig(appId);
-      if (!config) return;
-
-      // Always store desktop geometry — the mobile sheet ignores x/y/w/h,
-      // so windows opened on mobile still restore correctly on desktop.
-      const width = config.width;
-      const height = config.height;
-      const frameWidth = isTablet
-        ? Math.min(Math.round(width * 0.86), window.innerWidth - 40)
-        : width;
-      const frameHeight = isTablet
-        ? Math.min(Math.round(height * 0.86), window.innerHeight - 104)
-        : height;
-
-      const TOPBAR_H = 28;
-      const centerX = Math.max(20, (window.innerWidth - frameWidth) / 2);
-      const centerY = Math.max(TOPBAR_H + 12, (window.innerHeight - frameHeight) / 3);
-
-      let posX: number, posY: number;
-
-      if (appId === "apps") {
-        // Spotlight always dead center
-        posX = (window.innerWidth - frameWidth) / 2;
-        posY = Math.max(60, (window.innerHeight - frameHeight) / 4);
-      } else if (windows.length === 0) {
-        // First window: centered
-        posX = centerX;
-        posY = centerY;
-      } else {
-        // Cascade: offset from center so title bars stay visible
-        const visibleWindows = windows.filter((w) => !w.isMinimized);
-        const step = 44;
-        const maxCascade = 280;
-        const cascade = Math.min(visibleWindows.length * step, maxCascade);
-        posX = centerX + cascade;
-        posY = centerY + cascade / 2;
-        // Clamp within viewport bounds
-        const maxX = Math.max(window.innerWidth - frameWidth - 20, centerX);
-        const maxY = Math.max(window.innerHeight - frameHeight - 80, centerY);
-        posX = Math.min(Math.max(posX, 20), maxX);
-        posY = Math.min(Math.max(posY, 40), maxY);
-      }
-
-      const newWindow: WindowState = {
-        id: `win-${Date.now()}-${Math.random()}`,
-        appId,
-        title: config.title,
-        x: posX,
-        y: posY,
-        width,
-        height,
-        zIndex: nextZIndex,
-        isMinimized: false,
-        isMaximized: false,
-      };
-
-      setWindows((prev) => [...prev, newWindow]);
-      setNextZIndex((z) => z + 1);
-    },
-    [windows, nextZIndex, focusWindow, getAppConfig, isTablet]
-  );
-
-  const closeWindow = useCallback((id: string) => {
-    setWindows((prev) => prev.filter((w) => w.id !== id));
-  }, []);
-
-  const minimizeWindow = useCallback((id: string) => {
-    setWindows((prev) => prev.map((w) => (w.id === id ? { ...w, isMinimized: true } : w)));
-  }, []);
-
-  const maximizeWindow = useCallback((id: string) => {
-    setWindows((prev) =>
-      prev.map((w) => (w.id === id ? { ...w, isMaximized: !w.isMaximized } : w))
-    );
-  }, []);
-
-  // Escape to close topmost window
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      // A modal/dialog (passcode gate, onboarding, ...) that owns Escape marks
-      // the event as consumed — never close a desktop window in that case.
-      if (e.defaultPrevented) return;
-      if (e.key === "Escape") {
-        setWindows((prev) => {
-          if (prev.length === 0) return prev;
-          const topmost = prev.reduce((a, b) => (a.zIndex > b.zIndex ? a : b));
-          return prev.filter((w) => w.id !== topmost.id);
-        });
-      }
-    };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  }, []);
-
-  const dockItemsWithState = DOCK_ITEMS.map((item) => ({
-    ...item,
-    isOpen: windows.some((w) => w.appId === item.id && !w.isMinimized),
-  }));
-
-  const isDark = theme === "dark";
-
-  const MENU_ITEMS = [
-    {
-      id: "rafif",
-      label: "rafifthi",
-      items: [
-        { label: "About Rafif", action: () => openApp("about") },
-        { label: "Contact", action: () => openApp("mail") },
-        { separator: true },
-        { label: "Settings", action: () => openApp("settings"), shortcut: "⌘," },
-      ],
-    },
-    {
-      id: "file",
-      label: "File",
-      items: [{ label: "Download CV", action: () => {} }],
-    },
-    {
-      id: "help",
-      label: "Help",
-      items: [
-        { label: "Start Tour", action: () => { (window as Window & { __restartTour?: () => void }).__restartTour?.(); } },
-        { separator: true },
-        { label: "Keyboard Shortcuts", disabled: true },
-      ],
-    },
-  ];
-
-  const toDropdownItems = (
-    items: { label?: string; action?: () => void; disabled?: boolean; separator?: boolean; shortcut?: string }[]
-  ) =>
-    items.map((item) => ({
-      label: item.label,
-      onClick: item.action,
-      disabled: item.disabled,
-      separator: item.separator,
-      shortcut: item.shortcut,
-    }));
-
-  const logoSrc =
-    wallpaper === "/wallpaper/ascii-magic-1.gif"
-      ? "/logo/blue-logo.svg"
-      : wallpaper === "/wallpaper/ascii-magic-3.gif"
-      ? "/logo/green-logo.svg"
-      : theme === "light"
-      ? "/logo/neutral-light-logo.svg"
-      : "/logo/neutral-dark-logo.svg";
-
-  const visibleWindows = windows.filter((w) => !w.isMinimized);
-  const topWindow = visibleWindows.length
-    ? visibleWindows.reduce((a, b) => (a.zIndex > b.zIndex ? a : b))
-    : null;
-
-  return (
-    <div
-      className={`h-full w-full relative overflow-hidden${wallpaper ? "" : " desktop-bg"}`}
-      style={
-        wallpaper
-          ? { backgroundImage: `url(${wallpaper})`, backgroundSize: "cover", backgroundPosition: "center" }
-          : undefined
-      }
-    >
-      {/* Menu Bar — macOS menu bar on desktop, iOS status bar on mobile */}
-      <div
-        className={`backdrop-blur-xl border-b flex items-center fixed top-0 left-0 right-0 z-[9999] transition-colors duration-300 ${
-          isMobile ? "px-5" : "h-7 px-3 text-xs"
-        }`}
-        style={{
-          background: "var(--menubar-bg)",
-          borderColor: "var(--border-subtle)",
-          color: "var(--menubar-text)",
-          ...(isMobile
-            ? {
-                height: "calc(2.75rem + env(safe-area-inset-top))",
-                paddingTop: "env(safe-area-inset-top)",
-              }
-            : undefined),
-        }}
-      >
-        {isMobile ? (
-          <>
-            {/* iOS status bar: time left, logo (menu) + theme right */}
-            <span className="text-[15px] font-semibold tracking-tight opacity-95">
-              {time}
-            </span>
-            <div className="flex-1" />
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                setActiveMenu(activeMenu === "rafif" ? null : "rafif");
-              }}
-              className="flex items-center justify-center min-w-11 min-h-11"
-              aria-label="Open menu"
-            >
-              <img src={logoSrc} alt="Logo" className="w-5 h-5" draggable={false} />
-            </button>
-            <button
-              id="tour-theme-toggle"
-              onClick={(e) => { e.stopPropagation(); toggle(); }}
-              className="flex items-center justify-center min-w-11 min-h-11 -mr-2"
-              title="Toggle theme"
-            >
-              <Icon name={isDark ? "Moon" : "Sun"} size={16} />
-            </button>
-            <AnimatePresence>
-              {activeMenu === "rafif" && (
-                <MenuDropdown
-                  items={toDropdownItems(MENU_ITEMS[0].items)}
-                  onClose={() => setActiveMenu(null)}
-                  isMobile
-                />
-              )}
-            </AnimatePresence>
-          </>
-        ) : (
-          <>
-            {/* Logo */}
-            <img
-              src={logoSrc}
-              alt="Logo"
-              className="w-4 h-4 flex-shrink-0 mr-2"
-              draggable={false}
-            />
-
-            {/* Menu items */}
-            <div className="flex items-center gap-0.5">
-              {MENU_ITEMS.map((menu) => (
-                <div key={menu.id} className="relative">
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      if (menu.items) {
-                        setActiveMenu(activeMenu === menu.id ? null : menu.id);
-                      }
-                    }}
-                    className={`px-2 py-0.5 rounded transition-colors duration-150 ${
-                      menu.id === "rafif" ? "font-bold" : "font-normal"
-                    }`}
-                    style={{
-                      background: activeMenu === menu.id ? "var(--bg-hover)" : "transparent",
-                      color: "var(--menubar-text)",
-                    }}
-                    onMouseEnter={(e) => {
-                      if (activeMenu !== menu.id) e.currentTarget.style.background = "var(--bg-hover)";
-                    }}
-                    onMouseLeave={(e) => {
-                      if (activeMenu !== menu.id) e.currentTarget.style.background = "transparent";
-                    }}
-                  >
-                    {menu.label}
-                  </button>
-
-                  <AnimatePresence>
-                    {activeMenu === menu.id && menu.items && (
-                      <MenuDropdown
-                        items={toDropdownItems(menu.items)}
-                        onClose={() => setActiveMenu(null)}
-                      />
-                    )}
-                  </AnimatePresence>
-                </div>
-              ))}
-            </div>
-
-            <div className="flex-1" />
-            <div className="flex items-center gap-3" style={{ color: "var(--menubar-text)" }}>
-              <button
-                id="tour-theme-toggle"
-                onClick={(e) => { e.stopPropagation(); toggle(); }}
-                className="hover:opacity-80 transition-opacity"
-                title="Toggle theme"
-              >
-                <Icon name={isDark ? "Moon" : "Sun"} size={13} />
-              </button>
-              <span className="hidden sm:inline opacity-80">{date}</span>
-              <span className="opacity-90">{time}</span>
-            </div>
-          </>
-        )}
-      </div>
-
-      {/* Desktop Icons */}
-      <div
-        id="tour-desktop-area"
-        className={`absolute inset-0 px-4 ${isMobile ? "pt-16 pb-28" : "pt-8 pb-20"}`}
-      >
-        {allDesktopItems.map((item) => {
-          // Position comes from desktop-layout.ts (curated config → CMS
-          // override → generated slot). The item's own x/y is only a last-resort
-          // fallback, so old CMS values never regress the layout.
-          const fallback =
-            typeof item.x === "number" && typeof item.y === "number"
-              ? { x: item.x, y: item.y, width: item.width }
-              : undefined;
-          const position = resolveDesktopItemLayout(desktopLayout, item.id, breakpoint, fallback);
-          return (
-            <DesktopIcon
-              key={item.id}
-              id={item.id}
-              label={item.label}
-              image={item.image}
-              x={position.x}
-              y={position.y}
-              width={position.width ?? (isMobile ? MOBILE_ICON_WIDTH : DESKTOP_DEFAULT_ICON_WIDTH)}
-              imageHeight={position.imageHeight}
-              imageMaxHeight={isMobile ? undefined : estimateImageHeight(position, breakpoint)}
-              onOpen={() => openApp(item.appId)}
-              compact={isMobile}
-            />
-          );
-        })}
-      </div>
-
-      {/* Shared sheet backdrop (mobile) — single dim layer under all sheets */}
-      <AnimatePresence>
-        {isMobile && topWindow && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            onClick={() => closeWindow(topWindow.id)}
-            className="fixed inset-0"
-            style={{ zIndex: 90, background: "rgba(0, 0, 0, 0.4)" }}
-          />
-        )}
-      </AnimatePresence>
-
-      {/* Windows */}
-      <AnimatePresence>
-        {windows.map((win) => {
-          const config = getAppConfig(win.appId);
-          if (!config || win.isMinimized) return null;
-          // On mobile, only the frontmost app is shown as a sheet (iOS-style
-          // single-app view). Others stay in state (still "open" in the dock)
-          // but don't stack up visually; closing the top reveals the previous.
-          if (isMobile && topWindow && win.id !== topWindow.id) return null;
-          const AppComponent = config.component;
-
-          return (
-            <Window
-              key={win.id}
-              id={win.id}
-              title={win.title}
-              x={win.x}
-              y={win.y}
-              width={win.width}
-              height={win.height}
-              zIndex={win.zIndex}
-              isMaximized={win.isMaximized}
-              onFocus={() => focusWindow(win.id)}
-              onClose={() => closeWindow(win.id)}
-              onMinimize={() => minimizeWindow(win.id)}
-              onMaximize={() => maximizeWindow(win.id)}
-              icon={config.icon}
-              isMobile={isMobile}
-              isTablet={isTablet}
-              isTop={topWindow?.id === win.id}
-              mobilePresentation={
-                win.appId === "terminal"
-                  ? "terminal"
-                  : win.appId === "apps"
-                    ? "spotlight"
-                    : "full"
-              }
-            >
-              <AppComponent
-                windowId={win.id}
-                onClose={() => closeWindow(win.id)}
-                onOpenApp={openApp}
-                finderItems={allDesktopItems}
-                initialNoteEntries={initialNoteEntries}
-                aboutData={aboutData}
-                wifeData={wifeData}
+      switch (appId) {
+        case "about":
+          return { title: "about.txt", width: 540, height: 560, render: () => <AboutRafif aboutData={aboutData} /> };
+        case "cv":
+          return { title: "cv.pdf", width: 660, height: 780, render: () => <CV /> };
+        case "readme":
+          return { title: "readme.txt", width: 540, height: 640, render: () => <Readme /> };
+        case "wife":
+          return { title: `${(wifeData.name || "wife").toLowerCase()}.jpg`, width: 460, height: 640, render: () => <Wife wifeData={wifeData} /> };
+        case "contact":
+          return { title: "contact.txt", width: 480, height: 400, render: () => <Contact /> };
+        case "music":
+          return { title: "Music", width: 840, height: 560, render: () => <Music isMobile={compact} /> };
+        case "photos":
+          return { title: "Photos", width: 760, height: 540, render: () => <Photos isMobile={compact} /> };
+        case "netflix":
+          return {
+            title: "Watchlist",
+            width: 980,
+            height: 620,
+            render: () => (
+              <Netflix
+                isMobile={compact}
                 netflixMovies={netflixLists.movies}
                 netflixSeries={netflixLists.series}
                 netflixMyList={netflixLists.myList}
-                isMaximized={win.isMaximized}
-                isMobile={isMobile}
-                isTablet={isTablet}
               />
-            </Window>
-          );
-        })}
-      </AnimatePresence>
+            ),
+          };
+      }
+      return null;
+    },
+    [aboutData, wifeData, netflixLists, initialNoteEntries, compact]
+  );
 
-      {/* Bottom Gaussian Blur near dock */}
-      <div className="bottom-blur" />
+  const openSheet = useCallback(
+    (appId: string) => {
+      const config = sheetConfig(appId);
+      if (!config) return;
+      const z = topZ + 1;
+      setTopZ(z);
+      setWindows((prev) => {
+        const existing = prev.find((w) => w.appId === appId);
+        if (existing) return prev.map((w) => (w.id === existing.id ? { ...w, z } : w));
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const w = Math.min(config.width, vw - 32);
+        const h = Math.min(config.height, vh - FRAME_TOP - FRAME_BOTTOM - 16);
+        const cascade = Math.min(prev.length, 5) * 28;
+        return [
+          ...prev,
+          {
+            id: `${appId}-${Date.now()}`,
+            appId,
+            x: (vw - w) / 2 + cascade,
+            y: Math.max(FRAME_TOP + 8, (vh - h) / 2) + cascade,
+            z,
+            maximized: false,
+          },
+        ];
+      });
+    },
+    [sheetConfig, topZ]
+  );
 
-      {/* Dock */}
-      <Dock
-        items={dockItemsWithState}
-        onOpenApp={openApp}
-        isMobile={isMobile}
-        theme={theme}
-      />
+  const closeSheet = useCallback((id: string) => setWindows((prev) => prev.filter((w) => w.id !== id)), []);
 
-      {/* Onboarding Tour — mounts only after boot so its 1s timer starts post-fade */}
-      {bootStatus === "done" && <Onboarding />}
+  const focusSheet = useCallback(
+    (id: string) => {
+      const target = windows.find((w) => w.id === id);
+      if (!target || target.z === topZ) return;
+      const z = topZ + 1;
+      setTopZ(z);
+      setWindows((prev) => prev.map((w) => (w.id === id ? { ...w, z } : w)));
+    },
+    [windows, topZ]
+  );
 
-      {/* Retro boot screen (first visit only) */}
-      {bootStatus === "pending" && (
-        <div
-          aria-hidden
-          style={{ position: "fixed", inset: 0, zIndex: 10000, background: "#050508" }}
-        />
-      )}
-      {/* BootScreen fades itself out before calling onComplete, so a plain
-          conditional unmount is safe here (no AnimatePresence needed). */}
-      {bootStatus === "booting" && <BootScreen onComplete={handleBootComplete} />}
-    </div>
+  // ── Navigation ───────────────────────────────────────────────────────────
+  const navigate = useCallback(
+    (nextView: ViewId | null, nextRing: PortfolioCategory | null = null) => {
+      const params = new URLSearchParams();
+      if (nextView) params.set("view", nextView);
+      if (nextView === "work" && nextRing) params.set("ring", nextRing);
+      const query = params.toString();
+      window.history.pushState(null, "", query ? `/?${query}` : "/");
+      setView(nextView);
+      setRing(nextView === "work" ? nextRing : null);
+      setSelected(null);
+      if (nextView !== view) setWindows([]);
+      if (nextView && !hintSeen) {
+        setHintSeen(true);
+        try {
+          localStorage.setItem(HINT_KEY, "1");
+        } catch {}
+      }
+    },
+    [view, hintSeen]
+  );
+
+  const goHome = useCallback(() => navigate(null), [navigate]);
+  const onView = useCallback((next: ViewId | null) => navigate(next, null), [navigate]);
+  const onRing = useCallback((next: PortfolioCategory | null) => navigate("work", next), [navigate]);
+
+  const openFile = useCallback(
+    (file: CanvasFile) => {
+      setSelected(file.id);
+      if (file.action.type === "route") router.push(file.action.href);
+      else if (file.action.type === "link") {
+        // Every link opens in a new tab, email included (a webmail handler opens there).
+        window.open(file.action.href, "_blank", "noopener,noreferrer");
+      } else openSheet(file.action.appId);
+    },
+    [router, openSheet]
+  );
+
+  // Escape closes the top sheet, then leaves the view.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented || runOpen) return;
+      if (windows.length > 0) {
+        const top = windows.reduce((a, b) => (a.z > b.z ? a : b));
+        closeSheet(top.id);
+      } else if (view) {
+        goHome();
+      } else {
+        setSelected(null);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [windows, view, runOpen, closeSheet, goHome]);
+
+  // ── Files on the canvas ──────────────────────────────────────────────────
+  const entries = useMemo(() => withPortfolioFallback(portfolio), [portfolio]);
+  const files = useMemo(
+    () => (view ? viewFiles(view, ring, { portfolio: entries, notes: initialNoteEntries, about: aboutData, wife: wifeData }) : []),
+    [view, ring, entries, initialNoteEntries, aboutData, wifeData]
+  );
+  const placements = useMemo(() => {
+    if (viewport.width === 0) return [];
+    // Bottom inset keeps files clear of the Start race button above the footer.
+    const opts = { topInset: FRAME_TOP + 8, bottomInset: FRAME_BOTTOM + RACE_BUTTON_SPACE, objectSize: FILE_BOX };
+    return compact
+      ? placeFilesCompact(files, viewport, { ...opts, footprint: orbitFootprint(viewport.width, viewport.height) })
+      : placeFiles(files, viewport, { ...opts, orbitRadius: orbitFootprint(viewport.width, viewport.height) });
+  }, [files, viewport, compact]);
+
+  const topWindow = windows.length ? windows.reduce((a, b) => (a.z > b.z ? a : b)) : null;
+  const hideChrome = runOpen;
+  const ready = viewport.width > 0;
+
+  return (
+    <MotionConfig reducedMotion={motionPaused ? "always" : "user"}>
+      <main
+        className={`fixed inset-0 overflow-hidden ${galaxyFailed ? "sky-fallback" : ""}`}
+        style={{ background: "var(--bg-base)" }}
+        data-galaxy=""
+        onPointerDown={(event) => {
+          if (!(event.target as Element).closest("button, a, [role=dialog]")) setSelected(null);
+        }}
+      >
+        <h1 className="sr-only">Rafif Fathi — UX designer and product engineer</h1>
+
+        {!galaxyFailed && (
+          <GalaxyBackground
+            motionPaused={motionPaused}
+            mode={mode}
+            runOpen={runOpen}
+            onExitRun={() => setRunOpen(false)}
+            onUnavailable={() => {
+              setGalaxyFailed(true);
+              setRunOpen(false);
+            }}
+          />
+        )}
+
+        <div aria-hidden={hideChrome || undefined} inert={hideChrome || undefined}>
+          <TopFrame onHome={goHome} hidden={hideChrome} />
+
+          {ready && (
+            // Stays mounted through a run and only fades, so the sky never cuts.
+            <div className="chrome-fade" data-hidden={hideChrome || undefined} inert={(compact && windows.length > 0) || undefined}>
+              <div className="pointer-events-none fixed inset-0 z-10">
+                <AnimatePresence>
+                  {files.map((file, index) => {
+                    const p = placements[index];
+                    if (!p) return null;
+                    return (
+                      <FileObject
+                        key={file.id}
+                        file={file}
+                        x={p.x}
+                        y={p.y}
+                        from={{ x: viewport.width / 2 - p.x, y: viewport.height / 2 - p.y }}
+                        index={index}
+                        selected={selected === file.id}
+                        onSelect={() => setSelected(file.id)}
+                        onOpen={() => openFile(file)}
+                      />
+                    );
+                  })}
+                </AnimatePresence>
+              </div>
+
+              <Orbit
+                view={view}
+                ring={ring}
+                width={viewport.width}
+                height={viewport.height}
+                onView={onView}
+                onRing={onRing}
+                showHint={!view && !hintSeen}
+                frozen={hideChrome}
+              />
+            </div>
+          )}
+
+          {ready && (
+            <button
+              type="button"
+              onClick={() => setRunOpen(true)}
+              inert={(compact && windows.length > 0) || undefined}
+              data-hidden={hideChrome || undefined}
+              className="race-trigger chrome-fade fixed left-1/2 z-20 flex h-8 -translate-x-1/2 items-center gap-2 pl-3 pr-3.5 font-mono text-[11px] font-medium uppercase tracking-[0.04em]"
+              style={{ bottom: FRAME_BOTTOM + 6 }}
+              aria-label="Start Core Run, a flight through the stars to the galaxy's core"
+            >
+              <span aria-hidden className="race-trigger-dot" />
+              Start race
+            </button>
+          )}
+
+          <StatusFooter hidden={hideChrome} />
+
+          {compact && topWindow && (
+            <div
+              aria-hidden
+              className="fixed inset-0"
+              style={{ zIndex: topWindow.z - 1, background: "rgba(0,0,0,0.45)" }}
+              onClick={() => closeSheet(topWindow.id)}
+            />
+          )}
+
+
+          {/* First load only: the name on a title card while the site loads. */}
+          <Splash role="UX Designer" name={siteConfig.name} episode="Episode 1: Pilot" />
+
+          <AnimatePresence>
+            {windows.map((win) => {
+              const config = sheetConfig(win.appId);
+              if (!config) return null;
+              if (compact && win.id !== topWindow?.id) return null;
+              return (
+                <Window
+                  key={win.id}
+                  id={win.id}
+                  title={config.title}
+                  x={win.x}
+                  y={win.y}
+                  width={config.width}
+                  height={config.height}
+                  zIndex={win.z}
+                  isMaximized={win.maximized}
+                  onFocus={() => focusSheet(win.id)}
+                  onClose={() => closeSheet(win.id)}
+                  onMaximize={() => setWindows((prev) => prev.map((w) => (w.id === win.id ? { ...w, maximized: !w.maximized } : w)))}
+                  isMobile={compact}
+                  isTop={topWindow?.id === win.id}
+                  insets={{ top: FRAME_TOP, bottom: FRAME_BOTTOM }}
+                >
+                  {config.render()}
+                </Window>
+              );
+            })}
+          </AnimatePresence>
+        </div>
+      </main>
+    </MotionConfig>
   );
 }
