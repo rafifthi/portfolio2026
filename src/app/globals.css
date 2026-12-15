@@ -1,233 +1,896 @@
 @import "tailwindcss";
 
+/*
+ * Design tokens — "Ink Broadcast" (see DESIGN.md).
+ * Two values: black ink and newsprint paper. Middle tones are printed
+ * (screentone, hatching), never flat fills; the few neutral steps below are
+ * stand-ins until each surface gets its printed treatment.
+ * Older component code reads the --bg-* / --text-* names, so they stay and
+ * point at the new values.
+ */
 :root {
-  --bg-base: #050508;
-  --bg-app: #0a0a0f;
-  --bg-window: rgba(20, 20, 25, 0.88);
-  --bg-titlebar: rgba(30, 30, 35, 0.92);
-  --bg-dock: rgba(255, 255, 255, 0.08);
-  --bg-input: rgba(255, 255, 255, 0.06);
-  --bg-hover: rgba(255, 255, 255, 0.07);
-  --bg-sidebar: rgba(25, 25, 30, 0.9);
-  --bg-card: rgba(255, 255, 255, 0.04);
+  color-scheme: dark;
+  --ink: #000000;
+  --ink-panel: #0a0a0a;
+  --paper: #f3f1ec;
+  --paper-dim: #bdbab3;
+  --paper-faint: #7d7b76;
+  --flash: #ffffff;
+  /* Legacy name: several components still say "cream" for the light value. */
+  --cream: var(--paper);
 
-  --text-primary: rgba(255, 255, 255, 0.9);
-  --text-secondary: rgba(255, 255, 255, 0.55);
-  --text-tertiary: rgba(255, 255, 255, 0.35);
-  --text-inverse: rgba(0, 0, 0, 0.85);
+  /* Titles: Helvetica Neue, installed on Apple devices (it can't be served as a
+     web font); Arial elsewhere. Natural width, bold, tight. */
+  --font-title: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  /* Reading: the system sans, SF Pro on Apple devices (it can't be served as a
+     web font); Segoe UI or Roboto elsewhere. */
+  --font-text: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif;
+  /* Headlines: a condensed serif in Manga, Helvetica in Retro Anime. */
+  --font-headline: var(--font-serif-display), Georgia, serif;
+  /* Labels (the old mono slot): comic lettering in Manga, SF in Retro Anime. */
+  --font-label: var(--font-comic), "Comic Sans MS", var(--font-text);
 
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-hover: rgba(255, 255, 255, 0.15);
+  /* File glyphs: paper silhouettes are step 2; these keep today's icons readable. */
+  --folder-back: #4a4945;
+  --folder-front: #6b6a65;
+  --file-fold: #8a8984;
 
-  --accent: #3b82f6;
-  --accent-red: #ff5f57;
-  --accent-yellow: #febc2e;
-  --accent-green: #28c840;
+  --bg-base: var(--ink);
+  --bg-app: var(--ink-panel);
+  --bg-window: var(--ink-panel);
+  --bg-titlebar: var(--ink-panel);
+  --bg-sidebar: var(--ink-panel);
+  --bg-input: #161615;
+  --bg-hover: #1c1c1b;
+  --bg-card: #111110;
+  --bg-dock: #111110;
 
-  --menubar-bg: rgba(0, 0, 0, 0.35);
-  --menubar-text: rgba(255, 255, 255, 0.85);
+  --text-primary: var(--paper);
+  --text-secondary: var(--paper-dim);
+  --text-tertiary: var(--paper-faint);
+  --text-inverse: var(--ink);
 
-  --dropdown-shadow: 0 20px 40px rgba(0, 0, 0, 0.45), 0 0 0 0.5px rgba(255, 255, 255, 0.08);
+  /* Lines are solid, not translucent. */
+  --border-subtle: #3a3936;
+  --border-hover: var(--paper-faint);
 
-  --window-shadow: 0 25px 70px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  --dock-shadow: 0 8px 32px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.1), inset 0 -1px 0 rgba(255, 255, 255, 0.05);
+  --accent: var(--text-primary);
+  /* Cel accents. In ink they fall back to the two values; Cel mode paints them. */
+  --signal: var(--paper);
+  --sodium: var(--paper);
+  --coolant: var(--paper-dim);
+  --accent-red: #d9826f;
+  --accent-yellow: #d8b46a;
+  --accent-green: #9fb79a;
+
+  /* Orbit handle sits on the bright core, so it takes ink. */
+  --core-handle: var(--ink);
+  --orbit-node: var(--paper);
+
+  --menubar-bg: transparent;
+  --menubar-text: var(--paper);
+  /* No shadows in this system: separation is a border and an ink knockout. */
+  --dropdown-shadow: none;
+  --window-shadow: none;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-fast: 150ms;
+  --dur-base: 300ms;
+  --dur-slow: 600ms;
 }
 
-[data-theme="light"] {
-  --bg-base: #e8e8ed;
-  --bg-app: #ffffff;
-  --bg-window: rgba(255, 255, 255, 0.82);
-  --bg-titlebar: rgba(245, 245, 247, 0.92);
-  --bg-dock: rgba(255, 255, 255, 0.55);
-  --bg-input: rgba(0, 0, 0, 0.04);
-  --bg-hover: rgba(0, 0, 0, 0.04);
-  --bg-sidebar: rgba(245, 245, 247, 0.95);
-  --bg-card: rgba(0, 0, 0, 0.03);
+/*
+ * Retro Anime mode: painted 90s TV cel animation (see DESIGN.md, Revision).
+ * The named anime-* tokens are the painted world: the sky gradient top to
+ * horizon, the pale ground, cel paper, the one cel shadow grey and the line ink.
+ * The role tokens below map onto them; windows re-declare their own (dark gel).
+ */
+html[data-mode="anime"] {
+  --anime-sky-top: #05040b;
+  --anime-sky-violet: #1a0d2a;
+  --anime-horizon: #7a0d1c;
+  --anime-horizon-hot: #e0253a;
+  --anime-ground: #e9dcd6;
+  --anime-cel-paper: #f4ecdc;
+  --anime-cel-shadow: #a7a2b4;
+  --anime-line: #17142c;
+  --anime-star: #b9b3d6;
+  /* The planet: Earth from orbit (also in engine.ts PAINT). */
+  --anime-air: #b3152b;
+  --anime-air-edge: #ff5a5a;
+  --anime-ocean: #0c1a33;
+  --anime-ocean-deep: #060c1e;
 
-  --text-primary: rgba(0, 0, 0, 0.85);
-  --text-secondary: rgba(0, 0, 0, 0.5);
-  --text-tertiary: rgba(0, 0, 0, 0.3);
-  --text-inverse: rgba(255, 255, 255, 0.9);
-
-  --border-subtle: rgba(0, 0, 0, 0.08);
-  --border-hover: rgba(0, 0, 0, 0.15);
-
-  --menubar-bg: rgba(255, 255, 255, 0.55);
-  --menubar-text: rgba(0, 0, 0, 0.8);
-
-  --dropdown-shadow: 0 10px 30px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.06);
-
-  --window-shadow: 0 20px 60px rgba(0, 0, 0, 0.15), 0 0 0 1px rgba(0, 0, 0, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.8);
-  --dock-shadow: 0 8px 32px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.6), inset 0 -1px 0 rgba(0, 0, 0, 0.04);
+  --ink: var(--anime-sky-top);
+  /* Fills outside windows (case pages, inputs) share the dark windows' violet steps. */
+  --ink-panel: #131019;
+  --paper: var(--anime-cel-paper);
+  --paper-dim: #c4bfcf;
+  --paper-faint: #8e8aac;
+  --folder-back: #2a2433;
+  --folder-front: #3d3448;
+  --file-fold: #5a5068;
+  --bg-input: #1d1926;
+  --bg-hover: #2b1f2e;
+  --bg-card: #1a1622;
+  --bg-dock: #1a1622;
+  --border-subtle: #352f40;
+  /* Signal red, lifted so small type on the sky passes 4.5:1. */
+  --signal: #f45a5c;
+  --sodium: #f5a33a;
+  --coolant: #5cc2d6;
 }
 
 @theme inline {
   --color-background: var(--bg-base);
   --color-foreground: var(--text-primary);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-text);
+  --font-serif: var(--font-text);
+  --font-mono: var(--font-label);
+  --font-display: var(--font-headline);
 }
 
-html, body {
-  height: 100%;
-  overflow: hidden;
+html[data-mode="anime"] {
+  --font-label: var(--font-text);
+}
+/* Headlines in both modes: condensed serif capitals, set at natural spacing (the tight tracking is for Helvetica). */
+.font-display {
+  font-stretch: 62.5%;
+  letter-spacing: 0 !important;
+}
+/* Comic lettering is thin at label sizes: Manga sets it bold, like hand-lettered captions. */
+html:not([data-mode="anime"]) .font-mono {
+  font-weight: 700;
+}
+
+/* Square everything: every named corner size is zero. Only dots (rounded-full) stay round. */
+@theme {
+  --radius: 0px;
+  --radius-xs: 0px;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+  --radius-2xl: 0px;
+  --radius-3xl: 0px;
+  --radius-4xl: 0px;
+}
+
+/*
+ * Title print: in Manga, flat paper-white lettering with no shadow or offset
+ * plate. Retro Anime adds its own glow (below).
+ */
+.title-print {
+  text-shadow: none;
+}
+
+html,
+body {
   background: var(--bg-base);
-  transition: background 0.3s ease;
 }
 
 body {
   color: var(--text-primary);
-  font-family: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
+  font-family: var(--font-text);
+  font-variant-numeric: tabular-nums;
 }
 
-/* Custom scrollbar */
+::selection {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 1.5px solid var(--text-primary);
+  outline-offset: 3px;
+}
+
+/* Scrollbars: thin hairline thumbs in the ink palette */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-hover) transparent;
+}
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
-
 ::-webkit-scrollbar-track {
   background: transparent;
 }
-
 ::-webkit-scrollbar-thumb {
-  background: var(--text-tertiary);
-  border-radius: 4px;
+  background: var(--border-hover);
+  border-radius: 0;
 }
 
-::-webkit-scrollbar-thumb:hover {
-  background: var(--text-secondary);
-}
-
-/* Desktop background - Mecha Pixel Game Theme */
-.desktop-bg {
-  background-color: var(--bg-base);
-  background-image:
-    radial-gradient(ellipse 80% 50% at 50% 85%, rgba(0, 200, 255, 0.12) 0%, transparent 60%),
-    radial-gradient(ellipse 60% 40% at 70% 80%, rgba(255, 0, 128, 0.08) 0%, transparent 50%),
-    radial-gradient(ellipse 50% 30% at 30% 75%, rgba(0, 255, 128, 0.06) 0%, transparent 50%),
-    linear-gradient(rgba(0, 255, 200, 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(0, 255, 200, 0.04) 1px, transparent 1px),
-    radial-gradient(circle at 20% 30%, rgba(20, 30, 60, 0.8) 0%, transparent 50%),
-    radial-gradient(circle at 80% 10%, rgba(60, 20, 40, 0.5) 0%, transparent 40%);
-  background-size: 100% 100%, 100% 100%, 100% 100%, 40px 40px, 40px 40px, 100% 100%, 100% 100%;
-  position: relative;
-  transition: background-color 0.3s ease;
-}
-
-[data-theme="light"] .desktop-bg {
-  background-image:
-    radial-gradient(ellipse 80% 50% at 50% 85%, rgba(0, 150, 255, 0.06) 0%, transparent 60%),
-    radial-gradient(ellipse 60% 40% at 70% 80%, rgba(255, 100, 200, 0.04) 0%, transparent 50%),
-    radial-gradient(ellipse 50% 30% at 30% 75%, rgba(0, 200, 100, 0.03) 0%, transparent 50%),
-    linear-gradient(rgba(0, 150, 200, 0.03) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(0, 150, 200, 0.03) 1px, transparent 1px),
-    radial-gradient(circle at 20% 30%, rgba(200, 210, 240, 0.5) 0%, transparent 50%),
-    radial-gradient(circle at 80% 10%, rgba(240, 200, 210, 0.3) 0%, transparent 40%);
-}
-
-/* Scanlines overlay */
-.desktop-bg::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: repeating-linear-gradient(
-    0deg,
-    transparent,
-    transparent 2px,
-    rgba(0, 0, 0, 0.08) 2px,
-    rgba(0, 0, 0, 0.08) 4px
-  );
-  pointer-events: none;
-  z-index: 1;
-}
-
-[data-theme="light"] .desktop-bg::after {
-  background: repeating-linear-gradient(
-    0deg,
-    transparent,
-    transparent 2px,
-    rgba(0, 0, 0, 0.02) 2px,
-    rgba(0, 0, 0, 0.02) 4px
-  );
-}
-
-/* Floating pixel particles */
-.desktop-bg::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-image:
-    radial-gradient(circle at 15% 20%, rgba(0, 255, 200, 0.3) 0%, transparent 2px),
-    radial-gradient(circle at 85% 15%, rgba(255, 0, 128, 0.3) 0%, transparent 2px),
-    radial-gradient(circle at 45% 60%, rgba(0, 200, 255, 0.2) 0%, transparent 2px),
-    radial-gradient(circle at 75% 45%, rgba(255, 200, 0, 0.2) 0%, transparent 2px),
-    radial-gradient(circle at 25% 80%, rgba(0, 255, 128, 0.2) 0%, transparent 2px),
-    radial-gradient(circle at 90% 70%, rgba(200, 0, 255, 0.2) 0%, transparent 2px);
-  pointer-events: none;
-  z-index: 2;
-}
-
-/* Bottom Gaussian blur near dock */
-.bottom-blur {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: 160px;
-  pointer-events: none;
-  z-index: 40;
-  background: linear-gradient(
-    to top,
-    var(--bg-base) 0%,
-    color-mix(in srgb, var(--bg-base) 40%, transparent) 40%,
-    transparent 100%
-  );
-  backdrop-filter: blur(20px) saturate(120%);
-  -webkit-backdrop-filter: blur(20px) saturate(120%);
-  mask-image: linear-gradient(to top, black 0%, transparent 100%);
-  -webkit-mask-image: linear-gradient(to top, black 0%, transparent 100%);
-}
-
-/* Dock glass effect */
-.dock-glass {
-  background: var(--bg-dock);
-  backdrop-filter: blur(40px) saturate(200%);
-  -webkit-backdrop-filter: blur(40px) saturate(200%);
-  border: 1px solid var(--border-hover);
-  box-shadow: var(--dock-shadow);
-}
-
-/* Window glass effect */
+/*
+ * Manga windows: a narration caption box, as a manga page sets text over a
+ * black panel. A white sheet, a thin black border, black lettering, no
+ * shadow, no screen effects. The tokens flip inside the box (paper ground,
+ * ink text), so everything in it reads dark on light without knowing the mode.
+ * Retro Anime re-declares all of these for its own dark panels.
+ */
 .window-glass {
+  color-scheme: light;
+  --ink: #fbfaf6;
+  --ink-panel: #fbfaf6;
+  --paper: #0b0b0b;
+  --paper-dim: #393836;
+  --paper-faint: #5a5853;
+  --cream: var(--paper);
+  --bg-base: var(--ink);
+  --bg-app: var(--ink);
+  --bg-window: var(--ink);
+  --bg-titlebar: var(--ink);
+  --bg-sidebar: #f2f0ea;
+  --bg-input: #ffffff;
+  --bg-hover: #e9e6de;
+  --bg-card: #f4f2ec;
+  --bg-dock: #f4f2ec;
+  --text-primary: var(--paper);
+  --text-secondary: var(--paper-dim);
+  --text-tertiary: var(--paper-faint);
+  --text-inverse: var(--ink);
+  --border-subtle: #cdc9c0;
+  --border-hover: var(--paper-faint);
+  --accent: var(--text-primary);
+  --signal: var(--paper);
+  --sodium: var(--paper);
+  --coolant: var(--paper-dim);
   background: var(--bg-window);
-  backdrop-filter: blur(30px) saturate(180%);
-  -webkit-backdrop-filter: blur(30px) saturate(180%);
-  border: none;
-  box-shadow: var(--window-shadow);
+  border: 1.5px solid #0b0b0b;
+  outline: none;
   color: var(--text-primary);
 }
-
-/* Terminal specific */
-.terminal-bg {
-  background: #0c0c0c;
+/* Header: the caption's own lettering, ruled off with one thin line. */
+.panel-strip {
+  background: var(--bg-window);
+  color: var(--paper);
+  border-bottom: 1.5px solid var(--paper);
+}
+.panel-strip .strip-title {
+  font-family: var(--font-text);
+  font-style: italic;
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+/* Square control that inverts on hover: paper ground, ink mark. */
+.ink-control {
+  color: var(--text-primary);
+}
+.ink-control:hover,
+.ink-control[aria-pressed="true"] {
+  background: var(--paper);
+  color: var(--ink);
+}
+.panel-strip .ink-control {
+  color: var(--paper);
+}
+.panel-strip .ink-control:hover {
+  background: var(--paper);
+  color: var(--ink);
 }
 
-/* Animation */
-@keyframes bounce-dock {
-  0%, 100% { transform: translateY(0) scale(1); }
-  50% { transform: translateY(-10px) scale(1.15); }
+/*
+ * Retro Anime panels: a cel sheet. Pale cel paper, a 3px line-ink border, one
+ * hard grey cel shadow (no blur), and a red title strip. The tokens are scoped
+ * to the panel, so everything inside (text, controls, fields, screentone) turns
+ * to dark on light without knowing the mode. Derived tokens (--text-*, --bg-*)
+ * are declared again here because custom properties resolve where they're set.
+ */
+html[data-mode="anime"] .cel-surface {
+  color-scheme: light;
+  --ink: var(--anime-cel-paper);
+  --ink-panel: var(--anime-cel-paper);
+  --paper: var(--anime-line);
+  --paper-dim: #463f5e;
+  --paper-faint: #5a5474;
+  --cream: var(--paper);
+  --folder-back: #b9adc9;
+  --folder-front: #d3c7dc;
+  --file-fold: #8f86a8;
+  --bg-base: var(--ink);
+  --bg-app: var(--ink);
+  --bg-window: var(--ink);
+  --bg-titlebar: var(--ink);
+  --bg-sidebar: var(--ink);
+  --bg-input: #ebe1cd;
+  --bg-hover: #e4d8c2;
+  --bg-card: #efe5d2;
+  --bg-dock: #efe5d2;
+  --text-primary: var(--paper);
+  --text-secondary: var(--paper-dim);
+  --text-tertiary: var(--paper-faint);
+  --text-inverse: var(--ink);
+  --border-subtle: #cdbfa8;
+  --border-hover: var(--paper-faint);
+  --accent: var(--text-primary);
+  /* Accents darkened for small text on pale paper (all >= 4.5:1 on every fill). */
+  --signal: #b8222c;
+  --sodium: #874806;
+  --coolant: #10606a;
+  --core-handle: var(--ink);
+  --orbit-node: var(--paper);
+}
+/*
+ * Retro Anime windows: an original Y2K gel desktop gone dark, to sit in the
+ * gloomy sky. Dark pinstriped chrome, a near-black violet sheet, soft rounded
+ * top corners, two gel buttons at the left of a centred title, and a deep shadow
+ * with a faint crimson edge glow. No CRT effects in this mode.
+ */
+html[data-mode="anime"] .window-glass {
+  color-scheme: dark;
+  --ink: #131019;
+  --ink-panel: #131019;
+  --paper: #ece6f2;
+  --paper-dim: #b6aec4;
+  --paper-faint: #918aa1;
+  --cream: var(--paper);
+  --bg-base: var(--ink);
+  --bg-app: var(--ink);
+  --bg-window: var(--ink);
+  --bg-titlebar: #221d2b;
+  --bg-sidebar: #0e0c14;
+  --bg-input: #1d1926;
+  --bg-hover: #2b1f2e;
+  --bg-card: #1a1622;
+  --bg-dock: #1a1622;
+  --text-primary: var(--paper);
+  --text-secondary: var(--paper-dim);
+  --text-tertiary: var(--paper-faint);
+  --text-inverse: var(--ink);
+  --border-subtle: #352f40;
+  --border-hover: var(--paper-faint);
+  --accent: var(--text-primary);
+  /* Accents lifted for small text on the dark sheet. */
+  --signal: #ff6072;
+  --sodium: #f5a33a;
+  --coolant: #5fd3dc;
+  /* Selection is crimson gel, not an inversion. */
+  --select-bg: #a3162d;
+  --progress: #e0475a;
+  --select-fg: #ffffff;
+  border: 1px solid #3d3448;
+  border-radius: 9px 9px 5px 5px;
+  outline: none;
+  box-shadow: 0 18px 48px rgb(0 0 0 / 0.7), 0 2px 6px rgb(0 0 0 / 0.5), 0 0 0 1px rgb(224 37 58 / 0.12), 0 0 28px rgb(224 37 58 / 0.1);
+}
+html[data-mode="anime"] .window-glass::before,
+html[data-mode="anime"] .window-glass::after {
+  content: none;
+}
+html[data-mode="anime"] .window-glass .panel-strip {
+  height: 24px;
+  padding: 0 8px;
+  color: var(--paper);
+  border-bottom: 1px solid #0a080e;
+  background: repeating-linear-gradient(to bottom, #2a2433 0 1px, #1e1a26 1px 2px);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06);
+}
+html[data-mode="anime"] .window-glass .strip-controls {
+  gap: 7px;
+}
+html[data-mode="anime"] .window-glass .strip-title {
+  font-style: normal;
+  font-family: var(--font-text);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+/* Gel buttons: a lit bead with a glossy cap; the glyph shows on hover or focus. */
+html[data-mode="anime"] .window-glass .strip-btn {
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  color: rgb(40 10 10 / 0.75);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.5), 0 1px 1px rgb(255 255 255 / 0.12);
+  background:
+    radial-gradient(ellipse 60% 38% at 50% 22%, rgb(255 255 255 / 0.85), transparent 70%),
+    radial-gradient(circle at 50% 80%, var(--gel-lit), var(--gel) 70%);
+}
+html[data-mode="anime"] .window-glass .strip-close { --gel: #c9303c; --gel-lit: #ff8f86; }
+html[data-mode="anime"] .window-glass .strip-max { --gel: #5b3aa8; --gel-lit: #c4a8ff; color: rgb(20 5 40 / 0.8); }
+html[data-mode="anime"] .window-glass .strip-btn svg {
+  width: 9px;
+  height: 9px;
+  opacity: 0;
+}
+html[data-mode="anime"] .window-glass .panel-strip:hover .strip-btn svg,
+html[data-mode="anime"] .window-glass .strip-btn:focus-visible svg {
+  opacity: 1;
+}
+html[data-mode="anime"] .window-glass .panel-strip .ink-control:hover {
+  color: rgb(20 10 10 / 0.85);
+}
+/* Screentone has no place on a painted cel: middle values are one flat shadow colour. */
+html[data-mode="anime"] .tone-10,
+html[data-mode="anime"] .tone-30,
+html[data-mode="anime"] .tone-60 {
+  background-image: none;
+  background-color: var(--anime-cel-shadow);
+}
+/* Pictures keep their colour in Retro Anime; only Manga prints them in ink. */
+html[data-mode="anime"] .print-ink {
+  filter: saturate(0.9) contrast(1.04);
 }
 
-.dock-bounce {
-  animation: bounce-dock 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+/*
+ * Retro Anime title cards: the card sits on a painted dusk (sky top into violet,
+ * a red band low down), and the title glows like a lit sign. Glow is for light
+ * sources and titles only (see DESIGN.md). The data line takes sodium: signal
+ * red is too dark on violet.
+ */
+html[data-mode="anime"] .title-card-ground {
+  background:
+    /* Earth from orbit: deep space falling to blue air, a bright limb line, then ocean. */
+    linear-gradient(to bottom, var(--anime-sky-top) 0%, #12081e 48%, #3a0c1e 74%, var(--anime-air) 89%, var(--anime-air-edge) 93.5%, var(--anime-ocean) 95%, var(--anime-ocean-deep) 100%) !important;
+  --signal: var(--sodium);
+}
+html[data-mode="anime"] .title-print {
+  text-shadow:
+    0 0 0.08em rgb(230 212 255 / 0.7),
+    0 0 0.35em rgb(224 37 58 / 0.5),
+    0.035em 0.035em 0 var(--anime-line);
 }
 
-/* Hide scrollbar (mobile dock horizontal scroll) */
+/* Glyphs in flat cel colour: the screened back panels print as one violet shadow. */
+html[data-mode="anime"] .file-glyph pattern rect {
+  fill: #8f86b8;
+}
+html[data-mode="anime"] .file-glyph pattern circle {
+  display: none;
+}
+
+/*
+ * Film grain over everything in Retro Anime, as on a broadcast transfer. Fixed,
+ * never animated (no flicker), and too faint to touch text contrast.
+ */
+html[data-mode="anime"] body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 9700;
+  pointer-events: none;
+  opacity: 0.07;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 2.2 -0.6'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  mix-blend-mode: overlay;
+}
+
+/* Screentone: printed middle values, paper dots on ink. 10%, 30%, 60% coverage. */
+.tone-10,
+.tone-30,
+.tone-60 {
+  background-color: var(--ink);
+  background-size: 4px 4px;
+}
+.tone-10 { background-image: radial-gradient(circle, var(--paper) 0.7px, transparent 0.9px); }
+.tone-30 { background-image: radial-gradient(circle, var(--paper) 1.2px, transparent 1.4px); }
+.tone-60 { background-image: radial-gradient(circle, var(--paper) 1.7px, transparent 1.9px); }
+
+/*
+ * Dithered pictures: an ordered 1-bit dither in the surface's two colours, like an
+ * old monitor's image dump (filters in components/term/Term.tsx).
+ */
+.dither {
+  filter: url(#dither-ink);
+}
+/* Desktop icons: dithered objects in Manga, painted space objects in Retro Anime. */
+.icon-anime {
+  display: none;
+}
+html[data-mode="anime"] .icon-ink {
+  display: none;
+}
+html[data-mode="anime"] .icon-anime {
+  display: block;
+  filter: drop-shadow(0 3px 3px rgb(2 6 30 / 0.45));
+}
+/* Retro Anime captions: white desktop labels on a soft dark pill; selected turns gel blue. */
+html[data-mode="anime"] .file-caption {
+  border-radius: 4px;
+  font-family: var(--font-text);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: #ffffff !important;
+  background: rgb(8 14 48 / 0.62) !important;
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.6);
+}
+html[data-mode="anime"] [aria-pressed="true"] .file-caption,
+html[data-mode="anime"] .file-caption[data-selected="true"] {
+  background: #a3162d !important;
+}
+
+/* Retro Anime is painted, not printed: pictures stay in colour. */
+html[data-mode="anime"] .dither {
+  filter: saturate(0.9) contrast(1.04);
+}
+
+/* Pictures print in ink: one value scale, a touch more contrast. */
+.print-ink {
+  filter: grayscale(1) contrast(1.12);
+}
+
+/* Impact frame (src/lib/flash.ts): the page inverts, paper and ink swap, for ~50ms. */
+.ink-flash {
+  position: fixed;
+  inset: 0;
+  z-index: 9600;
+  pointer-events: none;
+  background: #ffffff;
+  mix-blend-mode: difference;
+}
+
+
+.orbit-fade {
+  animation: orbit-fade var(--dur-base) var(--ease-out) both;
+}
+@keyframes orbit-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* WebGL unavailable: a still core so the orbit still has a centre */
+.sky-fallback {
+  background:
+    radial-gradient(circle at 50% 50%, var(--cream) 0 3.2vmin, color-mix(in srgb, var(--cream) 18%, transparent) 3.4vmin, transparent 22vmin),
+    var(--bg-base) !important;
+}
+
 .no-scrollbar {
   scrollbar-width: none;
-  -ms-overflow-style: none;
 }
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+/* Motion pause collapses every authored transition and animation */
+/* (The Core Run HUD is excluded: its messages are timed by their animation.) */
+[data-motion-paused] :not([aria-label="Core Run mini game"] *),
+[data-motion-paused] :not([aria-label="Core Run mini game"] *)::before,
+[data-motion-paused] :not([aria-label="Core Run mini game"] *)::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+
+/* Core Run text is limited animation: messages cut in, hold, cut out; numbers cut. */
+@keyframes core-run-fade {
+  0%, 88% { opacity: 1; }
+  88.01%, 100% { opacity: 0; }
+}
+/* The result card is held hidden through its delay (fill: backwards), then cuts in
+   at full opacity when the 1ms animation ends: no easing value to get stuck on. */
+@keyframes core-run-cut {
+  from, to { opacity: 0; }
+}
+
+/* Orbit label hit targets: invisible, but show focus and a hover wash */
+@media (pointer: coarse) {
+  .orbit-hit {
+    min-height: 44px;
+    min-width: 56px;
+  }
+}
+
+/* Canvas chrome (orbit, files, Start race) fades around a Core Run instead of cutting */
+.chrome-fade {
+  transition: opacity var(--dur-slow) ease;
+}
+.chrome-fade[data-hidden] {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity var(--dur-slow) ease, visibility 0s linear var(--dur-slow);
+}
+@keyframes core-run-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/*
+ * Top-bar controls: bare icons, no box. Full paper (white) at rest, a little
+ * dimmer on hover, a focus ring for the keyboard. State shows in the icon itself
+ * (pause becomes play, minimise replaces maximise) and in aria-pressed.
+ */
+.top-frame .ink-control,
+.top-frame .ink-control:hover,
+.top-frame .ink-control[aria-pressed="true"] {
+  color: var(--text-primary);
+  background: none;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+.top-frame .ink-control:hover {
+  opacity: 0.75;
+}
+.top-frame .ink-control:focus-visible {
+  outline: 1.5px solid var(--text-primary);
+  outline-offset: 2px;
+}
+
+/* Start race: a caption box low on the sky, white with black italic lettering; inverts on hover. */
+.race-trigger {
+  color: #0b0b0b;
+  border: 1.5px solid #0b0b0b;
+  background: #fbfaf6;
+  font-family: var(--font-text);
+  font-style: italic;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  transition: opacity var(--dur-slow) ease;
+}
+.race-trigger:hover {
+  background: #0b0b0b;
+  color: #fbfaf6;
+  border-color: #fbfaf6;
+}
+.race-trigger-dot {
+  display: block;
+  width: 0;
+  height: 0;
+  border-left: 7px solid currentColor;
+  border-top: 4.5px solid transparent;
+  border-bottom: 4.5px solid transparent;
+}
+
+/*
+ * Retro Anime chrome: the top bar stays transparent over the sky with bare icon
+ * controls (see above). Start race is a crimson gel pill.
+ */
+html[data-mode="anime"] .race-trigger {
+  font-style: normal;
+  color: #ffffff;
+  border: 1px solid #4a0812;
+  border-radius: 9999px;
+  font-family: var(--font-text);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  text-shadow: 0 1px 1px rgb(40 0 8 / 0.55);
+  background:
+    linear-gradient(to bottom, rgb(255 255 255 / 0.55), rgb(255 255 255 / 0.05) 50%, transparent 51%),
+    linear-gradient(to bottom, #e0475a, #6e0c1c);
+  box-shadow: 0 2px 6px rgb(10 0 6 / 0.6), inset 0 -2px 4px rgb(255 130 140 / 0.45);
+}
+html[data-mode="anime"] .race-trigger:hover {
+  color: #ffffff;
+  background:
+    linear-gradient(to bottom, rgb(255 255 255 / 0.65), rgb(255 255 255 / 0.1) 50%, transparent 51%),
+    linear-gradient(to bottom, #ff6070, #8c1224);
+}
+
+/*
+ * Image placeholder: Manga prints it as a screentone field with a knockout
+ * label; Retro Anime shows a soft grey-blue card.
+ */
+.img-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px;
+  text-align: center;
+  color: var(--text-secondary);
+  background-color: var(--ink);
+  background-image: radial-gradient(circle, var(--paper-faint) 0.8px, transparent 1px);
+  background-size: 4px 4px;
+}
+.img-placeholder-label {
+  padding: 2px 6px;
+  background: var(--ink);
+  font-family: var(--font-label);
+  font-size: 10px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+html[data-mode="anime"] .img-placeholder {
+  background-image: none;
+  background: linear-gradient(160deg, #241f2d, #141019);
+  color: #b6aec4;
+}
+html[data-mode="anime"] .img-placeholder-label {
+  background: none;
+  font-family: var(--font-text);
+  font-size: 11px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+/* Sliders in windows: the knob follows the mode (paper in Manga, gel blue in Retro Anime). */
+.window-glass input[type="range"] {
+  accent-color: var(--progress, var(--paper));
+}
+
+/* Cover tiles and loading bars (Music): square print in Manga, soft gel corners in Retro Anime. */
+.skeleton-bar {
+  background-color: var(--ink);
+  background-image: radial-gradient(circle, var(--paper-faint) 0.8px, transparent 1px);
+  background-size: 4px 4px;
+}
+.skeleton-pulse {
+  animation: skeleton-pulse 1.2s steps(2, end) infinite;
+}
+@keyframes skeleton-pulse {
+  50% { opacity: 0.55; }
+}
+html[data-mode="anime"] .cover-tile {
+  border-radius: 6px;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.5), inset 0 0 0 1px rgb(255 255 255 / 0.06);
+}
+html[data-mode="anime"] .skeleton-bar {
+  background: linear-gradient(90deg, #221d2b, #2c2636);
+  border-radius: 3px;
+}
+html[data-mode="anime"] .skeleton-pulse {
+  animation-timing-function: ease-in-out;
+}
+
+/*
+ * Icons inside windows. Manga: square-ended strokes, printed. Retro Anime: round
+ * strokes tinted gel blue in navigation lists (white in the selected row), and
+ * app tiles as gel squares.
+ */
+.window-glass .lucide {
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+}
+html[data-mode="anime"] .window-glass .lucide {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+html[data-mode="anime"] .window-glass [data-nav] .lucide {
+  color: #ff6b7d;
+}
+html[data-mode="anime"] .window-glass [data-nav] [style*="--select-bg"] .lucide {
+  color: inherit;
+}
+html[data-mode="anime"] .window-glass .app-tile {
+  border-radius: 7px;
+  color: #ffffff !important;
+  background:
+    linear-gradient(to bottom, rgb(255 255 255 / 0.5), transparent 52%),
+    linear-gradient(to bottom, #e0475a, #6e0c1c) !important;
+  box-shadow: inset 0 0 0 1px rgb(40 0 10 / 0.5);
+}
+
+/*
+ * Retro Anime film finish over the sky (GalaxyBackground): 90s cels were shot
+ * on film, so the whole frame takes a dark crimson cast, slightly lifted blacks and a
+ * fine grain that shifts 12 times a second. Manga never shows it.
+ */
+.film-layer {
+  display: none;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+html[data-mode="anime"] .film-layer {
+  display: block;
+}
+.film-warm {
+  background: rgb(120 18 52 / 0.28);
+  mix-blend-mode: soft-light;
+}
+.film-lift {
+  background: rgb(28 14 40 / 0.14);
+  mix-blend-mode: screen;
+}
+.film-grain {
+  inset: -60px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 2.2 -0.6'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+  opacity: 0.22;
+  mix-blend-mode: overlay;
+  animation: film-grain 0.5s steps(6, end) infinite;
+}
+@keyframes film-grain {
+  0% { transform: translate(0, 0); }
+  17% { transform: translate(-23px, 11px); }
+  33% { transform: translate(17px, -29px); }
+  50% { transform: translate(-9px, 31px); }
+  67% { transform: translate(29px, 7px); }
+  83% { transform: translate(-31px, -13px); }
+  100% { transform: translate(0, 0); }
+}
+
+/* Ball cursor: replaces the system pointer on fine pointers (see BallCursor.tsx) */
+html.ball-cursor,
+html.ball-cursor * {
+  cursor: none !important;
+}
+html.ball-cursor :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, [contenteditable="true"]) {
+  cursor: text !important;
+}
+.ball-cursor-layer {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 2147483000;
+  pointer-events: none;
+  opacity: 0;
+  mix-blend-mode: difference;
+  transition: opacity var(--dur-fast) ease;
+  will-change: transform;
+}
+.ball-cursor-ball {
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: 9999px;
+  /* Difference against the sky: cream turns the near-black ink into cream and the glowing core into a dark hole. */
+  background: var(--cream);
+  transition: transform 200ms var(--ease-out);
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/*
+ * Mode recolour: switching Manga and Retro Anime spreads the new palette as a
+ * circle from the press (ThemeProvider sets --recolor-x/y), over the old page
+ * held still underneath, like a colour wipe on film.
+ */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-new(root) {
+  animation: recolor-spread 720ms cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+@keyframes recolor-spread {
+  from { clip-path: circle(0 at var(--recolor-x, 100%) var(--recolor-y, 0)); }
+  to { clip-path: circle(150vmax at var(--recolor-x, 100%) var(--recolor-y, 0)); }
+}
+
+
+
+
+
+

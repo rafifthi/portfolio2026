@@ -20,16 +20,16 @@ export default function CV() {
   const resetZoom = () => setZoom(1);
 
   return (
-    <div className="h-full flex flex-col" style={{ background: "#f5f5f5" }}>
+    <div className="h-full flex flex-col" style={{ background: "var(--bg-app)" }}>
       {/* Toolbar */}
-      <div className="h-10 flex items-center px-3 border-b bg-white gap-1">
-        <button className="p-1.5 rounded hover:bg-gray-100 text-gray-500" title="Print">
+      <div className="h-10 flex items-center px-2 gap-1 border-b" style={{ borderColor: "var(--paper-faint)", color: "var(--text-primary)" }}>
+        <button className="ink-control flex h-8 w-8 items-center justify-center disabled:opacity-40" title="Print">
           <Icon name="Printer" size={14} />
         </button>
         <a
           href={PDF_SRC}
           download
-          className="p-1.5 rounded hover:bg-gray-100 text-gray-500"
+          className="ink-control flex h-8 w-8 items-center justify-center disabled:opacity-40"
           title="Download"
         >
           <Icon name="Download" size={14} />
@@ -41,7 +41,7 @@ export default function CV() {
         <button
           onClick={zoomOut}
           disabled={zoom <= ZOOM_MIN}
-          className="p-1.5 rounded hover:bg-gray-100 text-gray-500 disabled:opacity-40 disabled:hover:bg-transparent"
+          className="ink-control flex h-8 w-8 items-center justify-center disabled:opacity-40"
           title="Zoom out"
           aria-label="Zoom out"
         >
@@ -49,7 +49,7 @@ export default function CV() {
         </button>
         <button
           onClick={resetZoom}
-          className="min-w-[3rem] px-1.5 py-0.5 rounded hover:bg-gray-100 text-xs text-gray-500 tabular-nums"
+          className="ink-control h-8 min-w-[3.5rem] px-1.5 font-mono text-[11px] font-medium tabular-nums"
           title="Reset zoom"
           aria-label="Reset zoom"
         >
@@ -58,7 +58,7 @@ export default function CV() {
         <button
           onClick={zoomIn}
           disabled={zoom >= ZOOM_MAX}
-          className="p-1.5 rounded hover:bg-gray-100 text-gray-500 disabled:opacity-40 disabled:hover:bg-transparent"
+          className="ink-control flex h-8 w-8 items-center justify-center disabled:opacity-40"
           title="Zoom in"
           aria-label="Zoom in"
         >

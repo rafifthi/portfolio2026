@@ -83,52 +83,6 @@ const noteSeeds = [
     content:
       "Institution: Google (via Coursera)\nCertification: Foundation of UX Design\nYear: 2022\n\nDescription: Completed Google's Foundation of UX Design course, covering core UX principles, user research, wireframing, and prototyping.",
   },
-  {
-    folder: "Goals",
-    title: "Q2 Personal Goals",
-    date: "Apr 1, 2026",
-    content:
-      "- Run 5K under 25 minutes\n- Learn to cook 10 new dishes\n- Read 4 books\n- Travel to one new city\n- Save 30% of income",
-  },
-  {
-    folder: "Goals",
-    title: "Side Project Ideas",
-    date: "Apr 15, 2026",
-    content:
-      "- AI-powered habit tracker\n- Local-first notes app with sync\n- Minimalist portfolio generator\n- Browser extension for focus",
-  },
-  {
-    folder: "Quotes",
-    title: "Be stubborn with the visions, but be flexible with the plan",
-    date: "Mar 20, 2026",
-    content: "Be stubborn with the visions, but be flexible with the plan.",
-  },
-  {
-    folder: "Quotes",
-    title: "Mending yang ga pasti daripada udah pasti tai",
-    date: "Feb 14, 2026",
-    content: "Mending yang ga pasti daripada udah pasti tai.",
-  },
-  {
-    folder: "Quotes",
-    title: "Life is not about what you want, but is what you can",
-    date: "Jan 5, 2026",
-    content: "Life is not about what you want, but is what you can.",
-  },
-  {
-    folder: "Random",
-    title: "Kata-kata aneh tapi beneran ada",
-    date: "May 11, 2026",
-    content:
-      "- capitan gorengan\n- plastik stnk\n- cengkeh nastar\n- patahan regal\n- waduk pacitan\n- kulit tumit\n- perut cicak\n- timbangan abon\n- laba2 brazil\n- pabrik sedotan\n- oleh2 haji\n- bahasa kaldu\n- kutang britney spears\n- beli tralis\n- kursi voli\n- manset oyj\n- pilot ultraman\n- genteng contoh\n- tenda artis\n- les ludruk",
-  },
-  {
-    folder: "Random",
-    title: "Ide Nama Bisnis",
-    date: "Apr 3, 2026",
-    content:
-      "1. Kebab Lasan\n2. Kebab Akibat\n3. Kebab Turkiyem\n4. Salon Yanto\n5. Jejak Risol",
-  },
 ];
 
 const profileSeeds = [

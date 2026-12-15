@@ -2,13 +2,13 @@ import type { AboutData, WifeData } from "./cms";
 
 export const fallbackAboutData: AboutData = {
   title: "Rafif Fathi Misbah",
-  subtitle: "Product Manager · Business Analyst",
+  subtitle: "UX Designer · Product Engineer",
   body: [
-    "I'm a product manager who likes the messy middle — the gap between a fuzzy business problem and something a real person can click. I sit across product, business analysis, and product design, mostly in SME and retail.",
-    "Day to day that means discovery, requirements, and the unglamorous backbone of shipping: backlogs, sprint planning, ticketing, QA. I map how a business actually works, then translate that into specs engineering can build without a séance.",
-    "I'm also an early adopter of agentic AI for the product pipeline — Hermes Agent, Claude Code, and Codex are part of how I move fast now, not a gimmick for a slide. If there's a way to compress idea-to-MVP, I'm trying it.",
+    "I'm a UX designer and product engineer who likes the messy middle — the gap between a fuzzy business problem and something a real person can click. I design the experience and build it too, mostly for retail and SME teams.",
+    "My focus is growth, gamification, loyalty, and internal tools: reward programs that bring customers back, and the ERP, HRIS, and back-office screens teams live in all day. I've led designers across ERP, HRIS, and loyalty platforms and kept the design systems behind them in shape.",
+    "I'm also an early adopter of agentic AI for building — Hermes Agent, Claude Code, and Codex are part of how I design and ship now, not a gimmick for a slide. If there's a way to compress idea-to-MVP, I'm trying it.",
   ].join("\n\n"),
-  tags: ["Product Discovery", "Business Analysis", "Product Design", "Agentic AI", "MVP"],
+  tags: ["Growth", "Gamification", "Loyalty", "Internal Tools", "Design Systems", "Agentic AI"],
   photo: "",
   finderIcon: "",
   desktop: {

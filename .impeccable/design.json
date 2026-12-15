@@ -1,0 +1,521 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-15T05:11:52+00:00",
+  "title": "Design System: Rafif Fathi — Ink Broadcast (Manga and Retro Anime)",
+  "extensions": {
+    "colorMeta": {
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "oklch(0.0% 0.000 0)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ],
+        "note": "Manga: the sky and every panel ground. Pure black."
+      },
+      "ink-panel": {
+        "role": "neutral",
+        "displayName": "Panel Ink",
+        "canonical": "oklch(14.5% 0.000 90)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ],
+        "note": "Panel interiors; a hair above ink so stacked panels separate."
+      },
+      "paper": {
+        "role": "primary",
+        "displayName": "Paper",
+        "canonical": "oklch(95.8% 0.007 89)",
+        "tonalRamp": [
+          "#0c0b0a",
+          "#262523",
+          "#43423f",
+          "#63615d",
+          "#84827e",
+          "#a6a5a1",
+          "#cac9c6",
+          "#efeeec"
+        ],
+        "note": "All line, text and the lit side of anything printed."
+      },
+      "flash": {
+        "role": "accent",
+        "displayName": "Flash",
+        "canonical": "oklch(100.0% 0.000 90)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ],
+        "note": "The impact frame (difference blend), at most 2.5 a second."
+      },
+      "paper-dim": {
+        "role": "neutral",
+        "displayName": "Paper Dim",
+        "canonical": "oklch(78.9% 0.010 87)",
+        "tonalRamp": [
+          "#0c0b09",
+          "#262521",
+          "#44423d",
+          "#63615b",
+          "#85827c",
+          "#a7a59f",
+          "#cbc9c4",
+          "#f0eeeb"
+        ],
+        "note": "Secondary text only."
+      },
+      "paper-faint": {
+        "role": "neutral",
+        "displayName": "Paper Faint",
+        "canonical": "oklch(58.3% 0.008 89)",
+        "tonalRamp": [
+          "#0c0b09",
+          "#262522",
+          "#43423e",
+          "#63615d",
+          "#84827d",
+          "#a6a5a1",
+          "#cac9c5",
+          "#efeeec"
+        ],
+        "note": "Tertiary text and control edges (5:1)."
+      },
+      "anime-sky-top": {
+        "role": "neutral",
+        "displayName": "Sky Top",
+        "canonical": "oklch(21.4% 0.086 273)",
+        "tonalRamp": [
+          "#04012c",
+          "#151b4a",
+          "#2e386a",
+          "#4b578b",
+          "#6977ae",
+          "#8c9bd5",
+          "#b1c1fd",
+          "#e5eafe"
+        ],
+        "note": "Retro Anime: the top of the painted sky, the --ink role, footer knockouts."
+      },
+      "anime-sky-violet": {
+        "role": "secondary",
+        "displayName": "Sky Violet",
+        "canonical": "oklch(35.2% 0.127 287)",
+        "tonalRamp": [
+          "#0a0125",
+          "#230a59",
+          "#3c2c7b",
+          "#584c9d",
+          "#776cc1",
+          "#9a91e9",
+          "#c0bbfd",
+          "#e9e9fe"
+        ],
+        "note": "Retro Anime: the middle of the airbrushed sky and the title-card dusk."
+      },
+      "anime-horizon": {
+        "role": "secondary",
+        "displayName": "Horizon",
+        "canonical": "oklch(58.3% 0.199 23)",
+        "tonalRamp": [
+          "#1b0001",
+          "#45030a",
+          "#770014",
+          "#a91326",
+          "#d7333e",
+          "#fa6868",
+          "#fcaca7",
+          "#ffe4e2"
+        ],
+        "note": "Retro Anime: the red band over the planet's edge."
+      },
+      "anime-horizon-hot": {
+        "role": "accent",
+        "displayName": "Horizon Hot",
+        "canonical": "oklch(70.5% 0.188 34)",
+        "tonalRamp": [
+          "#1a0100",
+          "#430800",
+          "#701905",
+          "#a42301",
+          "#d2401f",
+          "#fd6848",
+          "#fead99",
+          "#fee5df"
+        ],
+        "note": "Retro Anime: the hottest light at the horizon; rim light on ships and the title glow."
+      },
+      "anime-ground": {
+        "role": "neutral",
+        "displayName": "Ground",
+        "canonical": "oklch(90.3% 0.017 47)",
+        "tonalRamp": [
+          "#0f0704",
+          "#291f1b",
+          "#453b36",
+          "#635853",
+          "#837872",
+          "#a89c96",
+          "#cec1bb",
+          "#f5e8e2"
+        ],
+        "note": "Retro Anime: the pale lit ground of the planet."
+      },
+      "anime-cel-paper": {
+        "role": "primary",
+        "displayName": "Cel Paper",
+        "canonical": "oklch(94.5% 0.023 85)",
+        "tonalRamp": [
+          "#0d0801",
+          "#272115",
+          "#433c30",
+          "#615a4c",
+          "#817a6b",
+          "#a59e8f",
+          "#cbc3b4",
+          "#f2eada"
+        ],
+        "note": "Retro Anime: text on the sky, and the panel ground."
+      },
+      "anime-cel-shadow": {
+        "role": "neutral",
+        "displayName": "Cel Shadow",
+        "canonical": "oklch(72.2% 0.026 298)",
+        "tonalRamp": [
+          "#0a0712",
+          "#231f2d",
+          "#3f3a49",
+          "#5c5868",
+          "#7c7788",
+          "#a09bad",
+          "#c6c1d3",
+          "#ede8fb"
+        ],
+        "note": "Retro Anime: the one flat shadow step, and the hard offset under panels."
+      },
+      "anime-line": {
+        "role": "neutral",
+        "displayName": "Line",
+        "canonical": "oklch(20.9% 0.047 287)",
+        "tonalRamp": [
+          "#09051b",
+          "#201e37",
+          "#3b3954",
+          "#595774",
+          "#787695",
+          "#9c9abb",
+          "#c2c0e1",
+          "#e9e9fd"
+        ],
+        "note": "Retro Anime: line ink: panel text and borders, ship outlines."
+      },
+      "anime-star": {
+        "role": "neutral",
+        "displayName": "Star",
+        "canonical": "oklch(93.0% 0.036 209)",
+        "tonalRamp": [
+          "#000c0e",
+          "#08262b",
+          "#254247",
+          "#436166",
+          "#618186",
+          "#85a5ab",
+          "#aacbd1",
+          "#d0f2f8"
+        ],
+        "note": "Retro Anime: the pale cyan of the stars."
+      },
+      "anime-signal": {
+        "role": "accent",
+        "displayName": "Signal",
+        "canonical": "oklch(67.2% 0.189 23)",
+        "tonalRamp": [
+          "#1a0102",
+          "#460008",
+          "#750917",
+          "#ac0121",
+          "#d33a41",
+          "#fe6364",
+          "#ffaaa6",
+          "#fee4e2"
+        ],
+        "note": "Retro Anime, on the sky: the selected orbit node, shield pips. Inside panels it darkens to #b8222c and fills the title strip."
+      },
+      "anime-sodium": {
+        "role": "accent",
+        "displayName": "Sodium",
+        "canonical": "oklch(78.0% 0.150 68)",
+        "tonalRamp": [
+          "#110700",
+          "#321c02",
+          "#55350a",
+          "#7e4f0b",
+          "#a86b12",
+          "#da8a11",
+          "#fdb35b",
+          "#ffe7ce"
+        ],
+        "note": "Retro Anime: the core, exhaust and title-card data line. Inside panels #874806."
+      },
+      "anime-coolant": {
+        "role": "accent",
+        "displayName": "Coolant",
+        "canonical": "oklch(76.1% 0.098 212)",
+        "tonalRamp": [
+          "#000c0f",
+          "#01272d",
+          "#0b454f",
+          "#096675",
+          "#0f899c",
+          "#46aec2",
+          "#70d5e9",
+          "#c8f4fe"
+        ],
+        "note": "Retro Anime: the footer coordinates and clock. Inside panels #10606a."
+      }
+    },
+    "typographyMeta": {
+      "title-card": {
+        "displayName": "Title Card",
+        "purpose": "Section title cards and the Core Run result: Helvetica Neue bold caps at natural width, balanced wrap, offset print (glow in Retro Anime)."
+      },
+      "title-card-small": {
+        "displayName": "Title Card Small",
+        "purpose": "The one kicker line above a title (the name)."
+      },
+      "display": {
+        "displayName": "Display",
+        "purpose": "Case-page h1 inside a TitleStack header."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Panel and case section headings, Helvetica Neue caps."
+      },
+      "wordmark": {
+        "displayName": "Wordmark",
+        "purpose": "The name in the top frame, 20px Helvetica Neue bold caps."
+      },
+      "subtitle": {
+        "displayName": "Subtitle",
+        "purpose": "The one line on a title card, under the title, SF Pro (real copy only)."
+      },
+      "body-long": {
+        "displayName": "Body Long",
+        "purpose": "Case-page story text, 17px SF Pro in a 34rem column."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Panel text, SF Pro."
+      },
+      "orbit-word": {
+        "displayName": "Orbit Word",
+        "purpose": "Section words set on the orbit ring with an ink knockout."
+      },
+      "data": {
+        "displayName": "Data",
+        "purpose": "Geist Mono 11px caps: clock, coordinates, captions, HUD."
+      }
+    },
+    "shadows": [
+      {
+        "name": "none",
+        "value": "none",
+        "purpose": "Manga: no shadows. Separation is a paper border plus a 6px ink knockout outline."
+      },
+      {
+        "name": "cel",
+        "value": "8px 8px 0 #a7a2b4",
+        "purpose": "Retro Anime panels: one hard cel shadow, no blur."
+      }
+    ],
+    "motion": [
+      {
+        "name": "steps-4",
+        "value": "steps(4, end) / Math.ceil(t*4)/4",
+        "purpose": "Panels open in four held frames; exit is a cut."
+      },
+      {
+        "name": "steps-2",
+        "value": "steps(2, end)",
+        "purpose": "Hover tilt and node growth: on twos."
+      },
+      {
+        "name": "title-card",
+        "value": "700ms hold, then cut",
+        "purpose": "Episode card on first open of a section; any key or tap skips it; skipped when motion is paused or reduced."
+      },
+      {
+        "name": "flash",
+        "value": "50ms, min 400ms apart",
+        "purpose": "One inverted frame on a hit or a completed hold ring; under 3 a second (WCAG 2.3.1); skipped when motion is paused or reduced."
+      },
+      {
+        "name": "blink",
+        "value": "2s steps(1, end)",
+        "purpose": "Status dot, held on and off."
+      },
+      {
+        "name": "speed-lines",
+        "value": "12 fps, ~0.75s per line",
+        "purpose": "Core Run speed lines; staggered so only ~1 line in 9 changes a frame."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      }
+    ],
+    "modes": [
+      {
+        "name": "ink",
+        "selector": ":root",
+        "purpose": "Manga, the default. Two values: black and paper, printed middle tones, no glow."
+      },
+      {
+        "name": "anime",
+        "selector": "html[data-mode=\"anime\"]",
+        "purpose": "Retro Anime: painted 90s cel animation. Airbrushed dusk sky with clouds and a glowing horizon, glowing core, pale cel panels with line ink, a red title strip and a hard cel shadow, cel-shaded ships, film grain. Saved as localStorage portfolio-mode = anime (an older 'cel' reads as anime); set before first paint."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Panel",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "A window. Manga: square ink panel, 3px paper border, 6px ink knockout, paper title strip. Retro Anime: cel paper panel, 3px line-ink border, red title strip, one hard 8px cel shadow.",
+      "html": "<section class=\"ds-panel\"><header class=\"ds-panel-strip\"><span>about.txt</span><button class=\"ds-panel-close\" aria-label=\"Close\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M18 6 6 18M6 6l12 12\"/></svg></button></header><div class=\"ds-panel-body\"><h3>Rafif Fathi Misbah</h3><p>Product designer and PM.</p></div></section>",
+      "css": ".ds-panel { width:320px; background:var(--ink-panel, #0a0a0a); color:var(--paper, #f3f1ec); border:3px solid var(--paper, #f3f1ec); outline:6px solid var(--ink, #000); } .ds-panel-strip { display:flex; align-items:center; justify-content:space-between; height:28px; padding-left:10px; background:var(--paper, #f3f1ec); color:var(--ink, #000); font:500 11px/1 var(--font-geist-mono, 'Geist Mono'), ui-monospace, monospace; text-transform:uppercase; letter-spacing:.04em; } .ds-panel-close { display:flex; align-items:center; justify-content:center; width:32px; height:28px; border:0; background:transparent; color:var(--ink, #000); cursor:pointer; } .ds-panel-close:hover { background:var(--ink, #000); color:var(--paper, #f3f1ec); } .ds-panel-close:focus-visible { outline:2px solid var(--ink, #000); outline-offset:-4px; } .ds-panel-body { padding:20px; font:400 15px/1.55 var(--font-text, -apple-system), system-ui, sans-serif; } .ds-panel-body h3 { margin:0 0 6px; font:700 28px/1 var(--font-title, 'Helvetica Neue'), Helvetica, Arial, sans-serif; letter-spacing:-.01em; text-transform:uppercase; } .ds-panel-body p { margin:0; }"
+    },
+    {
+      "name": "Control Button",
+      "kind": "button",
+      "refersTo": "control-button",
+      "description": "Square 32px icon control in the top frame; inverts on hover and when pressed (Colour mode, Pause motion, Full screen).",
+      "html": "<div class=\"ds-controls\"><button class=\"ds-control\" aria-label=\"Colour mode\" aria-pressed=\"true\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><circle cx=\"13.5\" cy=\"6.5\" r=\".5\"/><circle cx=\"17.5\" cy=\"10.5\" r=\".5\"/><circle cx=\"8.5\" cy=\"7.5\" r=\".5\"/><circle cx=\"6.5\" cy=\"12.5\" r=\".5\"/><path d=\"M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.6-.7 1.6-1.7 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1a1.6 1.6 0 0 1 1.6-1.7h2c3.1 0 5.6-2.5 5.6-5.6C22 6 17.5 2 12 2z\"/></svg></button><button class=\"ds-control\" aria-label=\"Pause motion\" aria-pressed=\"false\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><rect x=\"14\" y=\"4\" width=\"4\" height=\"16\"/><rect x=\"6\" y=\"4\" width=\"4\" height=\"16\"/></svg></button></div>",
+      "css": ".ds-controls { display:flex; gap:2px; padding:12px; background:var(--ink, #000); } .ds-control { display:flex; align-items:center; justify-content:center; width:32px; height:32px; border:0; border-radius:0; background:transparent; color:var(--paper, #f3f1ec); cursor:pointer; } .ds-control:hover, .ds-control[aria-pressed='true'] { background:var(--paper, #f3f1ec); color:var(--ink, #000); } .ds-control:focus-visible { outline:1.5px solid var(--paper, #f3f1ec); outline-offset:2px; }"
+    },
+    {
+      "name": "Start Tag",
+      "kind": "button",
+      "refersTo": "race-trigger",
+      "description": "The Start race tag on the planet: ink fill, 1.5px paper border, mono caps; inverts on hover.",
+      "html": "<div class=\"ds-stage\"><button class=\"ds-start\">&#9654; Start race</button></div>",
+      "css": ".ds-stage { padding:24px; background:var(--ink, #000); } .ds-start { height:32px; padding:0 12px; background:var(--ink, #000); color:var(--paper, #f3f1ec); border:1.5px solid var(--paper, #f3f1ec); border-radius:0; font:500 11px/1 var(--font-geist-mono, 'Geist Mono'), ui-monospace, monospace; text-transform:uppercase; letter-spacing:.04em; cursor:pointer; } .ds-start:hover { background:var(--paper, #f3f1ec); color:var(--ink, #000); } .ds-start:focus-visible { outline:1.5px solid var(--paper, #f3f1ec); outline-offset:3px; }"
+    },
+    {
+      "name": "File Caption",
+      "kind": "chip",
+      "refersTo": "file-caption",
+      "description": "A file name under its glyph: mono caps on an ink block; inverted when selected.",
+      "html": "<div class=\"ds-stage\"><span class=\"ds-cap\">readme.txt</span> <span class=\"ds-cap ds-cap-on\">lumona erp</span></div>",
+      "css": ".ds-stage { padding:24px; background:var(--ink, #000); display:flex; gap:16px; } .ds-cap { padding:2px 6px; background:var(--ink, #000); color:var(--paper, #f3f1ec); font:500 11px/1.2 var(--font-geist-mono, 'Geist Mono'), ui-monospace, monospace; text-transform:uppercase; letter-spacing:.04em; } .ds-cap-on { background:var(--paper, #f3f1ec); color:var(--ink, #000); }"
+    },
+    {
+      "name": "Title Stack",
+      "kind": "custom",
+      "refersTo": "title-card",
+      "description": "The episode card: one kicker line, a Helvetica Neue bold caps title at natural width with an offset print (a glow over a dusk gradient in Retro Anime), a mono data line, one optional line of text.",
+      "html": "<div class=\"ds-card\"><p class=\"ds-kicker\">Rafif Fathi</p><p class=\"ds-title\">Work</p><p class=\"ds-data\">Section 01 / 04 · 3 files</p></div>",
+      "css": ".ds-card { padding:32px; background:var(--ink, #000); color:var(--paper, #f3f1ec); } .ds-kicker, .ds-title { margin:0; font-family:var(--font-title, 'Helvetica Neue'), Helvetica, Arial, sans-serif; font-weight:700; text-transform:uppercase; } .ds-kicker { margin-bottom:8px; font-size:20px; line-height:1; letter-spacing:-.01em; } .ds-title { font-size:110px; line-height:.88; letter-spacing:-.035em; text-shadow:.05em .05em 0 var(--ink, #000), calc(.05em + 1.5px) calc(.05em + 1.5px) 0 var(--paper, #f3f1ec); } .ds-data { margin:16px 0 0; color:var(--signal, var(--paper, #f3f1ec)); font:500 11px/1 var(--font-geist-mono, 'Geist Mono'), ui-monospace, monospace; text-transform:uppercase; letter-spacing:.04em; }"
+    },
+    {
+      "name": "Screentone",
+      "kind": "custom",
+      "refersTo": "tone",
+      "description": "Printed middle values: paper dots on ink at 10%, 30% and 60% coverage. Never a flat grey.",
+      "html": "<div class=\"ds-tones\"><i class=\"ds-t10\"></i><i class=\"ds-t30\"></i><i class=\"ds-t60\"></i></div>",
+      "css": ".ds-tones { display:flex; gap:8px; padding:16px; background:var(--ink, #000); } .ds-tones i { width:64px; height:64px; background-color:var(--ink, #000); background-size:4px 4px; border:1.5px solid var(--paper, #f3f1ec); } .ds-t10 { background-image:radial-gradient(circle, var(--paper, #f3f1ec) .7px, transparent .9px); } .ds-t30 { background-image:radial-gradient(circle, var(--paper, #f3f1ec) 1.2px, transparent 1.4px); } .ds-t60 { background-image:radial-gradient(circle, var(--paper, #f3f1ec) 1.7px, transparent 1.9px); }"
+    },
+    {
+      "name": "Status Footer",
+      "kind": "nav",
+      "refersTo": "status-footer",
+      "description": "Two footer items on ink knockouts over the planet: coordinates and Jakarta clock at the left (coolant), \"UX Designer\" at the right in paper.",
+      "html": "<div class=\"ds-foot\"><p class=\"ds-foot-data\">6.21°S 106.85°E · Jakarta 11:04:12 WIB</p><p class=\"ds-foot-role\">UX Designer</p></div>",
+      "css": ".ds-foot { display:flex; justify-content:space-between; gap:16px; padding:12px; background:repeating-linear-gradient(90deg, var(--paper, #f3f1ec) 0 1px, var(--ink, #000) 1px 5px); font:500 11px/1 var(--font-geist-mono, 'Geist Mono'), ui-monospace, monospace; text-transform:uppercase; letter-spacing:.04em; } .ds-foot p { margin:0; padding:2px 6px; background:var(--ink, #000); } .ds-foot-data { color:var(--coolant, var(--paper-dim, #bdbab3)); } .ds-foot-role { color:var(--paper, #f3f1ec); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Ink Broadcast: Manga and Retro Anime",
+    "overview": "The site becomes the opening of a late-90s TV anime, printed in black ink. Space is a solid black fill, as in a manga panel. The core is no longer a soft glowing disc: it is a **starburst**, a white point with long, thin cross-rays and a clean ring with small satellite dots around it, drawn as an ink illustrator would draw a sun seen from orbit. That ring *is* the navigation orbit: the four words sit on it, and the dot on the core is the one you drag.\n\nOpening a section is an **episode cut**. A full-screen black title card flashes up with the section name in huge bold grotesque capitals, printed with a hard offset, and one small line of text under it. Then it hard-cuts to the files. Windows are **manga panels**: square, black, framed by a thick white border, with a white title strip. Long pages are cut into horizontal panels separated by thick white rules.\n\nEverything on screen is **two values**: ink and paper. Greys never appear as flat fills. Where a middle tone is needed it is printed: halftone dots, screentone or hatching, as it would be on a page. A second colour mode, Retro Anime, paints the frames as 90s TV cel animation (see Revision).",
+    "keyCharacteristics": [
+      "Two values only. Black ink and white paper; middle tones are dot screens or hatching, never a flat grey.",
+      "Bold grotesque title cards, left aligned. Extreme size contrast between the title and the small text line under it.",
+      "Hard cuts, held frames. Motion is limited animation: holds, snaps and steps, not long eases. One flash frame is allowed for an impact.",
+      "Thick rules and square corners. Panels have 3px white borders and 6px rules between them. Nothing is rounded except dots.",
+      "Mono for data, caps and small. Clock, coordinates, file names and window titles are 11px Geist Mono caps.",
+      "No glow, no gradient, no blur in Manga. Light is drawn as rays, rings and screentone. Retro Anime allows an airbrushed sky and glow on light sources and titles only."
+    ],
+    "rules": [
+      {
+        "name": "The Two Value Rule (Manga)",
+        "body": "If a surface needs a grey, print it: dots, lines or hatching. A flat grey fill is a bug. In Retro Anime, middle values are one flat cel-shadow colour instead.",
+        "section": "colors"
+      },
+      {
+        "name": "The No Glow Rule (Manga)",
+        "body": "No blur, no bloom, no gradients, no shadows. Light is drawn: rays, rings, speed lines. Retro Anime allows the painted sky gradient, glow on the core, rays, horizon, exhaust, speed lines and titles, and one hard (unblurred) cel shadow under panels.",
+        "section": "colors"
+      },
+      {
+        "name": "The Left Rule",
+        "body": "Title cards are left aligned, wrap at natural width with leading under 0.9, and are never centred or squeezed.",
+        "section": "typography"
+      },
+      {
+        "name": "The One Line Rule",
+        "body": "A title card carries at most one subtitle line, and only real copy: About uses the CMS subtitle, Contact uses contact.txt's opening line (`CONTACT_LINE`). Work, Notes and the case pages have no such line, so they show none, never invented filler. Mono data (section index, file count, case number, discipline) is facts, not a subtitle.",
+        "section": "typography"
+      },
+      {
+        "name": "The Knockout Rule (Manga)",
+        "body": "A panel over the sky gets a 6px ink outline outside its paper border, so stars never touch the frame. In Retro Anime the panel is pale, so it needs no knockout; it takes the hard cel shadow instead.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "print middle tones with dots or lines.",
+      "set title cards left, with huge size contrast against one small text line.",
+      "use hard cuts and held frames, and keep every animation stoppable by Pause motion.",
+      "keep text paper on ink at full strength; reserve paper-dim for secondary lines only.",
+      "keep flashes rare, small and under three per second."
+    ],
+    "donts": [
+      "use flat greys, gradients, blur, glow or drop shadows in Manga mode (Retro Anime allows sky gradients and glow on light sources only).",
+      "round corners (except dots).",
+      "set reading text in the title face, or titles in the text face.",
+      "borrow a specific show's names, logos, emblems, characters, warning stripes or its exact title-card typeface.",
+      "invent title-card copy. Every subtitle line comes from real content or is approved.",
+      "let a title card block someone who wants to skip it."
+    ]
+  }
+}

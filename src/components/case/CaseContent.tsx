@@ -3,26 +3,13 @@
 import { CSSProperties, FormEvent, useEffect, useSyncExternalStore, useState } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "@/components/Icon";
-import { CmsEntry, DEFAULT_PORTFOLIO_PASSCODE, PortfolioEntryData } from "@/lib/cms";
+import { DEFAULT_PORTFOLIO_PASSCODE } from "@/lib/cms";
 import { renderInline } from "@/lib/inline-markdown";
 import { NotionBlock } from "@/lib/types";
 
-function MetaBadge({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex min-w-0 flex-col gap-1">
-      <span className="text-[10px] uppercase tracking-wider font-medium" style={{ color: "var(--text-tertiary)" }}>
-        {label}
-      </span>
-      <span className="break-words text-sm font-medium leading-5 sm:text-[15px]" style={{ color: "var(--text-primary)" }}>
-        {value}
-      </span>
-    </div>
-  );
-}
+export type ProjectLink = { href: string; isFigma: boolean };
 
-type ProjectLink = { href: string; isFigma: boolean };
-
-function getProjectLink(value?: string): ProjectLink | null {
+export function getProjectLink(value?: string): ProjectLink | null {
   const raw = value?.trim();
   if (!raw) return null;
 
@@ -46,12 +33,10 @@ const PROJECT_LINK_LABEL = "Project Link";
 
 /** Shared trigger/link styling so the gated button looks identical to the live link. */
 const PROJECT_LINK_CLASS =
-  "flex w-full min-w-0 items-center gap-2 rounded-lg border px-3 py-2.5 transition-colors hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 lg:w-auto lg:max-w-80 lg:shrink-0";
+  "flex w-full min-w-0 items-center gap-2 rounded-none border px-4 py-2.5 transition-colors duration-150 hover:bg-[var(--bg-hover)]";
 
 const PROJECT_LINK_STYLE: CSSProperties = {
-  background: "color-mix(in srgb, var(--accent) 12%, transparent)",
-  borderColor: "color-mix(in srgb, var(--accent) 42%, var(--border-subtle))",
-  outlineColor: "var(--accent)",
+  borderColor: "var(--border-hover)",
 };
 
 function subscribePasscodeUnlock(onChange: () => void) {
@@ -115,7 +100,8 @@ function PasscodeModal({
 
   return (
     <div
-      className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[9999] flex items-center justify-center p-4"
+      style={{ background: "rgba(0,0,0,0.45)" }}
       role="dialog"
       aria-modal="true"
       aria-labelledby="project-link-passcode-title"
@@ -127,28 +113,30 @@ function PasscodeModal({
     >
       <form
         onSubmit={submit}
-        className="w-full max-w-sm rounded-xl border p-5 shadow-2xl"
-        style={{ background: "var(--bg-card)", borderColor: "var(--border-subtle)" }}
+        className="window-glass w-full max-w-sm rounded-none p-5"
       >
-        <div className="flex items-start gap-3">
-          <Icon name="Lock" size={18} className="mt-0.5 flex-shrink-0" style={{ color: "var(--accent)" }} />
-          <div className="min-w-0 flex-1">
-            <h2 id="project-link-passcode-title" className="text-base font-semibold" style={{ color: "var(--text-primary)" }}>
-              {PROJECT_LINK_LABEL}
-            </h2>
-            <p className="mt-1 text-xs leading-5" style={{ color: "var(--text-tertiary)" }}>
-              This project link is passcode protected.
-            </p>
+        {/* The standard title bar: controls left, title centred. */}
+        <div className="panel-strip -mx-5 -mt-5 mb-5 grid h-7 grid-cols-[1fr_minmax(0,max-content)_1fr] items-center">
+          <div className="strip-controls flex items-center justify-self-start">
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close passcode dialog"
+              className="strip-btn strip-close ink-control flex h-7 w-8 items-center justify-center"
+            >
+              <Icon name="X" size={15} />
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close passcode dialog"
-            className="-mr-1 -mt-1 flex-shrink-0 rounded-md p-1.5 transition-colors hover:brightness-125 focus-visible:outline-2"
-            style={{ color: "var(--text-tertiary)", outlineColor: "var(--accent)" }}
-          >
-            <Icon name="X" size={17} />
-          </button>
+          <h2 id="project-link-passcode-title" className="strip-title min-w-0 truncate px-2 text-center">
+            {PROJECT_LINK_LABEL}
+          </h2>
+          <span aria-hidden />
+        </div>
+        <div className="flex items-start gap-3">
+          <Icon name="Lock" size={18} className="mt-0.5 flex-shrink-0" style={{ color: "var(--text-primary)" }} />
+          <p className="text-[15px] leading-6" style={{ color: "var(--text-secondary)" }}>
+            This project link is passcode protected.
+          </p>
         </div>
 
         <input
@@ -166,14 +154,15 @@ function PasscodeModal({
           className="mt-4 w-full rounded-md border px-3 py-2 text-sm outline-none focus-visible:outline-2"
           style={{
             background: "var(--bg-input)",
-            borderColor: "var(--border-subtle)",
+            // A field's edge is what marks it: paper-faint keeps it above 3:1 (WCAG 1.4.11).
+            borderColor: "var(--paper-faint)",
             color: "var(--text-primary)",
-            outlineColor: "var(--accent)",
+            outlineColor: "var(--text-primary)",
           }}
         />
 
         {error ? (
-          <p role="alert" className="mt-2 text-xs" style={{ color: "#fda4af" }}>
+          <p role="alert" className="mt-2 text-xs" style={{ color: "var(--accent-red)" }}>
             {error}
           </p>
         ) : null}
@@ -183,7 +172,7 @@ function PasscodeModal({
             type="button"
             onClick={onClose}
             className="rounded-md border px-4 py-2 text-sm font-medium transition-colors hover:brightness-110"
-            style={{ borderColor: "var(--border-subtle)", color: "var(--text-secondary)" }}
+            style={{ borderColor: "var(--paper-faint)", color: "var(--text-secondary)" }}
           >
             Cancel
           </button>
@@ -191,9 +180,9 @@ function PasscodeModal({
             type="submit"
             className="rounded-md border px-4 py-2 text-sm font-semibold transition-colors hover:brightness-110"
             style={{
-              background: "color-mix(in srgb, var(--accent) 18%, transparent)",
-              borderColor: "color-mix(in srgb, var(--accent) 42%, var(--border-subtle))",
-              color: "var(--accent)",
+              background: "var(--text-primary)",
+              borderColor: "var(--text-primary)",
+              color: "var(--text-inverse)",
             }}
           >
             Unlock
@@ -204,7 +193,7 @@ function PasscodeModal({
   );
 }
 
-function ProjectLinkButton({
+export function ProjectLinkButton({
   link,
   entryId,
   passcode,
@@ -251,11 +240,11 @@ function ProjectLinkButton({
           className={PROJECT_LINK_CLASS}
           style={PROJECT_LINK_STYLE}
         >
-          <Icon name={link.isFigma ? "PenTool" : "ExternalLink"} size={15} className="flex-shrink-0" style={{ color: "var(--accent)" }} />
-          <span className="min-w-0 truncate text-sm font-medium" style={{ color: "var(--accent)" }}>
+          <Icon name={link.isFigma ? "PenTool" : "ExternalLink"} size={15} className="flex-shrink-0" style={{ color: "var(--text-primary)" }} />
+          <span className="min-w-0 truncate text-sm font-medium" style={{ color: "var(--text-primary)" }}>
             {PROJECT_LINK_LABEL}
           </span>
-          <Icon name="ArrowUpRight" size={15} className="flex-shrink-0" style={{ color: "var(--accent)" }} />
+          <Icon name="ArrowUpRight" size={15} className="flex-shrink-0" style={{ color: "var(--text-primary)" }} />
         </button>
         {modalOpen && typeof document !== "undefined"
           ? createPortal(
@@ -283,21 +272,21 @@ function ProjectLinkButton({
       className={PROJECT_LINK_CLASS}
       style={PROJECT_LINK_STYLE}
     >
-      <Icon name={link.isFigma ? "PenTool" : "ExternalLink"} size={15} className="flex-shrink-0" style={{ color: "var(--accent)" }} />
-      <span className="min-w-0 truncate text-sm font-medium" style={{ color: "var(--accent)" }}>
+      <Icon name={link.isFigma ? "PenTool" : "ExternalLink"} size={15} className="flex-shrink-0" style={{ color: "var(--text-primary)" }} />
+      <span className="min-w-0 truncate text-sm font-medium" style={{ color: "var(--text-primary)" }}>
         {PROJECT_LINK_LABEL}
       </span>
-      <Icon name="ArrowUpRight" size={15} className="flex-shrink-0" style={{ color: "var(--accent)" }} />
+      <Icon name="ArrowUpRight" size={15} className="flex-shrink-0" style={{ color: "var(--text-primary)" }} />
     </a>
   );
 }
 
-function Block({ block }: { block: NotionBlock }) {
+export function Block({ block }: { block: NotionBlock }) {
   if (block.type === "heading") {
     const Tag = block.level === 1 ? "h1" : block.level === 2 ? "h2" : "h3";
     return (
       <Tag
-        className={block.level === 1 ? "mt-7 text-2xl font-bold" : block.level === 2 ? "mt-7 text-xl font-bold" : "mt-5 text-lg font-semibold"}
+        className={block.level === 1 ? "mt-14 font-display text-[clamp(2rem,4vw,2.75rem)] font-bold uppercase leading-[0.9]" : block.level === 2 ? "mt-12 font-display text-[1.75rem] font-semibold uppercase leading-none" : "mt-8 font-mono text-[11px] font-medium uppercase tracking-[0.04em]"}
         style={{ color: "var(--text-primary)" }}
       >
         {renderInline(block.text)}
@@ -306,12 +295,12 @@ function Block({ block }: { block: NotionBlock }) {
   }
 
   if (block.type === "paragraph") {
-    return <p className="mt-3 text-sm leading-7 whitespace-pre-line" style={{ color: "var(--text-secondary)" }}>{renderInline(block.text)}</p>;
+    return <p className="mt-4 text-[17px] leading-[1.6] whitespace-pre-line" style={{ color: "var(--text-primary)" }}>{renderInline(block.text)}</p>;
   }
 
   if (block.type === "blockquote") {
     return (
-      <blockquote className="mt-4 border-l-2 pl-4 text-sm italic leading-7" style={{ borderColor: "var(--accent)", color: "var(--text-secondary)" }}>
+      <blockquote className="my-10 border-l-[3px] pl-5 text-[1.375rem] italic leading-[1.4]" style={{ color: "var(--text-primary)", borderColor: "var(--paper)", textWrap: "balance" }}>
         {renderInline(block.text)}
       </blockquote>
     );
@@ -320,7 +309,7 @@ function Block({ block }: { block: NotionBlock }) {
   if (block.type === "bulleted_list" || block.type === "numbered_list") {
     const List = block.type === "bulleted_list" ? "ul" : "ol";
     return (
-      <List className={`mt-3 space-y-2 pl-5 text-sm leading-6 ${block.type === "bulleted_list" ? "list-disc" : "list-decimal"}`} style={{ color: "var(--text-secondary)" }}>
+      <List className={`mt-4 space-y-1.5 pl-5 text-[17px] leading-[1.6] ${block.type === "bulleted_list" ? "list-disc" : "list-decimal"}`} style={{ color: "var(--text-primary)" }}>
         {block.items.map((item, index) => <li key={index}>{renderInline(item)}</li>)}
       </List>
     );
@@ -330,12 +319,12 @@ function Block({ block }: { block: NotionBlock }) {
     return (
       <div className="mt-3 space-y-2">
         {block.items.map((item, index) => (
-          <div key={index} className="flex items-start gap-2 text-sm leading-6">
+          <div key={index} className="flex items-start gap-2 text-[15px] leading-[1.65]">
             <Icon
               name={item.checked ? "SquareCheck" : "Square"}
               size={16}
               className="mt-1 flex-shrink-0"
-              style={{ color: item.checked ? "var(--accent)" : "var(--text-tertiary)" }}
+              style={{ color: item.checked ? "var(--text-primary)" : "var(--text-tertiary)" }}
             />
             <span style={{ color: item.checked ? "var(--text-tertiary)" : "var(--text-secondary)" }}>
               {renderInline(item.text)}
@@ -348,12 +337,12 @@ function Block({ block }: { block: NotionBlock }) {
 
   if (block.type === "table") {
     return (
-      <div className="mt-4 overflow-x-auto rounded-lg border" style={{ borderColor: "var(--border-subtle)" }}>
-        <table className="w-full border-collapse text-sm">
+      <div className="mt-6 overflow-x-auto border-y" style={{ borderColor: "var(--border-subtle)" }}>
+        <table className="w-full border-collapse text-[14px]">
           <thead>
-            <tr style={{ background: "var(--bg-card)" }}>
+            <tr>
               {block.header.map((cell, index) => (
-                <th key={index} className="border-b px-3 py-2 text-left text-xs font-semibold" style={{ borderColor: "var(--border-subtle)", color: "var(--text-primary)" }}>
+                <th key={index} className="border-b px-3 py-2.5 text-left font-medium" style={{ borderColor: "var(--border-subtle)", color: "var(--text-primary)" }}>
                   {renderInline(cell)}
                 </th>
               ))}
@@ -377,7 +366,7 @@ function Block({ block }: { block: NotionBlock }) {
 
   if (block.type === "code") {
     return (
-      <pre className="mt-4 overflow-auto rounded-lg p-4 text-xs" style={{ background: "var(--bg-input)", color: "var(--text-primary)" }}>
+      <pre className="mt-6 overflow-auto rounded-md p-4 font-mono text-[12px] leading-6" style={{ background: "var(--bg-input)", color: "var(--text-primary)" }}>
         <code>{block.code}</code>
       </pre>
     );
@@ -385,69 +374,26 @@ function Block({ block }: { block: NotionBlock }) {
 
   if (block.type === "callout") {
     return (
-      <div className="mt-4 flex gap-3 rounded-lg border p-4" style={{ background: "var(--bg-card)", borderColor: "var(--border-subtle)" }}>
-        <Icon name={block.icon} size={18} style={{ color: "var(--accent)" }} />
-        <div className="text-sm leading-6" style={{ color: "var(--text-secondary)" }}>{renderInline(block.text)}</div>
+      <div className="mt-8 flex gap-4 border-l py-1 pl-5" style={{ borderColor: "var(--text-primary)" }}>
+        <Icon name={block.icon} size={18} className="mt-1 flex-shrink-0" style={{ color: "var(--text-primary)" }} />
+        <div className="text-[15px] leading-[1.65]" style={{ color: "var(--text-primary)" }}>{renderInline(block.text)}</div>
       </div>
     );
   }
 
   if (block.type === "divider") {
-    return <div className="my-6 h-px" style={{ background: "var(--border-subtle)" }} />;
+    // Sections are cut like panels on a page: a thick paper rule.
+    return <hr className="my-14 h-[6px] border-0" style={{ background: "var(--paper)" }} />;
   }
 
   if (block.type === "image") {
     return (
-      <figure className="mt-5">
-        <img src={block.src} alt={block.caption || ""} className="w-full rounded-lg object-cover" />
-        {block.caption && <figcaption className="mt-2 text-xs" style={{ color: "var(--text-tertiary)" }}>{block.caption}</figcaption>}
+      <figure className="my-10">
+        <img src={block.src} alt={block.caption || ""} loading="lazy" className="print-ink w-full border-[3px] object-cover" style={{ borderColor: "var(--paper)" }} />
+        {block.caption && <figcaption className="mt-2.5 font-mono text-[11px] font-medium uppercase tracking-[0.04em]" style={{ color: "var(--text-tertiary)" }}>{block.caption}</figcaption>}
       </figure>
     );
   }
 
   return null;
-}
-
-export default function StructuredCaseViewer({ entry }: { entry: CmsEntry<PortfolioEntryData> }) {
-  const data = entry.data;
-  const projectLink = getProjectLink(data.projectUrl);
-
-  return (
-    <div className="h-full min-h-0 flex flex-col overflow-hidden" style={{ background: "var(--bg-app)" }}>
-      <div className="relative h-40 flex-shrink-0 overflow-hidden">
-        {data.banner ? (
-          <img src={data.banner} alt={data.title || entry.title} className="h-full w-full object-cover" draggable={false} />
-        ) : null}
-        <div className="absolute inset-0" style={{ background: "linear-gradient(to top, var(--bg-app) 0%, transparent 60%)" }} />
-      </div>
-
-      <div
-        className="relative -mt-6 min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-8 sm:px-8"
-        style={{ touchAction: "pan-y", WebkitOverflowScrolling: "touch" }}
-      >
-        <h1 className="mb-5 break-words text-2xl font-bold leading-tight sm:text-3xl" style={{ color: "var(--text-primary)", textWrap: "balance" }}>
-          {data.title || entry.title}
-        </h1>
-
-        <div className="mb-6 flex flex-col gap-4 border-b pb-5 lg:flex-row lg:items-end lg:justify-between" style={{ borderColor: "var(--border-subtle)" }}>
-          <div className="grid min-w-0 grid-cols-2 gap-x-5 gap-y-4 sm:grid-cols-3 lg:flex lg:flex-1 lg:flex-wrap lg:gap-x-6">
-            {(data.meta || []).map((item) => <MetaBadge key={item.label} label={item.label} value={item.value} />)}
-          </div>
-
-          {projectLink && (
-            <ProjectLinkButton
-              link={projectLink}
-              entryId={entry.id}
-              passcode={data.passcode}
-              gated={Boolean(data.passcodeToAccess)}
-            />
-          )}
-        </div>
-
-        <div className="max-w-2xl pb-6">
-          {(data.blocks || []).map((block, index) => <Block key={`${block.type}-${index}`} block={block} />)}
-        </div>
-      </div>
-    </div>
-  );
 }
