@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { TitleStack } from "@/components/TitleCard";
+import { FireButton, TouchStick } from "./TouchControls";
 import type { GalaxyEngine, RunHud, RunInput } from "./engine";
 
 interface CoreRunHudProps {
@@ -10,7 +11,7 @@ interface CoreRunHudProps {
   onExit: () => void;
 }
 
-const KEY_MAP: Record<string, keyof RunInput> = {
+const KEY_MAP: Record<string, Exclude<keyof RunInput, "steer">> = {
   ArrowLeft: "left",
   KeyA: "left",
   ArrowRight: "right",
@@ -19,6 +20,7 @@ const KEY_MAP: Record<string, keyof RunInput> = {
   KeyW: "boost",
   ArrowDown: "brake",
   KeyS: "brake",
+  Space: "fire",
 };
 
 function formatTime(seconds: number) {
@@ -32,7 +34,6 @@ function formatTime(seconds: number) {
 export default function CoreRunHud({ engine, onExit }: CoreRunHudProps) {
   const [hud, setHud] = useState<RunHud | null>(null);
   const [touch, setTouch] = useState(false);
-  const pointers = useRef(new Map<number, "left" | "right">());
   const exitRef = useRef(onExit);
   useEffect(() => {
     exitRef.current = onExit;
@@ -44,12 +45,9 @@ export default function CoreRunHud({ engine, onExit }: CoreRunHudProps) {
   }, [engine]);
 
   useEffect(() => {
-    const coarse = window.matchMedia("(pointer: coarse)").matches;
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setTouch(coarse);
-    engine.setAutoBoost(coarse);
-    return () => engine.setAutoBoost(false);
-  }, [engine]);
+    setTouch(window.matchMedia("(pointer: coarse)").matches);
+  }, []);
 
   // Keyboard. Capture phase so Escape exits the game before the desktop's own
   // Escape handler (which closes windows) sees it.
@@ -57,6 +55,12 @@ export default function CoreRunHud({ engine, onExit }: CoreRunHudProps) {
     const onKey = (e: KeyboardEvent) => {
       const down = e.type === "keydown";
       const mapped = KEY_MAP[e.code];
+      // Space is also how a focused Resume or Run again button is pressed: leave it alone there.
+      const phase = engine.currentPhase;
+      if (mapped === "fire" && phase !== "running" && phase !== "countdown") {
+        engine.setInput({ fire: false });
+        return;
+      }
       if (mapped) {
         e.preventDefault();
         engine.setInput({ [mapped]: down });
@@ -67,11 +71,10 @@ export default function CoreRunHud({ engine, onExit }: CoreRunHudProps) {
         e.preventDefault();
         e.stopPropagation();
         exitRef.current();
-      } else if (e.code === "KeyP" || e.code === "Space") {
+      } else if (e.code === "KeyP") {
         e.preventDefault();
         engine.togglePause();
       } else if (e.code === "Enter" || e.code === "KeyR") {
-        const phase = engine.currentPhase;
         if (phase === "crashed" || phase === "finished") {
           e.preventDefault();
           engine.startRun();
@@ -80,7 +83,7 @@ export default function CoreRunHud({ engine, onExit }: CoreRunHudProps) {
     };
     window.addEventListener("keydown", onKey, true);
     window.addEventListener("keyup", onKey, true);
-    const release = () => engine.setInput({ left: false, right: false, boost: false, brake: false });
+    const release = () => engine.setInput({ left: false, right: false, boost: false, brake: false, fire: false, steer: 0 });
     window.addEventListener("blur", release);
     return () => {
       window.removeEventListener("keydown", onKey, true);
@@ -90,31 +93,6 @@ export default function CoreRunHud({ engine, onExit }: CoreRunHudProps) {
     };
   }, [engine]);
 
-  const syncTouchSteer = () => {
-    const sides = [...pointers.current.values()];
-    engine.setInput({ left: sides.includes("left"), right: sides.includes("right") });
-  };
-
-  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.pointerType === "mouse") return;
-    try {
-      e.currentTarget.setPointerCapture(e.pointerId);
-    } catch {
-      // Capture is a nicety (keeps steering if the finger slides off); never block input on it.
-    }
-    pointers.current.set(e.pointerId, e.clientX < window.innerWidth / 2 ? "left" : "right");
-    syncTouchSteer();
-  };
-  const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!pointers.current.has(e.pointerId)) return;
-    pointers.current.set(e.pointerId, e.clientX < window.innerWidth / 2 ? "left" : "right");
-    syncTouchSteer();
-  };
-  const onPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    pointers.current.delete(e.pointerId);
-    syncTouchSteer();
-  };
-
   const ink = "var(--paper)";
   const inkSoft = "var(--paper-dim)";
 
@@ -123,17 +101,18 @@ export default function CoreRunHud({ engine, onExit }: CoreRunHudProps) {
   const ended = hud.phase === "crashed" || hud.phase === "finished";
 
   const ghostButton =
-    "ink-control inline-flex min-h-8 items-center gap-1.5 px-2.5 font-mono text-[11px] font-medium uppercase tracking-[0.04em]";
+    "ink-control inline-flex min-h-8 pointer-coarse:min-h-11 items-center gap-1.5 px-2.5 font-mono text-[11px] font-medium uppercase tracking-[0.04em]";
   const mono = "font-mono text-[11px] font-medium uppercase tracking-[0.04em]";
 
   return (
     <div
       className="fixed inset-0 select-none"
       style={{ zIndex: 9000, color: ink, fontFamily: "var(--font-text)", touchAction: "none", animation: "core-run-in 600ms ease both" }}
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={onPointerUp}
-      onPointerCancel={onPointerUp}
+      // A touch on a mouse-first device (a laptop with a touchscreen) brings the controls up too.
+      onPointerDown={(e) => {
+        if (e.pointerType === "touch") setTouch(true);
+      }}
+      onContextMenu={(e) => e.preventDefault()}
       role="application"
       aria-label="Core Run mini game"
     >
@@ -164,7 +143,7 @@ export default function CoreRunHud({ engine, onExit }: CoreRunHudProps) {
             {hud.remaining.toLocaleString()} m to the core
           </p>
         </div>
-        <div className="flex items-center gap-1" style={{ background: "var(--ink)" }} onPointerDown={(e) => e.stopPropagation()}>
+        <div className="flex items-center gap-1" style={{ background: "var(--ink)" }}>
           {!ended && (
             <button type="button" className={ghostButton} onClick={() => engine.togglePause()}>
               <Icon name={hud.phase === "paused" ? "Play" : "Pause"} size={13} />
@@ -182,7 +161,7 @@ export default function CoreRunHud({ engine, onExit }: CoreRunHudProps) {
         <p
           key={hud.message}
           // A line of dialogue on an ink knockout: cut in, held, cut out.
-          className="absolute left-1/2 top-[24%] -translate-x-1/2 px-2 py-0.5 text-center font-serif text-[17px]"
+          className="absolute left-1/2 top-[24%] w-max max-w-[90vw] -translate-x-1/2 px-2 py-0.5 text-center font-serif text-[17px]"
           style={{ color: ink, background: "var(--ink)", animation: "core-run-fade 3.2s linear forwards" }}
         >
           {hud.message}
@@ -202,8 +181,26 @@ export default function CoreRunHud({ engine, onExit }: CoreRunHudProps) {
         </p>
       )}
 
-      {/* Bottom bar */}
-      {!ended && (
+      {/* Bottom bar: on touch, the stick and fire button take the corners and the readouts sit between them. */}
+      {!ended && touch && (
+        <div
+          className="absolute bottom-0 left-0 right-0 flex items-end justify-between"
+          style={{
+            paddingBottom: "calc(0.75rem + env(safe-area-inset-bottom))",
+            paddingLeft: "calc(0.5rem + env(safe-area-inset-left))",
+            paddingRight: "calc(0.5rem + env(safe-area-inset-right))",
+          }}
+        >
+          <TouchStick engine={engine} />
+          <div className="mb-2 flex flex-col items-center gap-1 px-1.5 py-1 landscape:ml-2 landscape:mr-auto" style={{ background: "var(--ink)" }}>
+            <span className="font-mono text-2xl font-medium tabular-nums leading-none">{hud.speed}</span>
+            <span className={mono} style={{ color: inkSoft }}>km/h</span>
+            <span className="font-mono text-xs font-medium tabular-nums">{formatTime(hud.elapsed)}</span>
+          </div>
+          <FireButton engine={engine} />
+        </div>
+      )}
+      {!ended && !touch && (
         <div
           className="absolute bottom-0 left-0 right-0 flex items-end justify-between gap-4 px-5 sm:px-8"
           style={{ paddingBottom: "calc(1.25rem + env(safe-area-inset-bottom))" }}
@@ -213,29 +210,25 @@ export default function CoreRunHud({ engine, onExit }: CoreRunHudProps) {
             <span className={mono} style={{ color: inkSoft }}>km/h</span>
           </p>
           <p className={`hidden px-2 py-1 text-center leading-relaxed sm:block ${mono}`} style={{ color: inkSoft, background: "var(--ink)" }}>
-            {touch ? (
-              "Touch left or right to steer"
-            ) : (
-              <>
-                ← → or A / D to steer · hold ↑ / W to push · ↓ / S to ease off
-                <br />P to pause · Esc to leave
-              </>
-            )}
+            ← → or A / D to steer · hold ↑ / W to push · ↓ / S to ease off
+            <br />Space to fire · P to pause · Esc to leave
           </p>
           <p className="px-1.5 py-1 font-mono text-sm font-medium tabular-nums" style={{ background: "var(--ink)" }}>
             {formatTime(hud.elapsed)}
           </p>
         </div>
       )}
-      {touch && !ended && hud.phase === "countdown" && (
-        <p className={`absolute bottom-24 left-0 right-0 text-center sm:hidden ${mono}`} style={{ color: inkSoft }}>
-          Hold the left or right half of the screen to steer
+      {touch && hud.phase === "countdown" && (
+        <p className="absolute left-0 right-0 top-[61%] text-center landscape:top-[66%]">
+          <span className={`inline-block px-2 py-1 ${mono}`} style={{ color: inkSoft, background: "var(--ink)" }}>
+            Stick steers · up to push · down to ease off
+          </span>
         </p>
       )}
 
       {/* Paused */}
       {hud.phase === "paused" && (
-        <div className="absolute inset-0 flex items-center justify-center" onPointerDown={(e) => e.stopPropagation()}>
+        <div className="absolute inset-0 flex items-center justify-center">
           <div className="window-glass px-8 py-6 text-center">
             <p className="font-display text-[1.75rem] font-bold uppercase leading-none">Paused</p>
             <button
@@ -259,7 +252,6 @@ export default function CoreRunHud({ engine, onExit }: CoreRunHudProps) {
             background: "var(--ink)",
             animation: `core-run-cut 1ms linear ${hud.phase === "finished" ? "1.4s" : "0.7s"} backwards`,
           }}
-          onPointerDown={(e) => e.stopPropagation()}
           role="dialog"
           aria-label={hud.message}
         >

@@ -210,14 +210,90 @@ export function placeFiles(
   return placed;
 }
 
+type CompactOptions = { footprint: number; topInset: number; bottomInset: number; objectSize: { w: number; h: number } };
+
+/** How many scatters are drawn before the best one is kept. */
+const SCATTER_TRIES = 1000;
+/** Tries at finding one file a free spot before that scatter is given up. */
+const SPOT_TRIES = 40;
+/** Empty space at the foot of the object box, under a two-line caption. */
+const BOX_SLACK = 16;
+
 /**
- * Phone placement: the orbit owns the middle band, so files sit in rows below
- * it first, then above it.
+ * Phone placement: files scatter loosely in the free space around the orbit,
+ * above it, below it and into the corners beside it. Many random scatters are
+ * drawn and the best kept: nothing touching, both halves used, and no two files
+ * lined up in a row or column. Seeded by the files, so a view always lands the
+ * same way at a given size. On short screens a second pass packs closer (most
+ * files are narrower than their box); with no room even then, files go in rows.
  */
-export function placeFilesCompact(
+export function placeFilesCompact(files: CanvasFile[], viewport: { width: number; height: number }, opts: CompactOptions): Placement[] {
+  if (files.length === 0) return [];
+  return scatter(files, viewport, opts, 0) ?? scatter(files, viewport, opts, 12) ?? placeFilesInRows(files, viewport, opts);
+}
+
+/** One scatter search; `squeeze` px are shaved off each file's width and the orbit's clearance. */
+function scatter(files: CanvasFile[], viewport: { width: number; height: number }, opts: CompactOptions, squeeze: number): Placement[] | null {
+  const w = opts.objectSize.w - squeeze;
+  const clearance = opts.footprint - squeeze;
+  const h = opts.objectSize.h - BOX_SLACK;
+  // From a placement (the full box's centre) up to the drawn part's centre.
+  const lift = BOX_SLACK / 2;
+  const cx = viewport.width / 2;
+  const cy = viewport.height / 2;
+  const minX = opts.objectSize.w / 2 + 6;
+  const maxX = viewport.width - minX;
+  const minY = opts.topInset + h / 2;
+  const maxY = viewport.height - opts.bottomInset - h / 2;
+  if (maxX <= minX || maxY <= minY) return null;
+
+  let state = Math.floor(hash(files.map((file) => file.id).join("|")) * 2147483645) + 1;
+  const random = () => (state = (state * 48271) % 2147483647) / 2147483647;
+  const clearOfOrbit = (x: number, y: number) =>
+    Math.hypot(Math.max(0, Math.abs(x - cx) - w / 2), Math.max(0, Math.abs(y - cy) - h / 2)) >= clearance;
+  const gapBetween = (a: Placement, b: Placement) => Math.max(Math.abs(a.x - b.x) - w, Math.abs(a.y - b.y) - h);
+
+  let best: Placement[] | null = null;
+  let bestScore = -Infinity;
+  for (let attempt = 0; attempt < SCATTER_TRIES; attempt++) {
+    const spots: Placement[] = [];
+    while (spots.length < files.length) {
+      let spot: Placement | null = null;
+      for (let t = 0; t < SPOT_TRIES && !spot; t++) {
+        const next = { x: minX + random() * (maxX - minX), y: minY + random() * (maxY - minY) };
+        if (clearOfOrbit(next.x, next.y) && spots.every((other) => gapBetween(next, other) >= 2)) spot = next;
+      }
+      if (!spot) break;
+      spots.push(spot);
+    }
+    if (spots.length < files.length) continue;
+
+    let score = 0;
+    for (let i = 0; i < spots.length; i++) {
+      for (let j = 0; j < i; j++) {
+        // Room to breathe counts up to a point; past it, spreading out just pushes files to the edges.
+        score += Math.min(gapBetween(spots[i], spots[j]), 24) / 24;
+        // Lining up reads as a grid: side by side at one height, or stacked in one column.
+        score -= Math.max(0, 1 - Math.abs(spots[i].y - spots[j].y) / 32) + Math.max(0, 1 - Math.abs(spots[i].x - spots[j].x) / 32);
+      }
+    }
+    // Keep the scatter from leaning to one side, or crowding one half.
+    score -= Math.abs(spots.reduce((sum, spot) => sum + spot.x - cx, 0) / spots.length) / 40;
+    const above = spots.filter((spot) => spot.y < cy).length;
+    score -= Math.max(0, Math.abs(2 * above - spots.length) - 1);
+    if (score > bestScore) {
+      best = spots;
+      bestScore = score;
+    }
+  }
+  return best?.map((spot) => ({ x: spot.x, y: spot.y + lift })) ?? null;
+}
+
+/** Rows below the orbit first, then above it: for phones too small, or views too full, to scatter. */
+function placeFilesInRows(
   files: CanvasFile[],
   viewport: { width: number; height: number },
-  opts: { footprint: number; topInset: number; bottomInset: number; objectSize: { w: number; h: number } }
+  opts: CompactOptions
 ): Placement[] {
   const { width, height } = viewport;
   const cy = height / 2;

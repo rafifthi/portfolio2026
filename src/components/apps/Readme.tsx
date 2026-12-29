@@ -25,7 +25,7 @@ export default function Readme() {
                 </li>
                 <li className="flex items-start gap-2">
                   <MenuIndex n={3} className="mt-[3px]" />
-                  <span><strong>Start race</strong> flies you through the field to the core. Steer clear of the aliens.</span>
+                  <span><strong>Start race</strong> flies you through the field to the core. Dodge the rocks and shoot down the aliens, three hits each.</span>
                 </li>
               </ul>
             </TermBox>

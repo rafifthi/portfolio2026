@@ -89,14 +89,14 @@ function TitleCard({ children, onDone }: { children: React.ReactNode; onDone: ()
 }
 
 /**
- * The splash on first load, set like a broadcast title card: the role in the
- * title face, the name huge under it, then the episode line in bold Helvetica.
+ * The splash on first load, set like a broadcast title card: "Portfolio" in the
+ * title face, the name huge under it, then the role in bold Helvetica.
  * It shows from the first paint (rendered on the server), holds until the page
  * and its fonts are ready (between SPLASH_MIN_MS and SPLASH_MAX_MS), then cuts
  * to the site. Once per visit; a click or key skips it. A still frame with no
  * animation, so it also shows when motion is paused.
  */
-export function Splash({ role, name, episode }: { role: string; name: string; episode: string }) {
+export function Splash({ title, name, role }: { title: string; name: string; role: string }) {
   const [on, setOn] = useState(() => !splashPlayed);
   const end = useCallback(() => {
     splashPlayed = true;
@@ -125,7 +125,7 @@ export function Splash({ role, name, episode }: { role: string; name: string; ep
   if (!on) return null;
   return (
     <TitleCard onDone={end}>
-      <p className="font-display text-[clamp(2rem,5.5vw,4.5rem)] font-bold leading-[0.95]">{role}</p>
+      <p className="font-display text-[clamp(2rem,5.5vw,4.5rem)] font-bold leading-[0.95]">{title}</p>
       <p
         className="title-print font-display text-[clamp(4rem,12vw,10rem)] font-bold uppercase leading-[0.88]"
         style={{ overflowWrap: "anywhere" }}
@@ -136,7 +136,7 @@ export function Splash({ role, name, episode }: { role: string; name: string; ep
         className="mt-3 text-[clamp(1.25rem,2.6vw,2.125rem)] font-bold leading-none"
         style={{ fontFamily: "var(--font-title)" }}
       >
-        {episode}
+        {role}
       </p>
     </TitleCard>
   );
