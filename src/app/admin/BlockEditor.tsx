@@ -3,6 +3,7 @@
 import { ClipboardEvent, KeyboardEvent, useCallback, useEffect, useRef, useState } from "react";
 import { NotionBlock } from "@/lib/types";
 import { Icon } from "@/components/Icon";
+import { DEMO_OPTIONS } from "@/components/case/demos";
 
 /* ----------------------------------------------------------------------------
  * Editor state: NotionBlock has no id, so the editor wraps each block with a
@@ -44,7 +45,11 @@ type BlockKind =
   | "callout"
   | "divider"
   | "table"
-  | "image";
+  | "image"
+  | "demo"
+  | "stats"
+  | "compare"
+  | "problem_solution";
 
 const MENU_ITEMS: { kind: BlockKind; label: string; icon: string; keywords: string }[] = [
   { kind: "paragraph", label: "Text", icon: "Type", keywords: "text paragraph plain" },
@@ -60,6 +65,10 @@ const MENU_ITEMS: { kind: BlockKind; label: string; icon: string; keywords: stri
   { kind: "divider", label: "Divider", icon: "Minus", keywords: "divider separator hr line" },
   { kind: "table", label: "Table", icon: "Table", keywords: "table grid rows columns" },
   { kind: "image", label: "Image", icon: "Image", keywords: "image picture photo media" },
+  { kind: "demo", label: "Interactive demo", icon: "MousePointerClick", keywords: "demo prototype interactive try screen" },
+  { kind: "stats", label: "Stat tiles", icon: "ChartNoAxesColumn", keywords: "stats numbers metrics results kpi" },
+  { kind: "compare", label: "Compare tabs", icon: "Columns2", keywords: "compare tabs before after options" },
+  { kind: "problem_solution", label: "Problem / Solution", icon: "Scale", keywords: "problem solution pair challenge" },
 ];
 
 function blockKind(block: NotionBlock): BlockKind {
@@ -86,6 +95,8 @@ function blockText(block: NotionBlock): string {
       return block.items.map((item) => item.text).join("\n");
     case "code":
       return block.code;
+    case "problem_solution":
+      return block.problem;
     default:
       return "";
   }
@@ -118,6 +129,14 @@ function makeBlock(kind: BlockKind, text: string): NotionBlock {
       return { type: "table", header: ["Column 1", "Column 2"], rows: [["", ""], ["", ""]] };
     case "image":
       return { type: "image", src: "", caption: "" };
+    case "demo":
+      return { type: "demo", demo: DEMO_OPTIONS[0]?.key ?? "", caption: "" };
+    case "stats":
+      return { type: "stats", items: [{ value: "", label: "" }, { value: "", label: "" }] };
+    case "compare":
+      return { type: "compare", tabs: [{ label: "Before", text: "" }, { label: "After", text: "" }] };
+    case "problem_solution":
+      return { type: "problem_solution", problem: text, solution: "" };
     default:
       return { type: "paragraph", text };
   }
@@ -199,6 +218,11 @@ function edgeKeyFor(entry: EditorBlock, edge: "start" | "end"): string {
         : `${id}:${block.rows.length - 1}:0`;
     case "image":
       return `${id}:src`;
+    case "demo":
+    case "stats":
+    case "compare":
+    case "problem_solution":
+      return `${id}:first`;
     default:
       return id;
   }
@@ -950,6 +974,186 @@ function BlockBody({
           onChange={(event) => update({ ...block, caption: event.target.value })}
           className="w-full rounded border border-white/10 bg-white/[0.06] px-2 py-1.5 text-xs text-white outline-none focus:border-sky-400"
         />
+      </div>
+    );
+  }
+
+  // ---- case study blocks: demo, stats, compare, problem/solution ----
+  const fieldClass = "w-full rounded border border-white/10 bg-white/[0.06] px-2 py-1.5 text-xs text-white outline-none focus:border-sky-400";
+  const cardClass = "space-y-2 rounded-lg border border-white/10 bg-white/[0.04] p-3";
+  const cardLabel = "text-[11px] font-medium uppercase tracking-wide text-white/45";
+  const firstRef = register(`${id}:first`);
+
+  if (block.type === "demo") {
+    return (
+      <div className={cardClass}>
+        <p className={cardLabel}>Interactive demo</p>
+        <select
+          ref={firstRef as unknown as (el: HTMLSelectElement | null) => void}
+          value={block.demo}
+          onChange={(event) => update({ ...block, demo: event.target.value })}
+          className={fieldClass}
+          aria-label="Demo"
+        >
+          {!DEMO_OPTIONS.some((option) => option.key === block.demo) && <option value={block.demo}>{block.demo || "Choose a demo"}</option>}
+          {DEMO_OPTIONS.map((option) => (
+            <option key={option.key} value={option.key} className="text-black">
+              {option.title}
+            </option>
+          ))}
+        </select>
+        <input
+          value={block.caption || ""}
+          placeholder="Caption (optional)"
+          onChange={(event) => update({ ...block, caption: event.target.value })}
+          className={fieldClass}
+        />
+      </div>
+    );
+  }
+
+  if (block.type === "stats") {
+    return (
+      <div className={cardClass}>
+        <p className={cardLabel}>Stat tiles</p>
+        {block.items.map((item, itemIndex) => (
+          <div key={itemIndex} className="flex items-center gap-2">
+            <input
+              ref={itemIndex === 0 ? (firstRef as (el: HTMLInputElement | null) => void) : undefined}
+              value={item.value}
+              placeholder="87%"
+              aria-label={`Stat ${itemIndex + 1} value`}
+              onChange={(event) => update({ ...block, items: block.items.map((entry, i) => (i === itemIndex ? { ...entry, value: event.target.value } : entry)) })}
+              className={`${fieldClass} !w-24 flex-shrink-0 font-semibold`}
+            />
+            <input
+              value={item.label}
+              placeholder="What the number measures"
+              aria-label={`Stat ${itemIndex + 1} label`}
+              onChange={(event) => update({ ...block, items: block.items.map((entry, i) => (i === itemIndex ? { ...entry, label: event.target.value } : entry)) })}
+              className={fieldClass}
+            />
+            <button
+              type="button"
+              aria-label={`Remove stat ${itemIndex + 1}`}
+              disabled={block.items.length <= 1}
+              onClick={() => update({ ...block, items: block.items.filter((_, i) => i !== itemIndex) })}
+              className="rounded p-1.5 text-white/50 hover:bg-white/10 disabled:opacity-30"
+            >
+              <Icon name="X" size={13} />
+            </button>
+          </div>
+        ))}
+        <button
+          type="button"
+          onClick={() => update({ ...block, items: [...block.items, { value: "", label: "" }] })}
+          className="inline-flex items-center gap-1.5 rounded border border-white/10 px-2 py-1.5 text-xs text-white/70 hover:bg-white/10"
+        >
+          <Icon name="Plus" size={13} />
+          Add stat
+        </button>
+      </div>
+    );
+  }
+
+  if (block.type === "compare") {
+    const setTab = (tabIndex: number, patch: Partial<{ label: string; text: string; image: string }>) =>
+      update({ ...block, tabs: block.tabs.map((tab, i) => (i === tabIndex ? { ...tab, ...patch } : tab)) });
+    return (
+      <div className={cardClass}>
+        <p className={cardLabel}>Compare tabs</p>
+        {block.tabs.map((tab, tabIndex) => (
+          <div key={tabIndex} className="space-y-1.5 rounded-md border border-white/10 p-2">
+            <div className="flex items-center gap-2">
+              <input
+                ref={tabIndex === 0 ? (firstRef as (el: HTMLInputElement | null) => void) : undefined}
+                value={tab.label}
+                placeholder="Tab label"
+                aria-label={`Tab ${tabIndex + 1} label`}
+                onChange={(event) => setTab(tabIndex, { label: event.target.value })}
+                className={`${fieldClass} font-semibold`}
+              />
+              <button
+                type="button"
+                aria-label={`Remove tab ${tabIndex + 1}`}
+                disabled={block.tabs.length <= 2}
+                onClick={() => update({ ...block, tabs: block.tabs.filter((_, i) => i !== tabIndex) })}
+                className="rounded p-1.5 text-white/50 hover:bg-white/10 disabled:opacity-30"
+              >
+                <Icon name="X" size={13} />
+              </button>
+            </div>
+            <textarea
+              value={tab.text}
+              placeholder="What this tab says"
+              aria-label={`Tab ${tabIndex + 1} text`}
+              onChange={(event) => setTab(tabIndex, { text: event.target.value })}
+              style={textareaStyle}
+              className={`${fieldClass} min-h-12 resize-none`}
+            />
+            <div className="flex items-center gap-2">
+              <input
+                value={tab.image || ""}
+                placeholder="Image URL (optional)"
+                aria-label={`Tab ${tabIndex + 1} image`}
+                onChange={(event) => setTab(tabIndex, { image: event.target.value })}
+                className={fieldClass}
+              />
+              <label className="inline-flex flex-shrink-0 cursor-pointer items-center gap-1.5 rounded border border-white/10 px-2 py-1.5 text-xs text-white/70 hover:bg-white/10">
+                <Icon name="Upload" size={13} />
+                Upload
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={async (event) => {
+                    const file = event.target.files?.[0];
+                    event.currentTarget.value = "";
+                    if (!file) return;
+                    const url = await uploadImage(file);
+                    if (url) setTab(tabIndex, { image: url });
+                  }}
+                />
+              </label>
+            </div>
+          </div>
+        ))}
+        <button
+          type="button"
+          onClick={() => update({ ...block, tabs: [...block.tabs, { label: "", text: "" }] })}
+          className="inline-flex items-center gap-1.5 rounded border border-white/10 px-2 py-1.5 text-xs text-white/70 hover:bg-white/10"
+        >
+          <Icon name="Plus" size={13} />
+          Add tab
+        </button>
+      </div>
+    );
+  }
+
+  if (block.type === "problem_solution") {
+    return (
+      <div className={`${cardClass} sm:grid sm:grid-cols-2 sm:gap-3 sm:space-y-0`}>
+        <label className="block space-y-1.5">
+          <span className={cardLabel}>Problem</span>
+          <textarea
+            ref={firstRef as unknown as (el: HTMLTextAreaElement | null) => void}
+            value={block.problem}
+            placeholder="What was wrong"
+            onChange={(event) => update({ ...block, problem: event.target.value })}
+            style={textareaStyle}
+            className={`${fieldClass} min-h-16 resize-none`}
+          />
+        </label>
+        <label className="block space-y-1.5">
+          <span className={cardLabel}>Solution</span>
+          <textarea
+            value={block.solution}
+            placeholder="What answered it"
+            onChange={(event) => update({ ...block, solution: event.target.value })}
+            style={textareaStyle}
+            className={`${fieldClass} min-h-16 resize-none`}
+          />
+        </label>
       </div>
     );
   }

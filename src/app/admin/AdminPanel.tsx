@@ -16,7 +16,6 @@ import {
   WifeData,
   browserImageUrl,
   croppedCloudinaryUrl,
-  DEFAULT_PORTFOLIO_PASSCODE,
   PORTFOLIO_CATEGORIES,
   type PortfolioCategory,
   slugify,
@@ -2927,7 +2926,7 @@ function PortfolioForm({
               ))}
             </select>
             <span className="mt-1 block text-xs text-white/35">
-              Which ring of the Work orbit this project sits on.
+              Which group this project sits under on the case studies shelf.
             </span>
           </label>
           <label className="block">
@@ -2954,10 +2953,6 @@ function PortfolioForm({
                 setData((current) => ({
                   ...current,
                   passcodeToAccess: checked,
-                  passcode:
-                    checked && !current.passcode?.trim()
-                      ? DEFAULT_PORTFOLIO_PASSCODE
-                      : current.passcode,
                 }));
               }}
               className="h-4 w-4 shrink-0 accent-sky-500"
@@ -2980,11 +2975,11 @@ function PortfolioForm({
                 onChange={(event) =>
                   setData((current) => ({ ...current, passcode: event.target.value }))
                 }
-                placeholder={DEFAULT_PORTFOLIO_PASSCODE}
+                placeholder="Site default"
                 className={inputClass()}
               />
               <span className="mt-1 block text-xs text-white/35">
-                Defaults to {DEFAULT_PORTFOLIO_PASSCODE}. Visitors must type this exactly.
+                Leave empty to use the site default. Visitors must type this exactly.
               </span>
             </label>
           )}

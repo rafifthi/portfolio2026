@@ -102,7 +102,15 @@ export type NotionBlock =
   | { type: "divider" }
   | { type: "image"; src: string; caption?: string }
   | { type: "todo_list"; items: { text: string; checked: boolean }[] }
-  | { type: "table"; header: string[]; rows: string[][] };
+  | { type: "table"; header: string[]; rows: string[][] }
+  /** A working mini-prototype from the demo registry, shown in a device frame. */
+  | { type: "demo"; demo: string; caption?: string }
+  /** A row of headline numbers. */
+  | { type: "stats"; items: { value: string; label: string }[] }
+  /** Tabs the reader flips between (before/after, options considered). */
+  | { type: "compare"; tabs: { label: string; text: string; image?: string }[] }
+  /** The problem and the answer to it, side by side. */
+  | { type: "problem_solution"; problem: string; solution: string };
 
 export interface StudyCase {
   id: string;

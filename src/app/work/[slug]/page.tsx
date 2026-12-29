@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import CasePage from "@/components/case/CasePage";
+import LockedCasePage from "@/components/case/LockedCasePage";
+import { DEFAULT_PORTFOLIO_PASSCODE, hasCaseAccess } from "@/lib/case-access";
 import { browserImageUrl } from "@/lib/cms";
+import { shelfGroups } from "@/lib/desk";
 import { caseSlug } from "@/lib/portfolio-slug";
 import { getPortfolio } from "@/lib/public-content";
 
@@ -14,12 +17,22 @@ async function findCase(slug: string) {
   return {
     entry: entries[index],
     position: { index: index + 1, total: entries.length },
-    next: next ? { title: next.data.title || next.title, href: `/work/${caseSlug(next, entries)}` } : null,
+    next: next
+      ? {
+          id: next.id,
+          title: next.data.title || next.title,
+          href: `/work/${caseSlug(next, entries)}`,
+          thumb: browserImageUrl(next.data.banner || "") || undefined,
+        }
+      : null,
+    // Every case, in shelf order, for the rail that jumps between them.
+    cases: shelfGroups(entries).flatMap((group) => group.cases.map(({ id, title, href, thumb }) => ({ id, title, href, thumb }))),
   };
 }
 
 export async function generateMetadata({ params }: PageProps<"/work/[slug]">): Promise<Metadata> {
   await connection();
+  if (!(await hasCaseAccess())) return { title: "Locked case study", robots: { index: false } };
   const { slug } = await params;
   const found = await findCase(slug);
   if (!found) return {};
@@ -35,10 +48,13 @@ export async function generateMetadata({ params }: PageProps<"/work/[slug]">): P
 }
 
 export default async function WorkPage({ params }: PageProps<"/work/[slug]">) {
-  // CMS content is resolved per request, like the home canvas.
+  // CMS content is resolved per request, like the desk.
   await connection();
   const { slug } = await params;
   const found = await findCase(slug);
   if (!found) notFound();
-  return <CasePage entry={found.entry} position={found.position} next={found.next} />;
+  if (!(await hasCaseAccess())) return <LockedCasePage />;
+  const { data } = found.entry;
+  const entry = data.passcodeToAccess ? { ...found.entry, data: { ...data, passcode: data.passcode || DEFAULT_PORTFOLIO_PASSCODE } } : found.entry;
+  return <CasePage entry={entry} position={found.position} next={found.next} cases={found.cases} />;
 }

@@ -70,7 +70,7 @@ export interface PortfolioDesktopData {
   mobile?: { x: number; y: number };
 }
 
-/** Work-orbit rings. A project sits in exactly one; unset shows only under "all". */
+/** Case study groups on the shelf. A project sits in exactly one; unset lands under "More work". */
 export type PortfolioCategory = "product" | "design" | "build";
 
 export const PORTFOLIO_CATEGORIES: { id: PortfolioCategory; label: string }[] = [
@@ -86,8 +86,8 @@ export interface PortfolioEntryData {
   projectUrl?: string;
   /** When true, the public "Project Link" button is gated behind `passcode`. */
   passcodeToAccess?: boolean;
-  /** Passcode required before the project link opens. The CMS prefills it with
-   *  `DEFAULT_PORTFOLIO_PASSCODE`. */
+  /** Passcode required before the project link opens. Empty uses
+   *  the site default (lib/case-access). */
   passcode?: string;
   bannerMedia?: CmsImageMetadata;
   finderIcon?: string;
@@ -96,9 +96,6 @@ export interface PortfolioEntryData {
   blocks: NotionBlock[];
   desktop: PortfolioDesktopData;
 }
-
-/** Passcode prefilled in the CMS when "Passcode to access" is switched on. */
-export const DEFAULT_PORTFOLIO_PASSCODE = "FIPTHECOIN";
 
 export interface AboutData {
   title: string;

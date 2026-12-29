@@ -1,5 +1,5 @@
 import type { CmsEntry, PortfolioCategory, PortfolioEntryData } from "./cms";
-import { studyCases } from "./data";
+import { studyCases } from "./study-cases";
 
 /**
  * Static case studies, shaped as published CMS entries. Used when the CMS has

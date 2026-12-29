@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useMemo, useEffect } from "react";
-import { MenuIndex } from "@/components/term/Term";
 import { Icon } from "@/components/Icon";
 import { notes } from "@/lib/data";
 import { MobileStack, MobileBackHeader } from "@/components/mobile/MobileStack";
@@ -95,13 +94,13 @@ export default function Notes({
       {groups.map(({ folder, items }) => (
         <section key={folder} aria-label={folder} className="mt-3 first:mt-1">
           <h2
-            className="flex items-baseline justify-between px-3 pb-1.5 font-mono text-[11px] uppercase tracking-[0.04em]"
+            className="flex items-baseline justify-between px-3 pb-1 text-[11px] font-semibold"
             style={{ color: "var(--text-tertiary)" }}
           >
             <span>{folder}</span>
             <span>{items.length}</span>
           </h2>
-          {items.map((note, i) => {
+          {items.map((note) => {
             const isActive = !isMobile && current?.id === note.id;
             const tone = isActive ? "var(--select-fg, var(--ink))" : "var(--text-tertiary)";
             return (
@@ -112,14 +111,11 @@ export default function Notes({
                   setSelectedNoteId(note.id);
                   if (isMobile) setMobileNoteOpen(true);
                 }}
-                className="block w-full px-3 py-2.5 text-left"
+                className="block w-full rounded-[7px] px-3 py-2 text-left"
                 style={isActive ? { background: "var(--select-bg, var(--paper))", color: "var(--select-fg, var(--ink))" } : undefined}
                 aria-current={isActive ? "true" : undefined}
               >
-                <span className="flex items-baseline gap-2 text-sm font-semibold">
-                  <MenuIndex n={i + 1} className={isActive ? "!text-[color:var(--select-fg,var(--ink))]" : ""} />
-                  <span className="truncate">{note.title}</span>
-                </span>
+                <span className="block truncate text-[13px] font-semibold">{note.title}</span>
                 <span className="mt-0.5 block truncate text-xs" style={{ color: tone }}>
                   {note.date}
                 </span>
@@ -138,10 +134,10 @@ export default function Notes({
 
   const reader = (note: Note) => (
     <article className="mx-auto max-w-3xl px-6 py-6 sm:px-8 sm:py-7">
-      <p className="font-mono text-[11px] uppercase tracking-[0.04em]" style={{ color: "var(--text-tertiary)" }}>
+      <h1 className="text-2xl font-semibold tracking-tight">{note.title}</h1>
+      <p className="mt-1 text-[13px]" style={{ color: "var(--text-tertiary)" }}>
         {note.folder} · {note.date}
       </p>
-      <h1 className="mt-1.5 text-2xl font-semibold tracking-tight">{note.title}</h1>
       <div className="mt-6 whitespace-pre-wrap text-[15px] leading-7" style={{ color: "var(--text-secondary)" }}>
         {note.content}
       </div>

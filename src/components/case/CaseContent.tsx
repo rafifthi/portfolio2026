@@ -1,11 +1,11 @@
 "use client";
 
-import { CSSProperties, FormEvent, useEffect, useSyncExternalStore, useState } from "react";
+import { CSSProperties, FormEvent, useEffect, useId, useSyncExternalStore, useState } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "@/components/Icon";
-import { DEFAULT_PORTFOLIO_PASSCODE } from "@/lib/cms";
 import { renderInline } from "@/lib/inline-markdown";
 import { NotionBlock } from "@/lib/types";
+import DemoBlock from "./demos/DemoBlock";
 
 export type ProjectLink = { href: string; isFigma: boolean };
 
@@ -33,7 +33,7 @@ const PROJECT_LINK_LABEL = "Project Link";
 
 /** Shared trigger/link styling so the gated button looks identical to the live link. */
 const PROJECT_LINK_CLASS =
-  "flex w-full min-w-0 items-center gap-2 rounded-none border px-4 py-2.5 transition-colors duration-150 hover:bg-[var(--bg-hover)]";
+  "flex w-full min-w-0 items-center gap-2 rounded-[10px] border px-4 py-2.5 transition-colors duration-150 hover:bg-[var(--bg-hover)]";
 
 const PROJECT_LINK_STYLE: CSSProperties = {
   borderColor: "var(--border-hover)",
@@ -91,7 +91,7 @@ function PasscodeModal({
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (typed === passcode) {
+    if (passcode && typed === passcode) {
       onUnlock();
       return;
     }
@@ -113,7 +113,7 @@ function PasscodeModal({
     >
       <form
         onSubmit={submit}
-        className="window-glass w-full max-w-sm rounded-none p-5"
+        className="window-glass w-full max-w-sm p-5"
       >
         {/* The standard title bar: controls left, title centred. */}
         <div className="panel-strip -mx-5 -mt-5 mb-5 grid h-7 grid-cols-[1fr_minmax(0,max-content)_1fr] items-center">
@@ -204,7 +204,8 @@ export function ProjectLinkButton({
   passcode?: string;
   gated: boolean;
 }) {
-  const requiredPasscode = passcode && passcode.length > 0 ? passcode : DEFAULT_PORTFOLIO_PASSCODE;
+  // The case page fills in the default on the server when the CMS has none.
+  const requiredPasscode = passcode ?? "";
   const storageKey = `${PASSCODE_STORAGE_PREFIX}${entryId}`;
   const [unlockedByUser, setUnlockedByUser] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
@@ -281,12 +282,13 @@ export function ProjectLinkButton({
   );
 }
 
-export function Block({ block }: { block: NotionBlock }) {
+export function Block({ block, id }: { block: NotionBlock; id?: string }) {
   if (block.type === "heading") {
     const Tag = block.level === 1 ? "h1" : block.level === 2 ? "h2" : "h3";
     return (
       <Tag
-        className={block.level === 1 ? "mt-14 font-display text-[clamp(2rem,4vw,2.75rem)] font-bold uppercase leading-[0.9]" : block.level === 2 ? "mt-12 font-display text-[1.75rem] font-semibold uppercase leading-none" : "mt-8 font-mono text-[11px] font-medium uppercase tracking-[0.04em]"}
+        id={id}
+        className={block.level === 1 ? "mt-14 scroll-mt-24 font-display text-[clamp(2rem,4vw,2.75rem)] font-semibold leading-[1.05]" : block.level === 2 ? "mt-14 scroll-mt-24 font-display text-[1.875rem] font-semibold leading-[1.1]" : "mt-9 text-[1.0625rem] font-semibold leading-[1.3]"}
         style={{ color: "var(--text-primary)" }}
       >
         {renderInline(block.text)}
@@ -300,7 +302,7 @@ export function Block({ block }: { block: NotionBlock }) {
 
   if (block.type === "blockquote") {
     return (
-      <blockquote className="my-10 border-l-[3px] pl-5 text-[1.375rem] italic leading-[1.4]" style={{ color: "var(--text-primary)", borderColor: "var(--paper)", textWrap: "balance" }}>
+      <blockquote className="my-10 border-l-2 pl-5 font-display text-[1.5rem] font-medium leading-[1.35]" style={{ color: "var(--text-primary)", borderColor: "var(--signal)", textWrap: "balance" }}>
         {renderInline(block.text)}
       </blockquote>
     );
@@ -366,7 +368,7 @@ export function Block({ block }: { block: NotionBlock }) {
 
   if (block.type === "code") {
     return (
-      <pre className="mt-6 overflow-auto rounded-md p-4 font-mono text-[12px] leading-6" style={{ background: "var(--bg-input)", color: "var(--text-primary)" }}>
+      <pre className="mt-6 overflow-auto rounded-xl p-4 font-mono text-[12px] leading-6" style={{ background: "var(--bg-input)", color: "var(--text-primary)" }}>
         <code>{block.code}</code>
       </pre>
     );
@@ -374,7 +376,7 @@ export function Block({ block }: { block: NotionBlock }) {
 
   if (block.type === "callout") {
     return (
-      <div className="mt-8 flex gap-4 border-l py-1 pl-5" style={{ borderColor: "var(--text-primary)" }}>
+      <div className="mt-8 flex gap-4 rounded-2xl p-5" style={{ background: "var(--bg-card)" }}>
         <Icon name={block.icon} size={18} className="mt-1 flex-shrink-0" style={{ color: "var(--text-primary)" }} />
         <div className="text-[15px] leading-[1.65]" style={{ color: "var(--text-primary)" }}>{renderInline(block.text)}</div>
       </div>
@@ -382,18 +384,90 @@ export function Block({ block }: { block: NotionBlock }) {
   }
 
   if (block.type === "divider") {
-    // Sections are cut like panels on a page: a thick paper rule.
-    return <hr className="my-14 h-[6px] border-0" style={{ background: "var(--paper)" }} />;
+    return <hr className="my-12 border-0 border-t" style={{ borderColor: "var(--border-subtle)" }} />;
   }
 
   if (block.type === "image") {
     return (
       <figure className="my-10">
-        <img src={block.src} alt={block.caption || ""} loading="lazy" className="print-ink w-full border-[3px] object-cover" style={{ borderColor: "var(--paper)" }} />
-        {block.caption && <figcaption className="mt-2.5 font-mono text-[11px] font-medium uppercase tracking-[0.04em]" style={{ color: "var(--text-tertiary)" }}>{block.caption}</figcaption>}
+        <img src={block.src} alt={block.caption || ""} loading="lazy" className="w-full rounded-2xl object-cover" />
+        {block.caption && <figcaption className="mt-2.5 text-[13px]" style={{ color: "var(--text-tertiary)" }}>{block.caption}</figcaption>}
       </figure>
     );
   }
 
+  if (block.type === "stats") {
+    return (
+      <dl className="my-10 grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]">
+        {block.items.map((item, index) => (
+          <div key={index} className="flex flex-col-reverse justify-end rounded-2xl p-5" style={{ background: "var(--bg-card)" }}>
+            <dt className="mt-2 text-[13px] leading-snug" style={{ color: "var(--text-secondary)" }}>{item.label}</dt>
+            <dd className="font-display text-[2.25rem] font-semibold leading-none tabular-nums" style={{ color: "var(--text-primary)" }}>{item.value}</dd>
+          </div>
+        ))}
+      </dl>
+    );
+  }
+
+  if (block.type === "problem_solution") {
+    return (
+      <div className="my-10 grid gap-3 sm:grid-cols-2">
+        {([["Problem", block.problem, "var(--accent-red)"], ["Solution", block.solution, "var(--accent-green)"]] as const).map(([label, text, color]) => (
+          <section key={label} className="rounded-2xl p-5" style={{ background: "var(--bg-card)" }}>
+            <h3 className="flex items-center gap-2 text-[13px] font-semibold">
+              <span aria-hidden className="size-2 rounded-full" style={{ background: color }} />
+              {label}
+            </h3>
+            <p className="mt-3 text-[16px] leading-[1.55] whitespace-pre-line" style={{ color: "var(--text-primary)" }}>{renderInline(text)}</p>
+          </section>
+        ))}
+      </div>
+    );
+  }
+
+  if (block.type === "compare") return <CompareBlock tabs={block.tabs} />;
+
+  if (block.type === "demo") return <DemoBlock demo={block.demo} caption={block.caption} />;
+
   return null;
+}
+
+/** Tabs the reader flips between: before and after, or the options weighed. */
+function CompareBlock({ tabs }: { tabs: { label: string; text: string; image?: string }[] }) {
+  const [active, setActive] = useState(0);
+  const baseId = useId();
+  if (tabs.length === 0) return null;
+  const current = tabs[Math.min(active, tabs.length - 1)];
+  return (
+    <div className="my-10 overflow-hidden rounded-2xl" style={{ background: "var(--bg-card)" }}>
+      <div role="tablist" aria-label="Compare" className="flex gap-1 p-1.5">
+        {tabs.map((tab, index) => (
+          <button
+            key={index}
+            type="button"
+            role="tab"
+            id={`${baseId}-tab-${index}`}
+            aria-selected={index === active}
+            aria-controls={`${baseId}-panel`}
+            tabIndex={index === active ? 0 : -1}
+            onClick={() => setActive(index)}
+            onKeyDown={(event) => {
+              if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+              const next = (index + (event.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length;
+              setActive(next);
+              document.getElementById(`${baseId}-tab-${next}`)?.focus();
+            }}
+            className="min-h-9 flex-1 rounded-xl px-3 text-[13px] font-medium transition-colors"
+            style={index === active ? { background: "var(--paper)", color: "var(--ink-panel)" } : { color: "var(--text-secondary)" }}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+      <div role="tabpanel" id={`${baseId}-panel`} aria-labelledby={`${baseId}-tab-${active}`} className="p-5 pt-3">
+        {current.image && <img src={current.image} alt="" loading="lazy" className="mb-4 w-full rounded-xl object-cover" />}
+        <p className="text-[16px] leading-[1.55] whitespace-pre-line" style={{ color: "var(--text-primary)" }}>{renderInline(current.text)}</p>
+      </div>
+    </div>
+  );
 }

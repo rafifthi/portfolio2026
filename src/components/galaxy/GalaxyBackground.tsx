@@ -6,8 +6,8 @@ import CoreRunHud from "./CoreRunHud";
 
 interface GalaxyBackgroundProps {
   motionPaused: boolean;
-  /** Manga (ink) or Retro Anime; follows the colour mode toggle in the top frame. */
-  mode: SkyMode;
+  /** The sky's palette. The arcade always plays in painted colour. */
+  mode?: SkyMode;
   /** Whether the Core Run mini game is open. */
   runOpen: boolean;
   onExitRun: () => void;
@@ -16,13 +16,13 @@ interface GalaxyBackgroundProps {
 }
 
 /**
- * Live galaxy wallpaper. Loaded client-only (three.js + WebGL) via
- * `next/dynamic` from the desktop, so it never runs during SSR and stays out of
- * the initial bundle.
+ * The arcade's screen: the galaxy Core Run is flown through. Mounted only while
+ * the game is open, and loaded client-only (three.js + WebGL) via `next/dynamic`,
+ * so it never runs during SSR and stays out of the initial bundle.
  */
 export default function GalaxyBackground({
   motionPaused,
-  mode,
+  mode = "anime",
   runOpen,
   onExitRun,
   onUnavailable,
@@ -71,17 +71,13 @@ export default function GalaxyBackground({
     <>
       <div aria-hidden className="absolute inset-0 z-0 pointer-events-none">
         <canvas ref={canvasRef} className="block h-full w-full" />
-        {/* Soft vignette so desktop labels keep contrast at the corners. */}
+        {/* Soft vignette, like the corners of a small screen. */}
         <div
           className="absolute inset-0"
           style={{
             background: "radial-gradient(ellipse 120% 90% at 50% 45%, transparent 55%, color-mix(in srgb, var(--ink) 45%, transparent) 100%)",
           }}
         />
-        {/* Retro Anime film finish: a warm cast, lifted blacks and grain, like a 90s cel shot on film. */}
-        <div className="film-layer film-warm" />
-        <div className="film-layer film-lift" />
-        <div className="film-layer film-grain" />
       </div>
       {runOpen && engine && <CoreRunHud engine={engine} onExit={onExitRun} />}
     </>

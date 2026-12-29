@@ -23,3 +23,8 @@ export function caseSlug(entry: CmsEntry<PortfolioEntryData>, all: CmsEntry<Port
   const clash = all.some((other) => other.id !== entry.id && baseSlug(other) === base);
   return clash ? `${base}-${slugify(entry.id)}` : base;
 }
+
+/** Shared view-transition name for a case's thumbnail and its page hero. */
+export function caseTransitionName(id: string) {
+  return `case-${id.replace(/[^a-zA-Z0-9_-]/g, "-")}`;
+}

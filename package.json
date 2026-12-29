@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "predev": "node scripts/copy-rive-wasm.mjs",
     "dev": "next dev",
+    "prebuild": "node scripts/copy-rive-wasm.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
@@ -15,6 +17,7 @@
     "@mdx-js/react": "^3.1.1",
     "@neondatabase/serverless": "^1.1.0",
     "@next/mdx": "^16.2.6",
+    "@rive-app/react-canvas": "^4.45.0",
     "@types/mdx": "^2.0.13",
     "framer-motion": "^12.38.0",
     "lucide-react": "^1.14.0",

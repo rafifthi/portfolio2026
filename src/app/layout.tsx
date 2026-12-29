@@ -1,33 +1,20 @@
 import type { Metadata, Viewport } from "next";
-import { Comic_Neue, Newsreader, Noto_Serif } from "next/font/google";
+import { EB_Garamond, Geist, Newsreader } from "next/font/google";
 import "./globals.css";
 import ClientProviders from "@/components/ClientProviders";
-import { DitherFilters } from "@/components/term/Term";
 import { siteUrl, siteConfig } from "@/lib/site";
 
-// Titles (Helvetica Neue) and reading text (SF Pro) are system faces: see --font-title and --font-text in globals.css.
+const geist = Geist({ variable: "--font-geist", subsets: ["latin"] });
 
+/** Large titles only, always italic. */
+const garamond = EB_Garamond({ variable: "--font-garamond", subsets: ["latin"], style: "italic", preload: false });
 
-/** Manga's label lettering (clock, coordinates, file names, captions): a comic face. Retro Anime uses SF instead (see --font-label). */
-const comicNeue = Comic_Neue({
-  variable: "--font-comic",
-  subsets: ["latin"],
-  weight: ["400", "700"],
-  style: ["normal", "italic"],
-});
-
-/** Manga's headlines: a condensed, high-contrast serif in flat white, like a broadcast title card. */
-const serifDisplay = Noto_Serif({
-  variable: "--font-serif-display",
-  subsets: ["latin"],
-  axes: ["wdth"],
-});
-
-/** The data line under a title card (section index, file count, times). */
+/** Core Run's titles and the wedding invitation demo only. */
 const newsreader = Newsreader({
   variable: "--font-newsreader",
   subsets: ["latin"],
   style: ["normal", "italic"],
+  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -99,20 +86,18 @@ export default function RootLayout({
       lang="en"
       // The mode script below sets data-mode before React hydrates.
       suppressHydrationWarning
-      className={`${comicNeue.variable} ${serifDisplay.variable} ${newsreader.variable} h-full antialiased`}
+      className={`${geist.variable} ${garamond.variable} ${newsreader.variable} h-full antialiased`}
     >
       <head>
-        {/* Paint the saved colour mode before first paint, so Retro Anime visitors never see a frame of ink.
-            A saved "cel" (the earlier name) reads as "anime".
+        {/* Set day or night before first paint: the saved choice, else the system preference.
             A plain inline script: next/script's beforeInteractive only runs once Next boots. */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{document.documentElement.setAttribute("data-mode",/^(anime|cel)$/.test(localStorage.getItem("portfolio-mode")||"")?"anime":"ink")}catch(e){}`,
+            __html: `try{var m=localStorage.getItem("portfolio-mode");if(m!=="day"&&m!=="night")m=matchMedia("(prefers-color-scheme: dark)").matches?"night":"day";document.documentElement.setAttribute("data-mode",m)}catch(e){document.documentElement.setAttribute("data-mode","day")}`,
           }}
         />
       </head>
       <body className="h-full">
-        <DitherFilters />
         <ClientProviders>{children}</ClientProviders>
       </body>
     </html>
