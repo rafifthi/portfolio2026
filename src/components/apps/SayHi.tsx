@@ -10,6 +10,11 @@ const OPENING = `Hi ${siteConfig.shortName},\n\nI just came across your portfoli
 /** Kept while the page is open, so closing the window doesn't lose what was typed. */
 let draft = { from: "", message: OPENING };
 
+/** Starts the next email with this text. */
+export function startEmail(message: string) {
+  draft = { ...draft, message };
+}
+
 type Status = "writing" | "sending" | "sent" | "handed-over";
 
 /** The message window: an email to Rafif, already started. */

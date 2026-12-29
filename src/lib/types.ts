@@ -79,6 +79,8 @@ export interface Song {
   duration: string;
   track: number;
   audioUrl: string;
+  /** The album's name, when the source gives it. */
+  album?: string;
   /** The track's own album art, when the source gives it (playlist tracks do). */
   cover?: string;
 }
@@ -86,8 +88,6 @@ export interface Song {
 export interface Playlist {
   id: string;
   name: string;
-  icon: string;
-  color: string;
   deezerPlaylistId: number;
 }
 

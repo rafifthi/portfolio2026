@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useState, useCallback, useEffect } from "react";
 import { flushSync } from "react-dom";
-import { setSoundEnabled } from "@/lib/sound";
+import { setSoundEnabled, setSoundVolume } from "@/lib/sound";
 
 /** The sky and windows by day, or dark at night. */
 export type ColorMode = "day" | "night";
@@ -13,8 +13,12 @@ interface ThemeContextValue {
   /** The sound a window makes as it opens. */
   sound: boolean;
   setSound: (on: boolean) => void;
-  customCursor: boolean;
-  setCustomCursor: (on: boolean) => void;
+  /** Everything the site plays, 0 to 1. */
+  volume: number;
+  setVolume: (volume: number) => void;
+  /** How bright the page is, from MIN_BRIGHTNESS to 1. */
+  brightness: number;
+  setBrightness: (brightness: number) => void;
   mode: ColorMode;
   setMode: (mode: ColorMode) => void;
 }
@@ -23,21 +27,34 @@ const ThemeContext = createContext<ThemeContextValue>({
   motionPaused: false,
   sound: true,
   setSound: () => {},
-  customCursor: true,
-  setCustomCursor: () => {},
+  volume: 1,
+  setVolume: () => {},
+  brightness: 1,
+  setBrightness: () => {},
   mode: "day",
   setMode: () => {},
 });
 
 const SOUND_KEY = "portfolio-sound";
-const CURSOR_KEY = "portfolio-cursor";
+const VOLUME_KEY = "portfolio-volume";
+const BRIGHTNESS_KEY = "portfolio-brightness";
+/** Dim enough for a dark room, never too dark to find the slider again. */
+export const MIN_BRIGHTNESS = 0.4;
+
+function savedNumber(key: string, min: number) {
+  const saved = localStorage.getItem(key);
+  const value = saved === null ? NaN : Number(saved);
+  return Number.isFinite(value) ? Math.min(1, Math.max(min, value)) : 1;
+}
+
 /** Also read before hydration by the inline script in app/layout.tsx. */
 export const MODE_KEY = "portfolio-mode";
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [motionPaused, setMotionPaused] = useState(false);
   const [sound, setSound] = useState(true);
-  const [customCursor, setCustomCursor] = useState(true);
+  const [volume, setVolume] = useState(1);
+  const [brightness, setBrightness] = useState(1);
   const [mode, setModeState] = useState<ColorMode>("day");
   // Gate persistence writes until the saved values have been read on mount, so
   // the initial render's defaults don't clobber what the user chose last time.
@@ -55,7 +72,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       // The pause button is gone; a saved pause would leave no way back.
       localStorage.removeItem("portfolio-motion-paused");
       if (localStorage.getItem(SOUND_KEY) === "0") setSound(false);
-      if (localStorage.getItem(CURSOR_KEY) === "0") setCustomCursor(false);
+      localStorage.removeItem("portfolio-cursor");
+      setVolume(savedNumber(VOLUME_KEY, 0));
+      setBrightness(savedNumber(BRIGHTNESS_KEY, MIN_BRIGHTNESS));
     } catch {
       // localStorage may be unavailable (private mode) — ignore.
     }
@@ -77,12 +96,14 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     setSoundEnabled(sound);
+    setSoundVolume(volume);
     if (!ready) return;
     try {
       localStorage.setItem(SOUND_KEY, sound ? "1" : "0");
-      localStorage.setItem(CURSOR_KEY, customCursor ? "1" : "0");
+      localStorage.setItem(VOLUME_KEY, String(volume));
+      localStorage.setItem(BRIGHTNESS_KEY, String(brightness));
     } catch {}
-  }, [sound, customCursor, ready]);
+  }, [sound, volume, brightness, ready]);
 
   useEffect(() => {
     if (!ready) return;
@@ -116,8 +137,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <ThemeContext.Provider value={{ motionPaused, sound, setSound, customCursor, setCustomCursor, mode, setMode }}>
+    <ThemeContext.Provider value={{ motionPaused, sound, setSound, volume, setVolume, brightness, setBrightness, mode, setMode }}>
       {children}
+      {brightness < 1 && <div aria-hidden className="pointer-events-none fixed inset-0 z-[2147482000] bg-black" style={{ opacity: 1 - brightness }} />}
     </ThemeContext.Provider>
   );
 }

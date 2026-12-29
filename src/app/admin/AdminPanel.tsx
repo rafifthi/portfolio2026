@@ -10,6 +10,7 @@ import {
   CmsEntryType,
   CmsImageMetadata,
   GalleryImageData,
+  MusicData,
   NetflixTitleData,
   NoteData,
   PortfolioEntryData,
@@ -24,8 +25,10 @@ import {
 import { NotionBlock } from "@/lib/types";
 import { Icon } from "@/components/Icon";
 import { BlockEditor, EditorBlock, fromEditorBlocks, toEditorBlocks } from "./BlockEditor";
+import { MusicForm, MusicManager } from "./MusicManager";
+import { inputClass, jsonFetch } from "./shared";
 
-type FormData = GalleryImageData | NoteData | PortfolioEntryData | AboutData | WifeData | NetflixTitleData;
+type FormData = GalleryImageData | NoteData | PortfolioEntryData | AboutData | WifeData | NetflixTitleData | MusicData;
 type FormState = CmsEntryInput<FormData>;
 type UploadTarget =
   | "gallery"
@@ -48,6 +51,7 @@ const tabs: { type: CmsEntryType; label: string; icon: string }[] = [
   { type: "about", label: "About Rafif", icon: "UserRound" },
   { type: "wife", label: "Wife", icon: "Heart" },
   { type: "netflix", label: "Netflix", icon: "Play" },
+  { type: "music", label: "Music", icon: "Music" },
 ];
 
 const singletonTypes = new Set<CmsEntryType>(["about", "wife"]);
@@ -180,6 +184,10 @@ function emptyData(type: CmsEntryType): FormState {
     };
   }
 
+  if (type === "music") {
+    return { type, title: "", slug: "", status: "draft", sortOrder: 0, data: { kind: "album", deezerId: 0 } };
+  }
+
   return {
     type,
     title: "",
@@ -190,10 +198,6 @@ function emptyData(type: CmsEntryType): FormState {
       src: "",
     },
   };
-}
-
-function inputClass(extra = "") {
-  return `w-full rounded-md border border-white/10 bg-white/[0.06] px-3 py-2 text-sm text-white outline-none transition focus:border-sky-400 ${extra}`;
 }
 
 function metaToText(meta: PortfolioEntryData["meta"]) {
@@ -208,21 +212,6 @@ function textToMeta(value: string) {
       return { label: label.trim(), value: rest.join(":").trim() };
     })
     .filter((item) => item.label);
-}
-
-async function jsonFetch<T>(url: string, init?: RequestInit) {
-  const response = await fetch(url, {
-    ...init,
-    headers: {
-      "Content-Type": "application/json",
-      ...init?.headers,
-    },
-  });
-  const data = (await response.json().catch(() => ({}))) as T & { error?: string };
-  if (!response.ok) {
-    throw new Error(data.error || "Request failed.");
-  }
-  return data;
 }
 
 function cmsInputFromEntry(
@@ -366,6 +355,12 @@ export default function AdminPanel() {
       ...next,
       data: { ...(next.data as NetflixTitleData), kind },
     });
+    setEditorOpen(true);
+  }
+
+  function startNewMusic(kind: MusicData["kind"]) {
+    setSelectedId(null);
+    setForm({ ...emptyData("music"), data: { kind, deezerId: 0 } });
     setEditorOpen(true);
   }
 
@@ -539,6 +534,16 @@ export default function AdminPanel() {
             .reduce((highest, entry) => Math.max(highest, entry.sortOrder), -1);
           payload = { ...form, sortOrder: lastOrder + 1 };
         }
+      }
+
+      if (form.type === "music") {
+        const { kind, deezerId } = form.data as MusicData;
+        if (!deezerId) throw new Error(`Pick the ${kind} on Deezer first.`);
+        const slug = `${kind}-${deezerId}`;
+        const others = entries.filter((entry) => entry.type === "music" && entry.id !== selectedId);
+        if (others.some((entry) => entry.slug === slug)) throw new Error(`That ${kind} is already in the list.`);
+        const last = others.filter((entry) => (entry.data as MusicData).kind === kind).reduce((highest, entry) => Math.max(highest, entry.sortOrder), -1);
+        payload = { ...form, slug, sortOrder: selectedId ? form.sortOrder : last + 1 };
       }
 
       if (!payload.slug.trim()) {
@@ -810,12 +815,14 @@ export default function AdminPanel() {
     }
   }
 
-  async function reorderNetflix(
-    kind: NetflixTitleData["kind"],
+  async function reorderKind(
+    type: "netflix" | "music",
+    kind: NetflixTitleData["kind"] | MusicData["kind"],
     orderedIds: string[]
   ) {
+    const label = { movie: "Movie", series: "TV series", album: "Album", playlist: "Playlist" }[kind];
     const kindEntries = filteredEntries.filter(
-      (entry) => (entry.data as NetflixTitleData).kind === kind
+      (entry) => (entry.data as NetflixTitleData | MusicData).kind === kind
     );
     if (
       orderedIds.length !== kindEntries.length ||
@@ -836,7 +843,7 @@ export default function AdminPanel() {
       current.map((entry) => optimistic.get(entry.id) ?? entry)
     );
     setBusy(true);
-    setMessage("Saving Netflix order...");
+    setMessage("Saving order...");
     try {
       await jsonFetch("/api/admin/content/batch", {
         method: "POST",
@@ -848,12 +855,12 @@ export default function AdminPanel() {
           })),
         }),
       });
-      await loadEntries("netflix");
+      await loadEntries(type);
       setMessage("");
-      showSuccessToast(`${kind === "movie" ? "Movie" : "TV series"} order saved.`);
+      showSuccessToast(`${label} order saved.`);
     } catch (error) {
-      await loadEntries("netflix");
-      setMessage(error instanceof Error ? error.message : "Failed to save Netflix order.");
+      await loadEntries(type);
+      setMessage(error instanceof Error ? error.message : "Failed to save the order.");
     } finally {
       setBusy(false);
     }
@@ -1105,8 +1112,16 @@ export default function AdminPanel() {
                 busy={busy}
                 onCreate={startNewNetflix}
                 onSelect={selectEntry}
-                onReorder={reorderNetflix}
+                onReorder={(kind, ids) => reorderKind("netflix", kind, ids)}
                 onToggleMyList={toggleNetflixMyList}
+              />
+            ) : activeType === "music" && !editorOpen ? (
+              <MusicManager
+                entries={filteredEntries}
+                busy={busy}
+                onCreate={startNewMusic}
+                onSelect={selectEntry}
+                onReorder={(kind, ids) => reorderKind("music", kind, ids)}
               />
             ) : editorOpen ? (
             <form onSubmit={save} className="mx-auto max-w-5xl space-y-5">
@@ -1146,11 +1161,13 @@ export default function AdminPanel() {
                     required
                   />
                 </label>
-                <label>
-                  <span className="mb-1 block text-xs font-medium text-white/50">Slug</span>
-                  <input value={form.slug} onChange={(event) => setCommon("slug", slugify(event.target.value))} className={inputClass()} />
-                </label>
-                {form.type !== "netflix" && (
+                {form.type !== "music" && (
+                  <label>
+                    <span className="mb-1 block text-xs font-medium text-white/50">Slug</span>
+                    <input value={form.slug} onChange={(event) => setCommon("slug", slugify(event.target.value))} className={inputClass()} />
+                  </label>
+                )}
+                {form.type !== "netflix" && form.type !== "music" && (
                   <label>
                     <span className="mb-1 block text-xs font-medium text-white/50">Sort</span>
                     <input type="number" value={form.sortOrder} onChange={(event) => setCommon("sortOrder", Number(event.target.value))} className={inputClass()} />
@@ -1209,6 +1226,14 @@ export default function AdminPanel() {
                     setCommon("title", title);
                     if (!selectedId) setCommon("slug", slugify(title));
                   }}
+                />
+              )}
+
+              {form.type === "music" && (
+                <MusicForm
+                  data={form.data as MusicData}
+                  setData={(updater) => setData<MusicData>(updater)}
+                  setTitle={(title) => setCommon("title", title)}
                 />
               )}
 

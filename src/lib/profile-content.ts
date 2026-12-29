@@ -4,12 +4,12 @@ export const fallbackAboutData: AboutData = {
   title: "Rafif Fathi Misbah",
   subtitle: "UX Designer · Product Engineer",
   body: [
-    "I'm a UX designer and product engineer who likes the messy middle — the gap between a fuzzy business problem and something a real person can click. I design the experience and build it too, mostly for retail and SME teams.",
-    "My focus is growth, gamification, loyalty, and internal tools: reward programs that bring customers back, and the ERP, HRIS, and back-office screens teams live in all day. I've led designers across ERP, HRIS, and loyalty platforms and kept the design systems behind them in shape.",
-    "I'm also an early adopter of agentic AI for building — Hermes Agent, Claude Code, and Codex are part of how I design and ship now, not a gimmick for a slide. If there's a way to compress idea-to-MVP, I'm trying it.",
+    "I'm a UX designer and product engineer who likes the messy middle — the gap between a fuzzy business problem and something a real person can click. Right now I'm a UI/UX Designer at Kredivo Group in Jakarta.",
+    "Before that I spent almost four years at Alturian, going from product designer to UI/UX lead to product manager. I designed for retail, led 2–4 designers across ERP, HRIS, and loyalty platforms, kept the design systems behind them in shape, and built an ERP for small businesses from discovery to MVP.",
+    "My focus is growth, gamification, loyalty, and internal tools. I'm also an early adopter of agentic AI for building — Hermes Agent, Claude Code, and Codex are part of how I design and ship now, not a gimmick for a slide. If there's a way to compress idea-to-MVP, I'm trying it.",
   ].join("\n\n"),
   tags: ["Growth", "Gamification", "Loyalty", "Internal Tools", "Design Systems", "Agentic AI"],
-  photo: "",
+  photo: "/images/avatar-memoji.webp",
   finderIcon: "",
   desktop: {
     label: "About Rafif",

@@ -4,6 +4,25 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { neon } from "@neondatabase/serverless";
 
+// The records and playlists that were fixed in the code, as they stood when version 6 was written.
+const music = [
+  ["album", 796709191, "Nurture", "Porter Robinson"],
+  ["album", 163994622, "Renaissance Boy", "Galimatias"],
+  ["album", 6575789, "Random Access Memories", "Daft Punk"],
+  ["album", 356437407, "Actual Life 3", "Fred again.."],
+  ["album", 95829942, "My Dear Melancholy,", "The Weeknd"],
+  ["album", 796708851, "Blue", "Galdive"],
+  ["album", 118560252, "Good Faith", "Madeon"],
+  ["album", 545873632, "boy.", "offonoff"],
+  ["album", 458874495, "Hi This Is Flume", "Flume"],
+  ["album", 8198764, "Worlds", "Porter Robinson"],
+  ["playlist", 15289137063, "cherished music"],
+  ["playlist", 15289126743, "19 Jul '25"],
+  ["playlist", 15289160423, "fip the car DJ"],
+];
+
+const quote = (value) => `'${String(value).replaceAll("'", "''")}'`;
+
 const migrations = [
   {
     version: 1,
@@ -88,6 +107,24 @@ const migrations = [
       `ALTER TABLE cms_entries DROP CONSTRAINT IF EXISTS cms_entries_type_check`,
       `ALTER TABLE cms_entries ADD CONSTRAINT cms_entries_type_check
        CHECK (type IN ('gallery', 'notes', 'portfolio', 'about', 'wife', 'netflix', 'layout'))`,
+    ],
+  },
+  {
+    version: 6,
+    name: "add-music-entry-type",
+    statements: [
+      `ALTER TABLE cms_entries DROP CONSTRAINT IF EXISTS cms_entries_type_check`,
+      `ALTER TABLE cms_entries ADD CONSTRAINT cms_entries_type_check
+       CHECK (type IN ('gallery', 'notes', 'portfolio', 'about', 'wife', 'netflix', 'layout', 'music'))`,
+      `INSERT INTO cms_entries (id, type, slug, title, status, sort_order, data) VALUES
+       ${music
+         .map(([kind, deezerId, title, artist], index) => {
+           const order = music.slice(0, index).filter(([other]) => other === kind).length;
+           const slug = quote(`${kind}-${deezerId}`);
+           return `(${quote(`seed-music-${kind}-${deezerId}`)}, 'music', ${slug}, ${quote(title)}, 'published', ${order}, ${quote(JSON.stringify({ kind, deezerId, artist }))}::jsonb)`;
+         })
+         .join(",\n       ")}
+       ON CONFLICT (type, slug) DO NOTHING`,
     ],
   },
 ];

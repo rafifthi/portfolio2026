@@ -61,7 +61,7 @@ export default function DeskObject({ object, index, still, locked = false, onOpe
       onFocus={() => !still && lift.set(1)}
       onBlur={settle}
     >
-      <span className="desk-object-well relative block" style={{ perspective: 600 }}>
+      <span className="relative block" style={{ perspective: 600 }}>
         <motion.span
           ref={artRef}
           className="relative z-10 block size-16 sm:size-[103px]"

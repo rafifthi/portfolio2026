@@ -15,7 +15,8 @@ const SECTIONS: { label: string; items: [string, string][] }[] = [
     label: "Controls",
     items: [
       ["Day and night.", "The moon in the menu bar switches the sky and the windows between light and dark."],
-      ["Customization.", "In the menu bar: sound effects and the custom cursor, on or off."],
+      ["Settings.", "The sliders at the right of the menu bar: night mode, brightness, volume, music and two devices that connect to nothing."],
+      ["Search.", "The magnifier in the menu bar, or Command K, finds apps, notes, films and answers."],
       ["Question mark.", "Bottom right. Points out the main things, one tip at a time."],
     ],
   },
@@ -23,9 +24,10 @@ const SECTIONS: { label: string; items: [string, string][] }[] = [
     label: "What's where",
     items: [
       ["Case Studies.", "The work, grouped by kind."],
-      ["CV and Notes.", "Career, education and loose notes."],
+      ["Resume and Notes.", "Career, education and loose notes."],
       ["My Shelf and Photos.", "Music, films, series and pictures."],
-      ["Contact.", "A message to me, already started. My other links are in the menu bar, or under my name on a phone."],
+      ["Mail and Messages.", "Mail is an email to me, already started. Messages answers a few questions by itself."],
+      ["Apps and Finder.", "Apps holds everything, my social links included. Finder also lists the tools I use."],
       ["Weather.", "Jakarta, now and over the next six hours. Data by Open-Meteo.com."],
     ],
   },

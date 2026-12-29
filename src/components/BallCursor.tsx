@@ -2,7 +2,6 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
-import { useTheme } from "@/components/ThemeProvider";
 
 /** What counts as "something you can act on". */
 const INTERACTIVE = 'a, button, [role="button"], summary, label, select, [data-cursor="grow"]';
@@ -12,12 +11,11 @@ const TEXT_ENTRY = 'input:not([type="checkbox"]):not([type="radio"]):not([type="
 /**
  * A black arrow that turns into a white pointing hand over anything clickable, in
  * place of the system pointer on mouse and trackpad. Touch screens and the admin
- * keep their native pointer, and the Customization menu turns it off.
+ * keep their native pointer.
  */
 export default function BallCursor() {
   const pathname = usePathname();
-  const { customCursor } = useTheme();
-  const enabled = customCursor && !pathname?.startsWith("/admin");
+  const enabled = !pathname?.startsWith("/admin");
   const layer = useRef<HTMLDivElement>(null);
 
   useEffect(() => {

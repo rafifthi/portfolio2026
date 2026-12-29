@@ -20,12 +20,14 @@ function tourSteps(casesLocked: boolean): TourStep[] {
     },
     { target: "shelf", title: "What I watch and listen to", body: "Albums, films and series on one shelf. Pick an album to hear a preview." },
     { target: "arcade", title: "There is a game", body: "Core Run is a short flight through an asteroid field. It works with a keyboard or by touch." },
-    { target: "light", title: "Day or night", body: "Switch the whole site between light and dark. Sound and the cursor are under Customization." },
-    { target: "tools", title: "The tools I use", body: "What I design and build with, this site included." },
+    { target: "light", title: "Day or night", body: "Switch the whole site between light and dark. Brightness and sound are in the settings beside it." },
+    { target: "search", title: "Search everything", body: "Apps, notes, films and answers about me. On a keyboard, press ⌘K or Ctrl K." },
+    { target: "dock", title: "Mail, messages and the rest", body: "Apps holds everything, my social links included. The tools I use are in Finder." },
   ];
 }
 
-const TIP_WIDTH = 280;
+/** Narrow enough to stand beside the Dock on a phone. */
+const TIP_WIDTH = "min(280px, calc(100vw - 104px))";
 const MARGIN = 12;
 const GAP = 14;
 const PAD = 8;
@@ -33,7 +35,7 @@ const PAD = 8;
 interface Placement {
   hole: { top: number; left: number; width: number; height: number };
   tip: { top: number; left: number };
-  side: "above" | "below";
+  side: "above" | "below" | "beside";
   /** Where the arrow sits along the tip. */
   arrow: number;
 }
@@ -61,6 +63,11 @@ function place(target: HTMLElement, tip: HTMLElement): Placement {
   const hole = { top: rect.top - PAD, left: rect.left - PAD, width: rect.width + PAD * 2, height: rect.height + PAD * 2 };
   const below = hole.top + hole.height + GAP;
   const side = below + height + MARGIN <= vh ? "below" : "above";
+  // Something tall at the left edge, like the Dock on a phone, has room only beside it.
+  const beside = hole.left + hole.width + GAP;
+  if (side === "above" && hole.top - GAP - height < MARGIN && beside + width + MARGIN <= vw) {
+    return { hole, side: "beside", tip: { top: Math.min(vh - height - MARGIN, Math.max(MARGIN, rect.top + rect.height / 2 - height / 2)), left: beside }, arrow: 0 };
+  }
   const top = Math.max(MARGIN, side === "below" ? below : hole.top - GAP - height);
   const middle = rect.left + rect.width / 2;
   const left = Math.min(vw - width - MARGIN, Math.max(MARGIN, middle - width / 2));
@@ -128,7 +135,7 @@ function TourTips({ steps, onClose }: { steps: TourStep[]; onClose: () => void }
         style={{ width: TIP_WIDTH, ...(placement?.tip ?? { top: 0, left: 0, visibility: "hidden" }) }}
         onClick={(event) => event.stopPropagation()}
       >
-        {placement && <span aria-hidden className="tour-arrow" style={{ left: placement.arrow }} />}
+        {placement && placement.side !== "beside" && <span aria-hidden className="tour-arrow" style={{ left: placement.arrow }} />}
         <div id="tour-text" aria-live="polite">
           <h2 className="text-[13px] font-semibold leading-snug">{step.title}</h2>
           <p className="mt-1 text-[12px] leading-[1.5]" style={{ color: "var(--text-secondary)" }}>{step.body}</p>
@@ -167,7 +174,7 @@ export default function Tour({ open, casesLocked, onOpenChange }: TourProps) {
   if (open) return <TourTips steps={tourSteps(casesLocked)} onClose={close} />;
 
   return (
-    <div className="group fixed bottom-24 right-3 z-20 flex items-center gap-2 sm:bottom-5 sm:right-5">
+    <div className="group fixed bottom-4 right-3 z-20 flex items-center gap-2 sm:bottom-5 sm:right-5">
       <span aria-hidden className="tour-hint">Show me around</span>
       <button ref={triggerRef} type="button" onClick={() => onOpenChange(true)} aria-label="Show me around" aria-haspopup="dialog" className="tour-trigger">
         <Icon name="CircleQuestionMark" size={20} />

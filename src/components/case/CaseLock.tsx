@@ -8,8 +8,9 @@ import { siteLinks } from "@/lib/site";
 /**
  * The locked case studies: asks for the password and, once the server accepts
  * it, reloads the page's data so whatever was locked takes this card's place.
+ * With a target it goes on to that case.
  */
-export default function CaseLock({ onCancel }: { onCancel: () => void }) {
+export default function CaseLock({ target, onCancel }: { target?: { title: string; href: string }; onCancel: () => void }) {
   const router = useRouter();
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -28,7 +29,12 @@ export default function CaseLock({ onCancel }: { onCancel: () => void }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ password }),
       });
-      if (response.ok) startRefresh(() => router.refresh());
+      if (response.ok) {
+        startRefresh(() => {
+          router.refresh();
+          if (target) router.push(target.href);
+        });
+      }
       else setError(response.status === 401 ? "That password isn't right. Try again." : "Something went wrong. Try again.");
     } catch {
       setError("Couldn't reach the server. Try again.");
@@ -44,7 +50,7 @@ export default function CaseLock({ onCancel }: { onCancel: () => void }) {
       </span>
       <h2 className="mt-3 text-center text-[15px] font-semibold leading-tight">Locked · Case Studies</h2>
       <p className="mt-1 text-center text-[12px]" style={{ color: "var(--text-tertiary)" }}>
-        Enter the password to view these projects.
+        Enter the password to view {target ? target.title : "these projects"}.
       </p>
       <p className="mt-3 text-[12px] leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
         Some of this work belongs to clients. If you&apos;re hiring or want to work together, say hello and I&apos;ll share the password.

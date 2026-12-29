@@ -3,13 +3,16 @@
 import { useEffect, useRef, useState } from "react";
 import { animate, motion, useDragControls, useIsPresent, useMotionValue } from "framer-motion";
 import { Icon } from "@/components/Icon";
+import { WindowChromeContext } from "./WindowChrome";
 
 interface SurfaceProps {
   title: string;
-  /** Stays dark by day (music, films). */
+  /** Stays dark by day (films). */
   dark?: boolean;
   /** A dialog: no title bar, and it brings its own buttons. */
   dialog?: boolean;
+  /** "sidebar": the app draws the frame and places the window buttons. "glass": a see-through panel with its own header. */
+  frame?: "bar" | "sidebar" | "glass";
   width: number;
   height: number;
   /** Where the object sat on the desk, so the surface can grow out of it. */
@@ -21,15 +24,20 @@ interface SurfaceProps {
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
+/** The menu bar and the Dock stay clear of windows. */
+const TOP = 38;
+const BOTTOM = 92;
+
 /** How much of a dragged window stays reachable at the edges. */
 const KEEP = 120;
 
 /**
- * A window. It grows out of the object that was clicked while the desktop dims
- * behind it. Red closes, green fills the screen, the title bar drags; Escape and
- * a click outside close it too. On phones it is a sheet.
+ * A window. It grows out of the object that was clicked and the desktop stays
+ * live behind it. Red closes, green fills the space, the title bar drags; Escape
+ * and a click on the wallpaper close it too. Phones get the same window, smaller.
+ * Only a dialog covers the desktop until it is closed.
  */
-export default function Surface({ title, dark = false, dialog = false, width, height, origin, onClose, isMobile = false, children }: SurfaceProps) {
+export default function Surface({ title, dark = false, dialog = false, frame = "bar", width, height, origin, onClose, isMobile = false, children }: SurfaceProps) {
   const closeRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLElement>(null);
   const dragControls = useDragControls();
@@ -38,17 +46,24 @@ export default function Surface({ title, dark = false, dialog = false, width, he
   const [filled, setFilled] = useState(false);
   const x = useMotionValue(0);
   const y = useMotionValue(0);
-  const [viewport, setViewport] = useState<{ w: number; h: number } | null>(null);
+  const [viewport, setViewport] = useState<{ w: number; h: number; full: number } | null>(null);
 
-  // Modal: take focus on open, hand it back on close.
+  // Hand focus back on close, unless another window has taken it.
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
-    closeRef.current?.focus({ preventScroll: true });
-    return () => previous?.focus?.({ preventScroll: true });
+    return () => {
+      if (!document.activeElement || document.activeElement === document.body) previous?.focus?.({ preventScroll: true });
+    };
   }, []);
 
+  // Take focus once the window is drawn, unless a field inside already has.
+  const drawn = viewport !== null;
   useEffect(() => {
-    const update = () => setViewport({ w: window.innerWidth, h: window.visualViewport?.height ?? window.innerHeight });
+    if (drawn && !panelRef.current?.contains(document.activeElement)) (closeRef.current ?? panelRef.current)?.focus({ preventScroll: true });
+  }, [drawn]);
+
+  useEffect(() => {
+    const update = () => setViewport({ w: window.innerWidth, h: window.visualViewport?.height ?? window.innerHeight, full: window.innerHeight });
     update();
     window.visualViewport?.addEventListener("resize", update);
     window.addEventListener("resize", update);
@@ -58,7 +73,7 @@ export default function Surface({ title, dark = false, dialog = false, width, he
     };
   }, []);
 
-  // Keep Tab inside the surface while it is open.
+  // Keep Tab inside a dialog while it is open.
   const trapFocus = (event: React.KeyboardEvent) => {
     if (event.key !== "Tab" || !panelRef.current) return;
     const focusable = panelRef.current.querySelectorAll<HTMLElement>(
@@ -89,60 +104,15 @@ export default function Surface({ title, dark = false, dialog = false, width, he
     />
   );
 
-  if (isMobile && !dialog) {
-    const available = viewport?.h ?? 640;
-    return (
-      <>
-        {backdrop}
-        <motion.section
-          ref={panelRef}
-          role="dialog"
-          aria-modal="true"
-          aria-label={title}
-          data-tone={dark ? "dark" : undefined}
-          onKeyDown={trapFocus}
-          drag="y"
-          dragListener={false}
-          dragControls={dragControls}
-          dragConstraints={{ top: 0, bottom: 0 }}
-          dragElastic={{ top: 0, bottom: 0.5 }}
-          onDragEnd={(_, info) => {
-            if (info.offset.y > 120 || info.velocity.y > 600) onClose();
-          }}
-          initial={{ y: "100%" }}
-          animate={{ y: 0 }}
-          exit={{ y: "100%" }}
-          transition={{ duration: 0.36, ease: EASE }}
-          className="surface fixed inset-x-0 bottom-0 z-50 flex min-h-0 flex-col overflow-hidden"
-          style={{ height: Math.min(available - 24, available * 0.92), paddingBottom: "env(safe-area-inset-bottom)" }}
-        >
-          <div
-            onPointerDown={(event) => dragControls.start(event)}
-            className="title-bar"
-            style={{ touchAction: "none" }}
-          >
-            <span aria-hidden className="absolute top-1.5 h-1 w-9 rounded-full" style={{ background: "var(--border-hover)" }} />
-            <h2 className="mt-1.5 text-[13px] font-semibold">{title}</h2>
-            <button
-              ref={closeRef}
-              type="button"
-              onClick={onClose}
-              onPointerDown={(event) => event.stopPropagation()}
-              aria-label={`Close ${title}`}
-              className="sheet-close absolute right-2 top-1.5 flex size-8 items-center justify-center rounded-full"
-            >
-              <Icon name="X" size={16} />
-            </button>
-          </div>
-          <div className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain">{children}</div>
-        </motion.section>
-      </>
-    );
-  }
-
-  const room = { w: (viewport?.w ?? width + 48) - (isMobile ? 32 : 48), h: (viewport?.h ?? height + 64) - 64 };
+  // On a phone the window floats over the Dock too: inset from the sides, two thirds of the screen high.
+  const phone = isMobile && !dialog;
+  const inset = isMobile ? (filled ? 8 : (viewport?.w ?? 375) < 350 ? 12 : 20) : 24;
+  const room = {
+    w: (viewport?.w ?? width + inset * 2) - inset * 2,
+    h: (viewport?.h ?? height + TOP + BOTTOM) - (dialog ? 64 : phone ? TOP + 16 : TOP + BOTTOM + 16),
+  };
   const w = filled ? room.w : Math.min(width, room.w);
-  const h = filled ? room.h : Math.min(height, room.h);
+  const h = filled ? room.h : Math.min(height, room.h, phone && viewport ? viewport.full * 0.66 : Infinity);
   const toggleFill = () => {
     if (!filled) {
       void animate(x, 0, { duration: 0.3, ease: EASE });
@@ -150,28 +120,48 @@ export default function Surface({ title, dark = false, dialog = false, width, he
     }
     setFilled(!filled);
   };
-  // Start where the object sat: offset from the screen's centre, at its size.
+  const top = dialog ? 0 : TOP;
+  const bottom = dialog || phone ? 0 : BOTTOM;
+  const middle = ((viewport?.h ?? 0) + top - bottom) / 2;
+  // Start where the object sat: offset from the window's centre, at its size.
   const from =
     origin && viewport
       ? {
           x: origin.left + origin.width / 2 - viewport.w / 2,
-          y: origin.top + origin.height / 2 - viewport.h / 2,
+          y: origin.top + origin.height / 2 - middle,
           scale: Math.max(origin.width / w, 0.12),
         }
       : { x: 0, y: 12, scale: 0.96 };
 
+  const buttons = (
+    <div className="window-buttons" onPointerDown={(event) => event.stopPropagation()} onDoubleClick={(event) => event.stopPropagation()}>
+      <button ref={closeRef} type="button" onClick={onClose} aria-label={`Close ${title}`} className="window-button">
+        <span style={{ background: "#ff5555" }}><Icon name="X" size={9} /></span>
+      </button>
+      {/* Nothing to minimise to, so the middle one is grey. */}
+      <span aria-hidden className="window-button"><span /></span>
+      <button type="button" onClick={toggleFill} aria-label={filled ? "Restore the window's size" : "Fill the screen"} className="window-button">
+        <span style={{ background: "#22cc44" }}><Icon name={filled ? "Minus" : "Plus"} size={9} /></span>
+      </button>
+    </div>
+  );
+
   return (
     <>
-      {backdrop}
-      <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center">
+      {dialog && backdrop}
+      <div
+        className={`pointer-events-none fixed inset-0 flex items-center justify-center ${dialog ? "z-50" : "z-[25]"}`}
+        style={dialog || !viewport ? undefined : { top, bottom: viewport.full - viewport.h + bottom }}
+      >
         {viewport && (
           <motion.section
             ref={panelRef}
             role="dialog"
-            aria-modal="true"
+            tabIndex={-1}
+            aria-modal={dialog || undefined}
             aria-label={title}
             data-tone={dark ? "dark" : undefined}
-            onKeyDown={trapFocus}
+            onKeyDown={dialog ? trapFocus : undefined}
             initial={{ opacity: 0, ...from }}
             animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
             exit={{ opacity: 0, ...from, transition: { duration: 0.22, ease: [0.4, 0, 1, 1] } }}
@@ -185,33 +175,22 @@ export default function Surface({ title, dark = false, dialog = false, width, he
             dragConstraints={{
               left: -(viewport.w + w) / 2 + KEEP,
               right: (viewport.w + w) / 2 - KEEP,
-              top: -(viewport.h - h) / 2,
-              bottom: (viewport.h + h) / 2 - 60,
+              top: top + h / 2 - middle,
+              bottom: viewport.h - 60 + h / 2 - middle,
             }}
-            className="surface surface-window relative flex min-h-0 flex-col"
+            className={`${frame === "glass" ? "glass-light" : "surface"} surface-window relative flex min-h-0 flex-col`}
             style={{ x, y, width: w, height: h, pointerEvents: present ? "auto" : "none" }}
           >
-            {!dialog && (
-              <div
-                className="title-bar rounded-t-xl"
-                onPointerDown={(event) => dragControls.start(event)}
-                onDoubleClick={toggleFill}
-              >
+            {!dialog && frame === "bar" && (
+              <div className="title-bar" onPointerDown={(event) => dragControls.start(event)} onDoubleClick={toggleFill}>
                 <h2 className="text-[13px] font-semibold">{title}</h2>
-                <div className="window-buttons" onPointerDown={(event) => event.stopPropagation()} onDoubleClick={(event) => event.stopPropagation()}>
-                  <button ref={closeRef} type="button" onClick={onClose} aria-label={`Close ${title}`} className="window-button">
-                    <span style={{ background: "#ff5555" }}><Icon name="X" size={9} /></span>
-                  </button>
-                  {/* Nothing to minimise to, so the middle one is grey. */}
-                  <span aria-hidden className="window-button"><span /></span>
-                  <button type="button" onClick={toggleFill} aria-label={filled ? "Restore the window's size" : "Fill the screen"} className="window-button">
-                    <span style={{ background: "#22cc44" }}><Icon name={filled ? "Minus" : "Plus"} size={9} /></span>
-                  </button>
-                </div>
+                <div className="absolute left-4">{buttons}</div>
               </div>
             )}
-            <div className="relative min-h-0 flex-1 overflow-hidden" style={{ borderRadius: dialog ? "inherit" : "0 0 12px 12px" }}>
-              {children}
+            <div className="relative min-h-0 flex-1 overflow-hidden" style={{ borderRadius: dialog || frame !== "bar" ? "inherit" : "0 0 24px 24px" }}>
+              <WindowChromeContext.Provider value={frame === "sidebar" ? { buttons, startDrag: (event) => dragControls.start(event), toggleFill, compact: isMobile } : null}>
+                {children}
+              </WindowChromeContext.Provider>
             </div>
           </motion.section>
         )}

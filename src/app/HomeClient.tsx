@@ -2,15 +2,21 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
+import { useRouter } from "next/navigation";
 import { AnimatePresence, MotionConfig } from "framer-motion";
 import { useTheme } from "@/components/ThemeProvider";
 import Desk from "@/components/desk/Desk";
+import Spotlight from "@/components/desk/Spotlight";
 import Surface from "@/components/desk/Surface";
 import Tour from "@/components/desk/Tour";
 import WorkShelf from "@/components/desk/WorkShelf";
 import CaseLock from "@/components/case/CaseLock";
 import AboutRafif from "@/components/apps/AboutRafif";
-import SayHi from "@/components/apps/SayHi";
+import SayHi, { startEmail } from "@/components/apps/SayHi";
+import Apps from "@/components/apps/Apps";
+import Finder from "@/components/apps/Finder";
+import Messages from "@/components/apps/Messages";
+import Trash from "@/components/apps/Trash";
 import CV from "@/components/apps/CV";
 import Music from "@/components/apps/Music";
 import MyShelf from "@/components/apps/MyShelf";
@@ -19,8 +25,10 @@ import Notes from "@/components/apps/Notes";
 import Photos from "@/components/apps/Photos";
 import Readme from "@/components/apps/Readme";
 import Wife from "@/components/apps/Wife";
-import type { AboutData, CmsEntry, NetflixTitleData, NoteData, WifeData } from "@/lib/cms";
-import { deskObjects, LEGACY_VIEWS, type DeskObjectData, type ShelfGroup } from "@/lib/desk";
+import type { AboutData, CmsEntry, MusicData, NetflixTitleData, NoteData, WifeData } from "@/lib/cms";
+import { appList, type AppAction } from "@/lib/apps";
+import { deskObjects, LEGACY_VIEWS, type CaseShortcut, type DeskObjectData, type ShelfGroup } from "@/lib/desk";
+import { buildMusicLibrary, MusicLibraryProvider } from "@/lib/music-library";
 import { buildNetflixLists } from "@/lib/netflix-data";
 import { playOpen } from "@/lib/sound";
 import { fallbackAboutData, fallbackWifeData } from "@/lib/profile-content";
@@ -29,7 +37,7 @@ import { fallbackAboutData, fallbackWifeData } from "@/lib/profile-content";
 const GalaxyBackground = dynamic(() => import("@/components/galaxy/GalaxyBackground"), { ssr: false });
 
 /** Everything that opens as a surface; also the values `?view=` accepts. */
-const SURFACE_IDS = new Set(["work", "about", "cv", "readme", "notes", "shelf", "wife", "contact", "photos", "music", "netflix"]);
+const SURFACE_IDS = new Set(["work", "about", "cv", "readme", "notes", "shelf", "wife", "contact", "photos", "music", "netflix", "apps", "finder", "messages", "trash"]);
 
 /** Keeps the open surface in the address, so Back from a case returns to it. */
 function writeView(appId: string | null) {
@@ -43,6 +51,8 @@ interface OpenSurface {
   appId: string;
   /** Where the clicked object sat, so the surface grows out of it. */
   origin: DOMRect | null;
+  /** What to show inside it: a note, a Finder place, a question. */
+  item?: string;
 }
 
 interface SurfaceConfig {
@@ -51,6 +61,7 @@ interface SurfaceConfig {
   dark?: boolean;
   /** A dialog: no title bar, its own buttons. */
   dialog?: boolean;
+  frame?: "bar" | "sidebar" | "glass";
   width: number;
   height: number;
   render: () => React.ReactNode;
@@ -59,29 +70,36 @@ interface SurfaceConfig {
 interface HomeClientProps {
   /** The cases in their groups, or null while they are locked. */
   caseGroups: ShelfGroup[] | null;
+  /** Every case by name and icon, locked or not. */
+  cases: CaseShortcut[];
   initialNoteEntries: CmsEntry<NoteData>[];
   initialAboutEntry: CmsEntry<AboutData> | null;
   initialWifeEntry: CmsEntry<WifeData> | null;
   initialNetflixEntries: CmsEntry<NetflixTitleData>[];
+  initialMusicEntries: CmsEntry<MusicData>[];
 }
 
 export default function HomeClient({
   caseGroups,
+  cases,
   initialNoteEntries,
   initialAboutEntry,
   initialWifeEntry,
   initialNetflixEntries,
+  initialMusicEntries,
 }: HomeClientProps) {
   const { motionPaused } = useTheme();
+  const router = useRouter();
 
   const [open, setOpen] = useState<OpenSurface | null>(null);
   const [runOpen, setRunOpen] = useState(false);
   const [arcadeNote, setArcadeNote] = useState<string | null>(null);
   const [tourOpen, setTourOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [compact, setCompact] = useState(false);
 
   const aboutData = useMemo<AboutData>(
-    () => ({ ...fallbackAboutData, ...initialAboutEntry?.data, desktop: { ...fallbackAboutData.desktop, ...initialAboutEntry?.data.desktop } }),
+    () => ({ ...fallbackAboutData, ...initialAboutEntry?.data, photo: initialAboutEntry?.data.photo || fallbackAboutData.photo, desktop: { ...fallbackAboutData.desktop, ...initialAboutEntry?.data.desktop } }),
     [initialAboutEntry]
   );
   const wifeData = useMemo<WifeData>(
@@ -89,7 +107,11 @@ export default function HomeClient({
     [initialWifeEntry]
   );
   const netflixLists = useMemo(() => buildNetflixLists(initialNetflixEntries), [initialNetflixEntries]);
+  const musicLibrary = useMemo(() => buildMusicLibrary(initialMusicEntries), [initialMusicEntries]);
   const objects = useMemo(() => deskObjects({ about: aboutData, wife: wifeData }), [aboutData, wifeData]);
+
+  const apps = useMemo(() => appList({ wife: wifeData, cases, casesLocked: !caseGroups }), [wifeData, cases, caseGroups]);
+  const titles = useMemo(() => [...netflixLists.movies, ...netflixLists.series], [netflixLists]);
 
   // ── Client-only state, resolved after hydration ──────────────────────────
   useEffect(() => {
@@ -108,9 +130,9 @@ export default function HomeClient({
   }, []);
 
   // ── Surfaces (opened objects) ────────────────────────────────────────────
-  const openSurface = useCallback((appId: string, origin?: DOMRect) => {
+  const openSurface = useCallback((appId: string, origin?: DOMRect, item?: string) => {
     playOpen();
-    setOpen({ appId, origin: origin ?? null });
+    setOpen({ appId, origin: origin ?? null, item });
     writeView(appId);
   }, []);
   const closeSurface = useCallback(() => {
@@ -118,21 +140,46 @@ export default function HomeClient({
     writeView(null);
   }, []);
 
+  /** Opens anything the Dock, Apps, Finder or Spotlight lists. */
+  const launch = useCallback(
+    (action: AppAction, origin?: DOMRect) => {
+      if (action.type === "link") window.open(action.href, "_blank", "noopener,noreferrer");
+      else if (action.type === "page") {
+        // A locked case asks for the password here, like the folder does.
+        if (caseGroups) router.push(action.href);
+        else openSurface("work", origin, action.href);
+      }
+      else if (action.type === "arcade") {
+        setArcadeNote(null);
+        setRunOpen(true);
+      } else openSurface(action.appId, origin);
+    },
+    [openSurface, router, caseGroups]
+  );
+  const openItem = useCallback((appId: string, item: string) => openSurface(appId, undefined, item), [openSurface]);
+  const writeEmail = useCallback(
+    (text: string) => {
+      startEmail(text);
+      openSurface("contact");
+    },
+    [openSurface]
+  );
+
   const surfaceConfig = useCallback(
-    (appId: string): SurfaceConfig | null => {
+    (appId: string, item?: string): SurfaceConfig | null => {
       switch (appId) {
         case "work":
           return caseGroups
             ? { title: "Case studies", width: 900, height: caseGroups.every((group) => group.cases.length <= 1) ? 352 : 560, render: () => <WorkShelf groups={caseGroups} /> }
-            : { title: "Locked case studies", dialog: true, width: 360, height: 352, render: () => <CaseLock onCancel={closeSurface} /> };
+            : { title: "Locked case studies", dialog: true, width: 360, height: 352, render: () => <CaseLock target={cases.find((entry) => entry.href === item)} onCancel={closeSurface} /> };
         case "about":
           return { title: `About ${aboutData.title}`, width: 460, height: 740, render: () => <AboutRafif aboutData={aboutData} onOpenApp={openSurface} /> };
         case "cv":
-          return { title: "Resume", width: 700, height: 820, render: () => <CV /> };
+          return { title: "Resume", width: 700, height: 830, render: () => <CV /> };
         case "readme":
           return { title: "How this site works", width: 560, height: 640, render: () => <Readme /> };
         case "notes":
-          return { title: "Notebook", width: 940, height: 620, render: () => <Notes isMobile={compact} initialNoteEntries={initialNoteEntries} /> };
+          return { title: "Notes", frame: "sidebar", width: 1008, height: 630, render: () => <Notes key={item} initialTitle={item} isMobile={compact} initialNoteEntries={initialNoteEntries} /> };
         case "shelf":
           return {
             title: "My Shelf",
@@ -143,11 +190,19 @@ export default function HomeClient({
         case "wife":
           return { title: wifeData.name || "Wife", width: 460, height: 660, render: () => <Wife wifeData={wifeData} /> };
         case "contact":
-          return { title: "New Message", width: 540, height: 460, render: () => <SayHi photo={aboutData.photo} onClose={closeSurface} /> };
+          return { title: "New Email", width: 540, height: 460, render: () => <SayHi photo={aboutData.photo} onClose={closeSurface} /> };
         case "photos":
-          return { title: "Photos", width: 780, height: 560, render: () => <Photos isMobile={compact} /> };
+          return { title: "Photos", frame: "sidebar", width: 900, height: 600, render: () => <Photos isMobile={compact} /> };
+        case "messages":
+          return { title: "Messages", width: 620, height: 620, render: () => <Messages key={item} about={aboutData} noteEntries={initialNoteEntries} initialQuestion={item} onOpen={openSurface} onWrite={writeEmail} /> };
+        case "finder":
+          return { title: "Finder", frame: "sidebar", width: 888, height: 555, render: () => <Finder key={item} objects={objects} apps={apps.filter((app) => app.action.type !== "page")} caseGroups={caseGroups} cases={cases} initialPlace={item} onLaunch={launch} /> };
+        case "trash":
+          return { title: "Trash", width: 720, height: 420, render: () => <Trash /> };
+        case "apps":
+          return { title: "Apps", frame: "glass", width: 668, height: 540, render: () => <Apps apps={apps} isMobile={compact} onLaunch={launch} onClose={closeSurface} /> };
         case "music":
-          return { title: "Music", dark: true, width: 860, height: 580, render: () => <Music isMobile={compact} /> };
+          return { title: "Music", frame: "sidebar", width: 900, height: 600, render: () => <Music isMobile={compact} /> };
         case "netflix":
           return {
             title: "Watchlist",
@@ -161,40 +216,52 @@ export default function HomeClient({
       }
       return null;
     },
-    [caseGroups, aboutData, wifeData, netflixLists, initialNoteEntries, compact, openSurface, closeSurface]
+    [caseGroups, cases, aboutData, wifeData, netflixLists, initialNoteEntries, compact, objects, apps, launch, writeEmail, openSurface, closeSurface]
   );
 
-  const openObject = useCallback(
-    (object: DeskObjectData, origin: DOMRect) => {
-      if (object.action.type === "arcade") {
-        setArcadeNote(null);
-        setRunOpen(true);
-      } else openSurface(object.action.appId, origin);
-    },
-    [openSurface]
-  );
+  const openObject = useCallback((object: DeskObjectData, origin: DOMRect) => launch(object.action, origin), [launch]);
 
   // Escape puts the open surface away. (Core Run handles its own Escape.)
   useEffect(() => {
-    if (!open || runOpen) return;
+    if (!open || runOpen || searchOpen || tourOpen) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented) return;
       closeSurface();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, runOpen, closeSurface]);
+  }, [open, runOpen, searchOpen, tourOpen, closeSurface]);
 
-  const config = open ? surfaceConfig(open.appId) : null;
-  const covered = Boolean(config) || runOpen;
+  const config = open ? surfaceConfig(open.appId, open.item) : null;
+  // A window leaves the desktop live; a dialog and the game cover it.
+  const covered = Boolean(config?.dialog) || runOpen;
+
+  // ⌘K or Ctrl K opens search and puts it away.
+  const searchable = !runOpen && !tourOpen && !config?.dialog;
+  useEffect(() => {
+    if (!searchable) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (!(event.metaKey || event.ctrlKey) || event.shiftKey || event.altKey || event.key.toLowerCase() !== "k") return;
+      event.preventDefault();
+      setSearchOpen((current) => !current);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [searchable]);
+  const closeSearch = useCallback(() => setSearchOpen(false), []);
+  const startTour = useCallback(() => {
+    closeSurface();
+    setTourOpen(true);
+  }, [closeSurface]);
 
   return (
+    <MusicLibraryProvider value={musicLibrary}>
     <MotionConfig reducedMotion={motionPaused ? "always" : "user"}>
-      <div inert={covered || tourOpen || undefined} aria-hidden={covered || tourOpen || undefined}>
-        <Desk about={aboutData} objects={objects} casesLocked={!caseGroups} onOpen={openObject} onOpenSurface={openSurface} onStartTour={() => setTourOpen(true)} />
+      <div inert={covered || tourOpen || searchOpen || undefined} aria-hidden={covered || tourOpen || searchOpen || undefined}>
+        <Desk about={aboutData} objects={objects} casesLocked={!caseGroups} onOpen={openObject} onOpenSurface={openSurface} onStartTour={startTour} apps={apps} openId={open?.appId ?? null} onLaunch={launch} onSearch={() => setSearchOpen(true)} onDismiss={closeSurface} />
       </div>
 
-      {!covered && <Tour open={tourOpen} casesLocked={!caseGroups} onOpenChange={setTourOpen} />}
+      {!config && !runOpen && <Tour open={tourOpen} casesLocked={!caseGroups} onOpenChange={setTourOpen} />}
 
       {arcadeNote && (
         <p
@@ -213,6 +280,7 @@ export default function HomeClient({
             title={config.title}
             dark={config.dark}
             dialog={config.dialog}
+            frame={config.frame}
             width={config.width}
             height={config.height}
             origin={open.origin}
@@ -223,6 +291,10 @@ export default function HomeClient({
           </Surface>
         )}
       </AnimatePresence>
+
+      {searchOpen && (
+        <Spotlight apps={apps} about={aboutData} noteEntries={initialNoteEntries} caseGroups={caseGroups} cases={cases} titles={titles} onLaunch={launch} onOpenItem={openItem} onClose={closeSearch} />
+      )}
 
       {runOpen && (
         <div className="arcade-screen fixed inset-0 z-[60]">
@@ -238,5 +310,6 @@ export default function HomeClient({
         </div>
       )}
     </MotionConfig>
+    </MusicLibraryProvider>
   );
 }

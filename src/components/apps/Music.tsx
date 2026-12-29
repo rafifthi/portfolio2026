@@ -1,668 +1,355 @@
 "use client";
 
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
-import { albumIds, albumColor, playlists } from "@/lib/data";
-import { Album, Song, Playlist } from "@/lib/types";
-import { fetchAlbumById, fetchPreview, fetchPlaylistById } from "@/lib/deezer";
-import { MobileStack, MobileBackHeader } from "@/components/mobile/MobileStack";
+import { SidebarRow, SidebarWindow } from "@/components/desk/WindowChrome";
+import { useTheme } from "@/components/ThemeProvider";
+import { fetchAlbumById, fetchPlaylistById, fetchPreview } from "@/lib/deezer";
+import { useExclusiveAudio } from "@/lib/exclusive-audio";
+import { useMusicLibrary } from "@/lib/music-library";
+import type { Song } from "@/lib/types";
 
-function formatTime(s: number) {
-  if (isNaN(s) || !isFinite(s)) return "0:00";
-  const m = Math.floor(s / 60);
-  const sec = Math.floor(s % 60);
-  return `${m}:${String(sec).padStart(2, "0")}`;
+/** An album or a playlist, opened. */
+interface Collection {
+  id: string;
+  title: string;
+  /** Genre and year, or how many songs. */
+  detail: string;
+  artist: string;
+  cover: string;
+  songs: Song[];
 }
 
-export default function Music({
-  isMobile = false,
-  isTablet = false,
-}: {
-  isMobile?: boolean;
-  isTablet?: boolean;
-}) {
-  const audioRef = useRef<HTMLAudioElement | null>(null);
+type Repeat = "off" | "all" | "one";
+const NEXT_REPEAT: Record<Repeat, Repeat> = { off: "all", all: "one", one: "off" };
 
-  // Mobile-only navigation: which root section is open (ignored on desktop)
-  const [mobileSection, setMobileSection] = useState<"library" | "albums">("library");
+const time = (seconds: number) => (Number.isFinite(seconds) ? `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}` : "0:00");
+const has = (wanted: string, ...texts: string[]) => texts.some((text) => text.toLowerCase().includes(wanted));
 
-  // Albums fetched on mount
-  const [albums, setAlbums] = useState<Album[]>([]);
-  const [loadingAlbums, setLoadingAlbums] = useState(true);
+function Cover({ src, icon = "Music", className }: { src?: string; icon?: string; className: string }) {
+  return (
+    <span className={`music-cover ${className}`}>
+      {src ? <img src={src} alt="" className="h-full w-full object-cover" draggable={false} /> : <Icon name={icon} size={18} />}
+    </span>
+  );
+}
 
-  const [selectedAlbum, setSelectedAlbum] = useState<Album | null>(null);
-  const [selectedPlaylist, setSelectedPlaylist] = useState<Playlist | null>(null);
-  const [playlistData, setPlaylistData] = useState<Record<string, { title: string; cover: string; songs: Song[] }>>({});
-  const [loadingPlaylist, setLoadingPlaylist] = useState<string | null>(null);
+function Range({ label, value, max, onChange, text, className }: { label: string; value: number; max: number; onChange: (value: number) => void; text: string; className?: string }) {
+  return (
+    <input
+      type="range"
+      aria-label={label}
+      aria-valuetext={text}
+      min={0}
+      max={max}
+      step={max / 200}
+      value={Math.min(value, max)}
+      onChange={(event) => onChange(Number(event.target.value))}
+      className={`music-range ${className ?? ""}`}
+      style={{ "--fill": `${(value / max) * 100}%` } as React.CSSProperties}
+    />
+  );
+}
 
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [currentSongId, setCurrentSongId] = useState<string | null>(null);
-  // Snapshot of what's actually playing, captured at play time so the
-  // now-playing bar (cover/title/artist) stays correct even after the user
-  // navigates to a different album or playlist.
-  const [nowPlaying, setNowPlaying] = useState<{ song: Song; cover: string; artist: string } | null>(null);
-  const [currentTime, setCurrentTime] = useState(0);
-  const [duration, setDuration] = useState(0);
-  const [volume, setVolumeState] = useState(0.7);
+/** Music: albums and playlists from Deezer, played as 30 second previews. */
+export default function Music({ isMobile = false }: { isMobile?: boolean }) {
+  const { volume: siteVolume } = useTheme();
+  const { albums: records, playlists } = useMusicLibrary();
+  const audioRef = useRef<HTMLAudioElement>(null);
+  useExclusiveAudio(audioRef);
+
+  // What is on screen. Undefined is loading, null is no answer.
+  const [albums, setAlbums] = useState<Collection[] | null | undefined>(undefined);
+  const [lists, setLists] = useState<Record<string, Collection | null>>({});
+  const [attempt, setAttempt] = useState(0);
+  const [place, setPlace] = useState("albums");
+  const [albumId, setAlbumId] = useState<string | null>(null);
+  const [levelOpen, setLevelOpen] = useState(false);
+  const [searching, setSearching] = useState(false);
+  const [query, setQuery] = useState("");
+
+  // What is playing. The queue stays as it was started, whatever is opened next.
+  const [queue, setQueue] = useState<Collection | null>(null);
+  const [song, setSong] = useState<Song | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const [finding, setFinding] = useState(false);
+  const [position, setPosition] = useState(0);
+  const [length, setLength] = useState(0);
+  const [level, setLevel] = useState(0.7);
   const [shuffle, setShuffle] = useState(false);
-  const [repeat, setRepeat] = useState<"off" | "one" | "all">("off");
-  const [previewLoading, setPreviewLoading] = useState<string | null>(null);
+  const [repeat, setRepeat] = useState<Repeat>("off");
+  const request = useRef(0);
 
-  const playlistSongs = selectedPlaylist ? playlistData[selectedPlaylist.id]?.songs || [] : [];
-  const tracks = selectedAlbum ? selectedAlbum.songs : playlistSongs;
-  const playlistMeta = selectedPlaylist ? playlistData[selectedPlaylist.id] : undefined;
-
-  // Fetch all albums on mount
   useEffect(() => {
     let cancelled = false;
-    Promise.all(albumIds.map((id) => fetchAlbumById(id))).then((results) => {
+    void Promise.all(records.map((record) => fetchAlbumById(record.id))).then((found) => {
       if (cancelled) return;
-      const loaded: Album[] = [];
-      results.forEach((data, i) => {
-        if (data) {
-          loaded.push({
-            deezerId: albumIds[i],
-            id: `dz-album-${albumIds[i]}`,
-            title: data.title,
-            artist: data.artist,
-            year: data.year,
-            color: albumColor(i),
-            cover: data.cover,
-            songs: data.songs,
-          });
-        }
-      });
-      setAlbums(loaded);
-      setLoadingAlbums(false);
+      const loaded = found.flatMap((album, index) =>
+        album ? [{ id: `album-${records[index].id}`, title: records[index].title, detail: [album.genre, album.year].filter(Boolean).join(" · "), artist: records[index].artist || album.artist, cover: album.cover, songs: album.songs }] : []
+      );
+      setAlbums(loaded.length > 0 ? loaded : null);
     });
-    return () => { cancelled = true; };
-  }, []);
-
-  // Fetch playlist on select
-  useEffect(() => {
-    if (!selectedPlaylist) return;
-    if (playlistData[selectedPlaylist.id]) return;
-    let cancelled = false;
-    setLoadingPlaylist(selectedPlaylist.id);
-    fetchPlaylistById(selectedPlaylist.deezerPlaylistId).then((data) => {
-      if (cancelled) return;
-      if (data) {
-        setPlaylistData((prev) => ({ ...prev, [selectedPlaylist.id]: data }));
-      }
-      setLoadingPlaylist(null);
-    });
-    return () => { cancelled = true; };
-  }, [selectedPlaylist]);
-
-  const setVolume = useCallback((v: number) => {
-    setVolumeState(v);
-    if (audioRef.current) audioRef.current.volume = v;
-  }, []);
-
-  // Audio setup (mount only)
-  useEffect(() => {
-    const audio = new Audio();
-    audioRef.current = audio;
-    const onTime = () => setCurrentTime(audio.currentTime);
-    const onMeta = () => setDuration(audio.duration);
-    audio.addEventListener("timeupdate", onTime);
-    audio.addEventListener("loadedmetadata", onMeta);
-    audio.volume = volume;
     return () => {
-      audio.pause();
-      audio.src = "";
-      audio.removeEventListener("timeupdate", onTime);
-      audio.removeEventListener("loadedmetadata", onMeta);
+      cancelled = true;
     };
-  }, []);
+  }, [attempt, records]);
 
-  // Ended handler
+  // All of them at once: the sidebar shows their covers.
   useEffect(() => {
+    let cancelled = false;
+    for (const item of playlists) {
+      void fetchPlaylistById(item.deezerPlaylistId).then((found) => {
+        if (cancelled) return;
+        const loaded = found && { id: item.id, title: item.name, detail: `${found.songs.length} song${found.songs.length === 1 ? "" : "s"}`, artist: "", cover: found.cover, songs: found.songs };
+        setLists((current) => ({ ...current, [item.id]: loaded }));
+      });
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [attempt, playlists]);
+  const playlist = playlists.find((item) => item.id === place);
+  const listLoaded = playlist ? playlist.id in lists : true;
+
+  useEffect(() => {
+    // The player's own level, under the one in the settings.
+    if (audioRef.current) audioRef.current.volume = level * siteVolume;
+  }, [level, siteVolume]);
+
+  const count = (total: number, word: string) => `${total} ${word}${total === 1 ? "" : "s"}`;
+
+  const play = useCallback(async (next: Song, from: Collection) => {
     const audio = audioRef.current;
     if (!audio) return;
-    const onEnd = () => {
-      if (repeat === "one") {
-        audio.currentTime = 0;
-        audio.play();
-      } else if (repeat === "all" && tracks.length > 0) {
-        const idx = tracks.findIndex((s) => s.id === currentSongId);
-        if (idx < tracks.length - 1) {
-          const nextSong = tracks[idx + 1];
-          setCurrentSongId(nextSong.id);
-          audio.src = nextSong.audioUrl;
-          audio.play().catch(() => {});
-        } else {
-          setIsPlaying(false);
-        }
-      } else {
-        setIsPlaying(false);
-      }
-    };
-    audio.addEventListener("ended", onEnd);
-    return () => audio.removeEventListener("ended", onEnd);
-  }, [repeat, tracks, currentSongId]);
-
-  // Keyboard
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
-      if (e.code === "Space") { e.preventDefault(); togglePlay(); }
-    };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  });
-
-  const playSong = useCallback(async (song: Song) => {
-    const audio = audioRef.current;
-    if (!audio) return;
-
-    // Capture the song's own cover (its album art; falls back to the album or
-    // playlist cover) and artist now, so the
-    // now-playing bar doesn't depend on what's currently being browsed.
-    const artist = selectedAlbum?.artist || song.artist || (selectedPlaylist?.name ?? "");
-    const cover = song.cover || selectedAlbum?.cover || playlistMeta?.cover || "";
-    setNowPlaying({ song, cover, artist });
-
-    setCurrentSongId(song.id);
-    setDuration(0);
-    setCurrentTime(0);
-
-    if (song.audioUrl) {
-      audio.src = song.audioUrl;
-      audio.currentTime = 0;
-      audio.play().then(() => setIsPlaying(true)).catch(() => {});
-      return;
+    const id = ++request.current;
+    audio.pause();
+    setQueue(from);
+    setSong(next);
+    setPosition(0);
+    setLength(0);
+    let source = next.audioUrl;
+    if (!source) {
+      setFinding(true);
+      source = (await fetchPreview(next.artist || from.artist, next.title)) ?? "";
+      // Another song was picked meanwhile.
+      if (id !== request.current) return;
+      setFinding(false);
     }
-
-    if (!artist) return;
-    setPreviewLoading(song.id);
-    const previewUrl = await fetchPreview(artist, song.title);
-    setPreviewLoading(null);
-
-    if (previewUrl) {
-      audio.src = previewUrl;
-      audio.currentTime = 0;
-      audio.play().then(() => setIsPlaying(true)).catch(() => {});
-    }
-  }, [selectedAlbum, selectedPlaylist, playlistMeta]);
-
-  const togglePlay = useCallback(() => {
-    const audio = audioRef.current;
-    if (!audio || !audio.src) return;
-    if (audio.paused) { audio.play().then(() => setIsPlaying(true)).catch(() => {}); }
-    else { audio.pause(); setIsPlaying(false); }
+    if (!source) return;
+    audio.src = source;
+    await audio.play().catch(() => setPlaying(false));
   }, []);
 
-  const handleSeek = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const t = parseFloat(e.target.value);
-    if (audioRef.current) { audioRef.current.currentTime = t; setCurrentTime(t); }
-  }, []);
+  const toggle = () => {
+    const audio = audioRef.current;
+    if (!audio || !song) return;
+    if (!audio.paused) audio.pause();
+    else if (audio.src) void audio.play().catch(() => setPlaying(false));
+  };
 
-  const handlePrev = useCallback(() => {
-    if (!currentSongId || tracks.length === 0) return;
-    const idx = tracks.findIndex((s) => s.id === currentSongId);
-    if (idx > 0) playSong(tracks[idx - 1]);
-  }, [currentSongId, tracks, playSong]);
-
-  const handleNext = useCallback(() => {
-    if (!currentSongId || tracks.length === 0) return;
-    const idx = tracks.findIndex((s) => s.id === currentSongId);
-    if (shuffle && tracks.length > 1) {
-      const pick = tracks[Math.floor(Math.random() * tracks.length)];
-      if (pick) { playSong(pick); return; }
+  const step = (by: number, ended = false) => {
+    if (!queue || !song) return;
+    const at = queue.songs.findIndex((item) => item.id === song.id);
+    const last = queue.songs.length - 1;
+    if (ended && repeat === "one") return void play(song, queue);
+    if (shuffle && last > 0) {
+      const pick = Math.floor(Math.random() * last);
+      return void play(queue.songs[pick >= at ? pick + 1 : pick], queue);
     }
-    if (idx < tracks.length - 1) playSong(tracks[idx + 1]);
-  }, [currentSongId, tracks, shuffle, playSong]);
+    const next = at + by;
+    if (next >= 0 && next <= last) void play(queue.songs[next], queue);
+    else if (repeat === "all") void play(queue.songs[next < 0 ? last : 0], queue);
+  };
 
-  const playPauseCurrent = useCallback(
-    (song: Song) => {
-      if (previewLoading) return;
-      if (currentSongId === song.id) togglePlay();
-      else playSong(song);
-    },
-    [currentSongId, togglePlay, playSong, previewLoading]
+  const go = (id: string) => {
+    setPlace(id);
+    setAlbumId(null);
+    setQuery("");
+    setSearching(false);
+  };
+
+  const wanted = query.trim().toLowerCase();
+  const collection = playlist ? lists[playlist.id] : albums?.find((album) => album.id === albumId);
+  const shownAlbums = albums?.filter((album) => !wanted || has(wanted, album.title, album.artist, ...album.songs.map((item) => item.title)));
+  const shownSongs = collection?.songs.filter((item) => !wanted || has(wanted, item.title, item.artist, item.album ?? ""));
+  const loading = playlist ? !listLoaded : albums === undefined;
+  const failed = playlist ? lists[playlist.id] === null : albums === null;
+
+  const shuffleAll = (from: Collection) => {
+    setShuffle(true);
+    void play(from.songs[Math.floor(Math.random() * from.songs.length)], from);
+  };
+
+  const retry = () => {
+    if (playlist) setLists((current) => Object.fromEntries(Object.entries(current).filter(([, list]) => list)));
+    else setAlbums(undefined);
+    setAttempt(attempt + 1);
+  };
+
+  const field = (
+    <label className="music-search">
+      <Icon name="Search" size={14} />
+      <input
+        type="search"
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key !== "Escape") return;
+          event.preventDefault();
+          setQuery("");
+          setSearching(false);
+        }}
+        autoFocus={isMobile}
+        aria-label={collection ? `Search ${collection.title}` : "Search albums"}
+        placeholder={playlist ? "Find in Playlist" : collection ? "Find in Album" : "Find an Album"}
+        className="glass-field min-w-0 flex-1 text-[16px] sm:text-[13px]"
+      />
+      {isMobile && <button type="button" aria-label="Close search" onClick={() => { setQuery(""); setSearching(false); }}><Icon name="X" size={14} /></button>}
+    </label>
   );
 
-  const noRepeatCycle: Record<string, "off" | "one" | "all"> = { off: "all", all: "one", one: "off" };
-
-  // ── iOS layout (mobile): Library root page → drill-down, mini-player pinned ──
-  if (isMobile) {
-    const page = selectedAlbum
-      ? { key: `album-${selectedAlbum.id}`, depth: 2 }
-      : selectedPlaylist
-      ? { key: `playlist-${selectedPlaylist.id}`, depth: 1 }
-      : mobileSection === "albums"
-      ? { key: "albums", depth: 1 }
-      : { key: "library", depth: 0 };
-
-    return (
-      <div className="h-full flex flex-col min-h-0 transition-colors duration-300" style={{ background: "var(--bg-app)", color: "var(--text-primary)" }}>
-        <MobileStack pageKey={page.key} depth={page.depth}>
-          {selectedAlbum ? (
-            <>
-              <MobileBackHeader
-                label="Albums"
-                onBack={() => { setSelectedAlbum(null); setMobileSection("albums"); }}
-              />
-              <div className="flex-1 overflow-auto overscroll-contain">
-                <div className="flex flex-col items-center px-6 pt-6 pb-4 text-center">
-                  <div className="cover-tile img-placeholder w-44 h-44 overflow-hidden !p-0">
-                    {selectedAlbum.cover && <img src={selectedAlbum.cover} alt={selectedAlbum.title} className="w-full h-full object-cover" draggable={false} />}
-                  </div>
-                  <h2 className="text-xl font-bold mt-4" style={{ color: "var(--text-primary)" }}>{selectedAlbum.title}</h2>
-                  <div className="text-sm mt-0.5" style={{ color: "var(--text-secondary)" }}>{selectedAlbum.artist} &middot; {selectedAlbum.year}</div>
-                </div>
-                <div className="px-3 pb-4">
-                  <TrackList
-                    songs={tracks}
-                    currentSongId={currentSongId}
-                    isPlaying={isPlaying}
-                    onPlay={playPauseCurrent}
-                    previewLoading={previewLoading}
-                  />
-                </div>
-              </div>
-            </>
-          ) : selectedPlaylist ? (
-            <>
-              <MobileBackHeader label="Library" onBack={() => setSelectedPlaylist(null)} />
-              <div className="flex-1 overflow-auto overscroll-contain">
-                <div className="flex flex-col items-center px-6 pt-6 pb-4 text-center">
-                  <div className="cover-tile img-placeholder w-44 h-44 overflow-hidden !p-0">
-                    {playlistMeta?.cover ? (
-                      <img src={playlistMeta.cover} alt="" className="w-full h-full object-cover" draggable={false} />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center">
-                        <Icon name={selectedPlaylist.icon} size={48} className="text-white/80" />
-                      </div>
-                    )}
-                  </div>
-                  <h2 className="text-xl font-bold mt-4" style={{ color: "var(--text-primary)" }}>{playlistMeta?.title || selectedPlaylist.name}</h2>
-                  <div className="text-sm mt-0.5" style={{ color: "var(--text-secondary)" }}>{playlistMeta?.songs?.length || 0} tracks</div>
-                </div>
-                <div className="px-3 pb-4">
-                  {loadingPlaylist === selectedPlaylist.id ? (
-                    <div className="flex items-center gap-2 py-12 justify-center" style={{ color: "var(--text-tertiary)" }}>
-                      <span className="w-4 h-4 border-2 rounded-full animate-spin" style={{ borderColor: "var(--text-tertiary)", borderTopColor: "var(--signal)" }} />
-                      <span className="text-sm">Loading tracks...</span>
-                    </div>
-                  ) : tracks.length > 0 ? (
-                    <TrackList
-                      songs={tracks}
-                      currentSongId={currentSongId}
-                      isPlaying={isPlaying}
-                      onPlay={playPauseCurrent}
-                      previewLoading={previewLoading}
-                    />
-                  ) : (
-                    <div className="py-12 text-center text-sm" style={{ color: "var(--text-tertiary)" }}>
-                      No tracks found for this playlist.
-                    </div>
-                  )}
-                </div>
-              </div>
-            </>
-          ) : mobileSection === "albums" ? (
-            <>
-              <MobileBackHeader label="Library" onBack={() => setMobileSection("library")} />
-              <div className="flex-1 overflow-auto overscroll-contain p-4">
-                <h2 className="text-2xl font-bold mb-4" style={{ color: "var(--text-primary)" }}>Albums</h2>
-                <div className="grid grid-cols-2 gap-4">
-                  {loadingAlbums
-                    ? Array.from({ length: 6 }).map((_, i) => (
-                        <div key={i} className="flex flex-col gap-2">
-                          <div className="cover-tile img-placeholder skeleton-pulse aspect-square" />
-                          <div className="skeleton-bar skeleton-pulse h-3 w-3/4" />
-                          <div className="skeleton-bar skeleton-pulse h-3 w-1/2" />
-                        </div>
-                      ))
-                    : albums.map((album) => (
-                        <button key={album.id} onClick={() => setSelectedAlbum(album)} className="flex flex-col gap-2 text-left">
-                          <div className="cover-tile img-placeholder aspect-square relative overflow-hidden !p-0">
-                            {album.cover && <img src={album.cover} alt={album.title} className="w-full h-full object-cover" draggable={false} />}
-                          </div>
-                          <div>
-                            <div className="text-sm font-medium truncate" style={{ color: "var(--text-primary)" }}>{album.title}</div>
-                            <div className="text-xs truncate" style={{ color: "var(--text-secondary)" }}>{album.artist}</div>
-                          </div>
-                        </button>
-                      ))}
-                </div>
-              </div>
-            </>
-          ) : (
-            <div className="flex-1 overflow-auto overscroll-contain">
-              <div className="px-4 pt-4 pb-2">
-                <h2 className="text-2xl font-bold" style={{ color: "var(--text-primary)" }}>Library</h2>
-              </div>
-              <button
-                onClick={() => setMobileSection("albums")}
-                className="w-full flex items-center gap-3 px-4 py-3 border-b text-left"
-                style={{ borderColor: "var(--border-subtle)" }}
-              >
-                <Icon name="Disc" size={22} style={{ color: "var(--signal)" }} />
-                <span className="flex-1 text-[16px]" style={{ color: "var(--text-primary)" }}>Albums</span>
-                <Icon name="ChevronRight" size={18} style={{ color: "var(--text-tertiary)" }} />
-              </button>
-              {playlists.map((p) => (
-                <button
-                  key={p.id}
-                  onClick={() => setSelectedPlaylist(p)}
-                  className="w-full flex items-center gap-3 px-4 py-3 border-b text-left"
-                  style={{ borderColor: "var(--border-subtle)" }}
-                >
-                  <Icon name={p.icon} size={22} style={{ color: "var(--signal)" }} />
-                  <span className="flex-1 text-[16px]" style={{ color: "var(--text-primary)" }}>{p.name}</span>
-                  <Icon name="ChevronRight" size={18} style={{ color: "var(--text-tertiary)" }} />
-                </button>
-              ))}
+  return (
+    <SidebarWindow
+      label="Music library"
+      title={collection?.title ?? playlist?.name ?? "Albums"}
+      subtitle={loading || failed ? undefined : playlist ? count(collection?.songs.length ?? 0, "song") : count(albums?.length ?? 0, "album")}
+      hideTitle={Boolean(collection)}
+      leading={
+        collection && !playlist && !(isMobile && searching) ? (
+          <button type="button" className="music-round" aria-label="Back to Albums" onClick={() => { setAlbumId(null); setQuery(""); }}><Icon name="ChevronLeft" size={19} /></button>
+        ) : undefined
+      }
+      actions={isMobile && !searching ? <button type="button" className="music-round ml-auto" aria-label="Search" onClick={() => setSearching(true)}><Icon name="Search" size={17} /></button> : field}
+      sidebar={
+        <>
+          <h3 className="px-2.5 pb-1 pt-2 text-[11px] font-semibold" style={{ color: "var(--text-tertiary)" }}>Library</h3>
+          <SidebarRow icon="Disc" label="Albums" active={!playlist} onClick={() => go("albums")} />
+          <h3 className="px-2.5 pb-1 pt-4 text-[11px] font-semibold" style={{ color: "var(--text-tertiary)" }}>Playlists</h3>
+          {playlists.map((item) => <SidebarRow key={item.id} icon="ListMusic" image={lists[item.id]?.cover} label={item.name} active={item.id === place} onClick={() => go(item.id)} />)}
+        </>
+      }
+    >
+      <div className="music relative h-full">
+        <div key={collection?.id ?? place} className="h-full overflow-auto px-8 pb-[92px] max-sm:px-4">
+          {loading ? (
+            <p role="status" className="flex h-full items-center justify-center text-[13px]" style={{ color: "var(--text-secondary)" }}>Loading from Deezer…</p>
+          ) : failed ? (
+            <div role="status" className="flex h-full flex-col items-center justify-center gap-3 text-[13px]">
+              <p>Deezer didn&apos;t answer.</p>
+              <button type="button" onClick={retry} className="h-9 rounded-full px-5 font-semibold" style={{ background: "var(--accent-fill)", color: "var(--accent-on)" }}>Try again</button>
             </div>
-          )}
-        </MobileStack>
-
-        {/* Mini-player — pinned below the page stack, iOS style */}
-        <div className="flex-shrink-0 border-t transition-colors duration-300" style={{ background: "var(--bg-sidebar)", borderColor: "var(--border-subtle)" }}>
-          <div className="px-4 pt-1.5">
-            <input
-              type="range" min={0} max={duration || 1} value={currentTime} onChange={handleSeek}
-              className="w-full h-1 appearance-none cursor-pointer rounded-full"
-              style={{ background: `linear-gradient(to right, var(--progress, var(--signal)) ${((currentTime || 0) / (duration || 1)) * 100}%, var(--bg-input) ${((currentTime || 0) / (duration || 1)) * 100}%)` }}
-            />
-          </div>
-          <div className="h-14 flex items-center px-4 gap-3">
-            <div className="cover-tile img-placeholder w-10 h-10 flex-shrink-0 overflow-hidden !p-0">
-              {nowPlaying?.cover ? (
-                <img src={nowPlaying.cover} alt="" className="w-full h-full object-cover" draggable={false} />
-              ) : (
-                <div className="w-full h-full flex items-center justify-center" style={{ color: "var(--text-tertiary)" }}>
-                  <Icon name="Music" size={16} />
+          ) : collection ? (
+            <>
+              <div className="flex gap-8 pb-7 pt-1 max-sm:gap-4 max-sm:pb-5">
+                <Cover src={collection.cover} icon={playlist ? "ListMusic" : undefined} className="music-hero" />
+                <div className="flex min-w-0 flex-1 flex-col justify-between gap-3 py-1 sm:pt-9">
+                  <div>
+                    <h3 className="text-[26px] font-bold leading-[1.15] tracking-[-0.02em] max-sm:text-[18px]">{collection.title}</h3>
+                    {collection.artist && <p className="music-tint text-[24px] leading-[1.25] tracking-[-0.02em] max-sm:text-[16px]">{collection.artist}</p>}
+                    <p className="mt-1.5 text-[12px] font-medium" style={{ color: "var(--text-tertiary)" }}>{collection.detail}</p>
+                  </div>
+                  <div className="flex flex-wrap gap-2.5 max-sm:gap-2">
+                    <button type="button" disabled={collection.songs.length === 0} onClick={() => void play(collection.songs[0], collection)} className="music-action"><Icon name="Play" size={13} className="fill-current" />Play</button>
+                    <button type="button" disabled={collection.songs.length === 0} onClick={() => shuffleAll(collection)} className="music-action"><Icon name="Shuffle" size={14} />Shuffle</button>
+                  </div>
+                </div>
+              </div>
+              {playlist && (
+                <div aria-hidden className="music-columns">
+                  <span className="flex-1">Song</span>
+                  <span className="music-artist">Artist</span>
+                  <span className="w-10 text-right">Time</span>
                 </div>
               )}
-            </div>
-            <div className="flex-1 min-w-0">
-              <div className="text-sm font-medium truncate" style={{ color: "var(--text-primary)" }}>{nowPlaying?.song.title || "Not Playing"}</div>
-              <div className="text-xs truncate" style={{ color: "var(--text-tertiary)" }}>{nowPlaying?.artist || "—"}</div>
-            </div>
-            <div className="flex items-center gap-1">
-              <button onClick={handlePrev} className="min-w-10 min-h-10 flex items-center justify-center" style={{ color: "var(--text-secondary)" }}>
-                <Icon name="SkipBack" size={20} />
-              </button>
-              <button onClick={togglePlay} className="min-w-10 min-h-10 flex items-center justify-center" style={{ color: "var(--text-primary)" }}>
-                <Icon name={isPlaying ? "Pause" : "Play"} size={24} className={isPlaying ? "" : "ml-0.5"} />
-              </button>
-              <button onClick={handleNext} className="min-w-10 min-h-10 flex items-center justify-center" style={{ color: "var(--text-secondary)" }}>
-                <Icon name="SkipForward" size={20} />
-              </button>
-            </div>
-          </div>
+              <ol aria-label="Songs" className="music-songs">
+                {shownSongs?.map((item) => {
+                  const current = song?.id === item.id;
+                  const state = current && <Icon name={finding ? "Loader" : playing ? "Pause" : "Play"} size={14} className={finding ? "animate-spin" : "fill-current"} />;
+                  return (
+                    <li key={item.id}>
+                      <button type="button" aria-current={current || undefined} aria-label={`${current && playing ? "Pause" : "Play"} ${item.title}${item.artist ? ` by ${item.artist}` : ""}`} onClick={() => (current ? toggle() : void play(item, collection))} className="music-song">
+                        {playlist ? (
+                          <span className="relative flex-shrink-0">
+                            <Cover src={item.cover} className="size-10" />
+                            {state && <span className="absolute inset-0 flex items-center justify-center rounded-[6px] bg-black/50 text-white">{state}</span>}
+                          </span>
+                        ) : (
+                          <span className="flex w-6 flex-shrink-0 justify-center tabular-nums" style={{ color: current ? undefined : "var(--text-tertiary)" }}>{state || item.track}</span>
+                        )}
+                        <span className="min-w-0 flex-1">
+                          <span className="music-song-title block truncate">{item.title}</span>
+                          {playlist && (
+                            <span className="block truncate text-[12px]" style={{ color: "var(--text-tertiary)" }}>
+                              <span className="max-sm:hidden">{item.album}</span>
+                              <span className="sm:hidden">{item.artist}</span>
+                            </span>
+                          )}
+                        </span>
+                        {playlist && <span className="music-artist truncate" style={{ color: "var(--text-tertiary)" }}>{item.artist}</span>}
+                        <span className="w-10 flex-shrink-0 text-right tabular-nums" style={{ color: "var(--text-tertiary)" }}>{item.duration}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+            </>
+          ) : (
+            <ul aria-label="Albums" className="music-albums">
+              {shownAlbums?.map((album) => (
+                <li key={album.id}>
+                  <button type="button" onClick={() => { setAlbumId(album.id); setQuery(""); setSearching(false); }} className="group block w-full text-left">
+                    <Cover src={album.cover} className="aspect-square w-full transition-transform duration-200 group-hover:-translate-y-0.5" />
+                    <span className="mt-2 block truncate text-[13px] font-semibold">{album.title}</span>
+                    <span className="block truncate text-[12px]" style={{ color: "var(--text-tertiary)" }}>{album.artist}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {wanted && !loading && !failed && (collection ? shownSongs : shownAlbums)?.length === 0 && <p role="status" className="py-10 text-center text-[13px]">Nothing here called “{query.trim()}”</p>}
         </div>
-      </div>
-    );
-  }
 
-  return (
-    <div className="h-full flex transition-colors duration-300" style={{ background: "var(--bg-app)", color: "var(--text-primary)" }}>
-      {/* Sidebar */}
-      <div data-nav className="w-48 flex flex-col py-4 px-3 gap-0.5 flex-shrink-0" style={{ background: "var(--bg-sidebar)" }}>
-        <div className="flex items-center gap-2 px-2 mb-4">
-          <div className="app-tile w-8 h-8 flex items-center justify-center" style={{ background: "var(--paper)", color: "var(--ink)" }}>
-            <Icon name="Music" size={18} />
+        <section aria-label="Player" className="music-player">
+          <div className="flex flex-shrink-0 items-center max-sm:order-last">
+            <button type="button" aria-label="Shuffle" aria-pressed={shuffle} onClick={() => setShuffle(!shuffle)} className="music-button music-button-extra"><Icon name="Shuffle" size={14} /></button>
+            <button type="button" aria-label="Previous song" disabled={!song} onClick={() => step(-1)} className="music-button music-button-extra"><Icon name="Rewind" size={18} className="fill-current" /></button>
+            <button type="button" aria-label={playing ? "Pause" : "Play"} disabled={!song} onClick={toggle} className="music-button"><Icon name={playing ? "Pause" : "Play"} size={22} className="fill-current" /></button>
+            <button type="button" aria-label="Next song" disabled={!song} onClick={() => step(1)} className="music-button"><Icon name="FastForward" size={18} className="fill-current" /></button>
+            <button type="button" aria-label={`Repeat: ${repeat}`} aria-pressed={repeat !== "off"} onClick={() => setRepeat(NEXT_REPEAT[repeat])} className="music-button music-button-extra"><Icon name={repeat === "one" ? "Repeat1" : "Repeat"} size={14} /></button>
           </div>
-          <span className="font-semibold text-sm" style={{ color: "var(--text-primary)" }}>Music</span>
-        </div>
-
-        <button
-          onClick={() => { setSelectedAlbum(null); setSelectedPlaylist(null); }}
-          className="flex items-center gap-2 px-2 py-1.5 rounded-md text-sm transition-colors"
-          style={{
-            background: !selectedPlaylist ? "var(--select-bg, var(--paper))" : "transparent",
-            color: !selectedPlaylist ? "var(--select-fg, var(--ink))" : "var(--text-secondary)",
-          }}
-        >
-          <Icon name="Disc" size={16} />
-          <span>Albums</span>
-        </button>
-
-        {playlists.map((p) => (
-          <button
-            key={p.id}
-            onClick={() => { setSelectedAlbum(null); setSelectedPlaylist(p); }}
-            className="flex items-center gap-2 px-2 py-1.5 rounded-md text-sm transition-colors"
-            style={{
-              background: selectedPlaylist?.id === p.id ? "var(--select-bg, var(--paper))" : "transparent",
-              color: selectedPlaylist?.id === p.id ? "var(--select-fg, var(--ink))" : "var(--text-secondary)",
+          <div className="relative flex min-w-0 flex-1 items-center gap-2.5 self-stretch">
+            <Cover src={song?.cover || queue?.cover} className="size-9" />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[13px] font-semibold leading-[1.3]">{song?.title ?? "Not playing"}</p>
+              <p className="truncate text-[12px] leading-[1.3]" style={{ color: "var(--text-secondary)" }}>
+                {song ? [song.artist || queue?.artist, song.album || (queue?.artist ? queue.title : "")].filter(Boolean).join(" — ") : "Pick a song"}
+              </p>
+            </div>
+            <Range label="Position" value={position} max={length || 1} text={`${time(position)} of ${time(length)}`} onChange={(to) => { if (audioRef.current && length) audioRef.current.currentTime = to; }} className="music-seek" />
+          </div>
+          <div
+            className="music-button-extra relative flex-shrink-0"
+            onBlur={(event) => !event.currentTarget.contains(event.relatedTarget) && setLevelOpen(false)}
+            onKeyDown={(event) => {
+              if (event.key !== "Escape" || !levelOpen) return;
+              event.preventDefault();
+              event.stopPropagation();
+              setLevelOpen(false);
             }}
           >
-            <Icon name={p.icon as any} size={16} />
-            <span>{p.name}</span>
-          </button>
-        ))}
-      </div>
-
-      {/* Main */}
-      <div className="flex-1 flex flex-col min-w-0">
-        <div className="h-12 flex items-center px-4 border-b transition-colors duration-300 flex-shrink-0" style={{ borderColor: "var(--border-subtle)" }}>
-          <div className="flex items-center rounded-lg px-3 py-1.5 gap-2 flex-1 max-w-xs transition-colors duration-300" style={{ background: "var(--bg-input)" }}>
-            <Icon name="Search" size={14} style={{ color: "var(--text-tertiary)" }} />
-            <input type="text" placeholder="Search" className="flex-1 bg-transparent outline-none text-sm placeholder:text-[var(--text-tertiary)] w-full" style={{ color: "var(--text-primary)" }} />
+            <button type="button" aria-label="Volume" aria-expanded={levelOpen} onClick={() => setLevelOpen(!levelOpen)} className="music-button"><Icon name={level === 0 ? "VolumeX" : level < 0.5 ? "Volume1" : "Volume2"} size={18} /></button>
+            {levelOpen && <div className="music-level"><Range label="Volume level" value={level} max={1} text={`${Math.round(level * 100)}%`} onChange={setLevel} className="w-full" /></div>}
           </div>
-        </div>
-
-        {/* Content */}
-        <div className="flex-1 overflow-auto p-6">
-          {selectedAlbum ? (
-            <div className="space-y-6">
-              <button onClick={() => setSelectedAlbum(null)} className="text-sm flex items-center gap-1 transition-colors hover:opacity-80" style={{ color: "var(--text-secondary)" }}>
-                <Icon name="ArrowLeft" size={14} />
-                Back to Albums
-              </button>
-
-              <div className="flex items-end gap-6">
-                <div className="cover-tile img-placeholder w-40 h-40 flex-shrink-0 overflow-hidden !p-0">
-                  {selectedAlbum.cover && <img src={selectedAlbum.cover} alt={selectedAlbum.title} className="w-full h-full object-cover" draggable={false} />}
-                </div>
-                <div>
-                  <div className="text-xs" style={{ color: "var(--text-tertiary)" }}>Album</div>
-                  <h2 className="text-3xl font-bold mt-1" style={{ color: "var(--text-primary)" }}>{selectedAlbum.title}</h2>
-                  <div className="mt-1" style={{ color: "var(--text-secondary)" }}>{selectedAlbum.artist} &middot; {selectedAlbum.year}</div>
-                </div>
-              </div>
-
-              <TrackList
-                songs={tracks}
-                currentSongId={currentSongId}
-                isPlaying={isPlaying}
-                onPlay={playPauseCurrent}
-                previewLoading={previewLoading}
-              />
-            </div>
-          ) : selectedPlaylist ? (
-            <div className="space-y-6">
-              <button onClick={() => { setSelectedPlaylist(null); setSelectedAlbum(null); }} className="text-sm flex items-center gap-1 transition-colors hover:opacity-80" style={{ color: "var(--text-secondary)" }}>
-                <Icon name="ArrowLeft" size={14} />
-                Library
-              </button>
-
-              <div className="flex items-end gap-6">
-                <div className="cover-tile img-placeholder w-40 h-40 flex-shrink-0 overflow-hidden !p-0">
-                  {playlistMeta?.cover ? (
-                    <img src={playlistMeta.cover} alt="" className="w-full h-full object-cover" draggable={false} />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center">
-                      <Icon name={selectedPlaylist.icon as any} size={48} className="text-white/80" />
-                    </div>
-                  )}
-                </div>
-                <div>
-                  <div className="text-xs" style={{ color: "var(--text-tertiary)" }}>Playlist</div>
-                  <h2 className="text-3xl font-bold mt-1" style={{ color: "var(--text-primary)" }}>{playlistMeta?.title || selectedPlaylist.name}</h2>
-                  <div className="mt-1" style={{ color: "var(--text-secondary)" }}>{playlistMeta?.songs?.length || 0} tracks</div>
-                </div>
-              </div>
-
-              {loadingPlaylist === selectedPlaylist.id ? (
-                <div className="flex items-center gap-2 py-12 justify-center" style={{ color: "var(--text-tertiary)" }}>
-                  <span className="w-4 h-4 border-2 rounded-full animate-spin" style={{ borderColor: "var(--text-tertiary)", borderTopColor: "var(--signal)" }} />
-                  <span className="text-sm">Loading tracks...</span>
-                </div>
-              ) : tracks.length > 0 ? (
-                <TrackList
-                  songs={tracks}
-                  currentSongId={currentSongId}
-                  isPlaying={isPlaying}
-                  onPlay={playPauseCurrent}
-                  previewLoading={previewLoading}
-                />
-              ) : (
-                <div className="py-12 text-center text-sm" style={{ color: "var(--text-tertiary)" }}>
-                  No tracks found for this playlist.
-                </div>
-              )}
-            </div>
-          ) : (
-            <div>
-              <h2 className="text-xl font-bold mb-4" style={{ color: "var(--text-primary)" }}>Albums</h2>
-              <div className={`grid gap-5 ${isTablet ? "grid-cols-2" : "grid-cols-3"}`}>
-                {loadingAlbums
-                  ? Array.from({ length: 10 }).map((_, i) => (
-                      <div key={i} className="flex flex-col gap-2">
-                        <div className="cover-tile img-placeholder skeleton-pulse aspect-square" />
-                        <div className="skeleton-bar skeleton-pulse h-3 w-3/4" />
-                        <div className="skeleton-bar skeleton-pulse h-3 w-1/2" />
-                      </div>
-                    ))
-                  : albums.map((album) => (
-                      <button key={album.id} onClick={() => setSelectedAlbum(album)} className="flex flex-col gap-2 text-left group">
-                        <div className="cover-tile img-placeholder aspect-square transition-transform group-hover:scale-105 relative overflow-hidden !p-0">
-                          {album.cover && <img src={album.cover} alt={album.title} className="w-full h-full object-cover" draggable={false} />}
-                          <div className="absolute bottom-2 right-2 w-7 h-7 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity" style={{ background: "rgba(0,0,0,0.35)" }}>
-                            <Icon name="Play" size={13} className="text-white ml-0.5" />
-                          </div>
-                        </div>
-                        <div>
-                          <div className="text-sm font-medium truncate" style={{ color: "var(--text-primary)" }}>{album.title}</div>
-                          <div className="text-xs truncate" style={{ color: "var(--text-secondary)" }}>{album.artist}</div>
-                        </div>
-                      </button>
-                    ))}
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Now Playing Bar */}
-        <div className="flex-shrink-0 border-t transition-colors duration-300" style={{ background: "var(--bg-sidebar)", borderColor: "var(--border-subtle)" }}>
-          <div className="px-4 py-1">
-            <input
-              type="range" min={0} max={duration || 1} value={currentTime} onChange={handleSeek}
-              className="w-full h-1 appearance-none cursor-pointer rounded-full"
-              style={{ background: `linear-gradient(to right, var(--progress, var(--signal)) ${((currentTime || 0) / (duration || 1)) * 100}%, var(--bg-input) ${((currentTime || 0) / (duration || 1)) * 100}%)` }}
-            />
-          </div>
-
-          <div className="h-14 flex items-center px-4 gap-4">
-            <div className="cover-tile img-placeholder w-10 h-10 flex-shrink-0 overflow-hidden !p-0">
-              {nowPlaying?.cover ? (
-                <img src={nowPlaying.cover} alt="" className="w-full h-full object-cover" draggable={false} />
-              ) : (
-                <div className="w-full h-full flex items-center justify-center" style={{ color: "var(--text-tertiary)" }}>
-                  <Icon name="Music" size={16} />
-                </div>
-              )}
-            </div>
-            <div className="flex-1 min-w-0">
-              <div className="text-sm font-medium truncate" style={{ color: "var(--text-primary)" }}>{nowPlaying?.song.title || "Not Playing"}</div>
-              <div className="text-xs truncate flex gap-2" style={{ color: "var(--text-tertiary)" }}>
-                <span>{nowPlaying?.artist || "—"}</span>
-                <span>{nowPlaying ? formatTime(currentTime) : ""}</span>
-                <span>{nowPlaying ? formatTime(duration) : ""}</span>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2.5">
-              <button onClick={() => setShuffle(!shuffle)} className="transition-colors" style={{ color: shuffle ? "var(--signal)" : "var(--text-tertiary)" }}>
-                <Icon name="Shuffle" size={16} />
-              </button>
-              <button onClick={handlePrev} className="transition-colors" style={{ color: "var(--text-tertiary)" }}>
-                <Icon name="SkipBack" size={18} />
-              </button>
-              <button onClick={togglePlay} className="w-8 h-8 rounded-full flex items-center justify-center transition-transform hover:scale-105" style={{ background: "var(--text-primary)" }}>
-                <Icon name={isPlaying ? "Pause" : "Play"} size={14} className="ml-0.5" style={{ color: "var(--bg-app)" }} />
-              </button>
-              <button onClick={handleNext} className="transition-colors" style={{ color: "var(--text-tertiary)" }}>
-                <Icon name="SkipForward" size={18} />
-              </button>
-              <button onClick={() => setRepeat(noRepeatCycle[repeat])} className="transition-colors" style={{ color: repeat !== "off" ? "var(--signal)" : "var(--text-tertiary)" }}>
-                <Icon name={repeat === "one" ? "Repeat1" : "Repeat"} size={16} />
-              </button>
-            </div>
-
-            <div className="flex items-center gap-2 w-28">
-              <Icon name={volume === 0 ? "VolumeX" : volume < 0.5 ? "Volume1" : "Volume2"} size={14} style={{ color: "var(--text-tertiary)" }} />
-              <input type="range" min={0} max={1} step={0.05} value={volume} onChange={(e) => setVolume(parseFloat(e.target.value))} className="w-full h-1 appearance-none cursor-pointer rounded-full" style={{ background: `linear-gradient(to right, var(--text-secondary) ${volume * 100}%, var(--bg-input) ${volume * 100}%)` }} />
-            </div>
-          </div>
-        </div>
+        </section>
       </div>
-    </div>
-  );
-}
-
-function TrackList({
-  songs,
-  currentSongId,
-  isPlaying,
-  onPlay,
-  previewLoading,
-}: {
-  songs: Song[];
-  currentSongId: string | null;
-  isPlaying: boolean;
-  onPlay: (song: Song) => void;
-  previewLoading: string | null;
-}) {
-  return (
-    <div className="flex flex-col">
-      <div className="flex text-xs px-3 py-2 border-b transition-colors duration-300" style={{ color: "var(--text-tertiary)", borderColor: "var(--border-subtle)" }}>
-        <span className="w-12">#</span>
-        <span className="flex-1">Title</span>
-        <span className="w-16 text-right">Time</span>
-      </div>
-      {songs.map((song) => {
-        const isCurrent = currentSongId === song.id;
-        const isLoading = previewLoading === song.id;
-        return (
-          <button
-            key={song.id}
-            onClick={() => onPlay(song)}
-            className="flex items-center px-3 py-2 transition-colors text-left group"
-            style={{ background: isCurrent ? "var(--bg-hover)" : "transparent" }}
-            onMouseEnter={(e) => { if (!isCurrent) e.currentTarget.style.background = "var(--bg-hover)"; }}
-            onMouseLeave={(e) => { if (!isCurrent) e.currentTarget.style.background = "transparent"; }}
-          >
-            <span className="w-12 text-sm flex items-center gap-1.5" style={{ color: isCurrent ? "var(--signal)" : "var(--text-tertiary)" }}>
-              {isLoading ? (
-                <span className="w-3.5 h-3.5 border-2 rounded-full animate-spin" style={{ borderColor: "var(--text-tertiary)", borderTopColor: "var(--signal)" }} />
-              ) : isCurrent && isPlaying ? (
-                <span className="flex gap-[2px] items-center">
-                  <span className="w-[2.5px] h-3 bg-[var(--signal)] animate-pulse" />
-                  <span className="w-[2.5px] h-2 bg-[var(--signal)] animate-pulse" style={{ animationDelay: "0.15s" }} />
-                  <span className="w-[2.5px] h-3 bg-[var(--signal)] animate-pulse" style={{ animationDelay: "0.3s" }} />
-                </span>
-              ) : (
-                <span className="font-mono text-[11px] tabular-nums">[{String(song.track).padStart(2, "0")}]</span>
-              )}
-            </span>
-            <span className="flex-1 flex flex-col min-w-0 pr-2">
-              <span className="text-sm truncate" style={{ color: isLoading ? "var(--text-tertiary)" : isCurrent ? "var(--signal)" : "var(--text-primary)" }}>{song.title}</span>
-              {song.artist && (
-                <span className="text-xs truncate mt-0.5" style={{ color: "var(--text-tertiary)" }}>{song.artist}</span>
-              )}
-            </span>
-            <span className="w-16 text-right text-sm" style={{ color: "var(--text-tertiary)" }}>{song.duration}</span>
-          </button>
-        );
-      })}
-    </div>
+      <audio
+        ref={audioRef}
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+        onTimeUpdate={(event) => setPosition(event.currentTarget.currentTime)}
+        onLoadedMetadata={(event) => setLength(event.currentTarget.duration)}
+        onEnded={() => step(1, true)}
+      />
+    </SidebarWindow>
   );
 }
