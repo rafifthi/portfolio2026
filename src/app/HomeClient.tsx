@@ -416,7 +416,7 @@ export default function HomeClient({
 
 
           {/* First load only: the name on a title card while the site loads. */}
-          <Splash role="UX Designer" name={siteConfig.name} episode="Episode 1: Pilot" />
+          <Splash title="Portfolio" name={siteConfig.name} role="UX Designer" />
 
           <AnimatePresence>
             {windows.map((win) => {

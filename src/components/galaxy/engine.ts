@@ -7,8 +7,8 @@ import { flashFrame } from "@/lib/flash";
  * One WebGL scene drives both: an open star tunnel that runs to a glowing core.
  * In idle mode it is an ambient wallpaper (slow drift + twinkle, or a single
  * still frame when motion is paused). In a run, a spaceship flies in from
- * behind the camera into the very same sky, with drifting ships and asteroids
- * to dodge, warp streaks and a HUD fed through `onHud`. Nothing in the scene is
+ * behind the camera into the very same sky, with aliens to dodge or shoot down,
+ * asteroids to dodge, warp streaks and a HUD fed through `onHud`. Nothing in the scene is
  * swapped between the two, so entering and leaving a run is one continuous shot.
  *
  * The render loop only runs while something moves: a paused wallpaper or a
@@ -39,7 +39,13 @@ export interface RunInput {
   right: boolean;
   boost: boolean;
   brake: boolean;
+  /** Held to keep firing. */
+  fire: boolean;
+  /** Analog steering from the touch stick, -1 (left) to 1 (right); adds to left/right. */
+  steer: number;
 }
+
+const NO_INPUT: RunInput = { left: false, right: false, boost: false, brake: false, fire: false, steer: 0 };
 
 /** Ink: Manga, two values, black sky and paper. Anime: Retro Anime, painted (see DESIGN.md). */
 export type SkyMode = "ink" | "anime";
@@ -118,6 +124,7 @@ const CRUISE_SPEED = 150;
 const BRAKE_SPEED = 60;
 const CRAFT_SCALE = 0.5;
 const DRIFTER_SCALE = 0.46;
+const ALIEN_SCALE = DRIFTER_SCALE * 1.15;
 /** Widest the flight corridor gets; narrow screens clamp it to what is visible. */
 const MAX_LANE = 5.2;
 const SHIP_Z = 7.5;
@@ -126,6 +133,15 @@ const SHIP_HALF_W = 1.0 * CRAFT_SCALE;
 const SHIP_HALF_L = 1.3 * CRAFT_SCALE;
 const MAX_SHIELDS = 3;
 const SPAWN_Z = -300;
+
+// Weapon tuning. One shot is a pair of bolts, one from each rail, and counts as one hit.
+const ALIEN_HITS = 3;
+const FIRE_INTERVAL = 0.2; // seconds between shots while fire is held
+const SHOT_SPEED = 190; // world units a second
+const SHOT_RANGE_Z = -170; // shots die out here, before aliens are too small to aim at
+const SHOT_HALF_W = 0.3;
+const BURST_STEPS = [0.7, 1, 0.6]; // held sizes of an impact star, a twelfth of a second each
+
 const BEST_KEY = "galaxy-core-run-best";
 
 const IDLE_CAMERA = new THREE.Vector3(0, 2.7, 17);
@@ -135,7 +151,7 @@ const SHIP_ENTRY_Z = 22;
 const LEAVE_SECONDS = 1.6;
 
 const MESSAGES: { at: number; text: string }[] = [
-  { at: 0, text: "Hold ↑ to push. Steer clear of the aliens." },
+  { at: 0, text: "Three shots take down an alien." },
   { at: 0.25, text: "Traffic thickens near the middle." },
   { at: 0.5, text: "Halfway. The core is listening." },
   { at: 0.75, text: "Almost there. Don't blink." },
@@ -664,7 +680,16 @@ type Obstacle = {
   active: boolean;
   /** Alien tentacle joints, swayed each frame. */
   joints?: { pivot: THREE.Object3D; phase: number; seg: number; side: number }[];
+  /** Alien tentacles, torn off in pairs as it takes hits. */
+  limbs?: THREE.Object3D[];
+  /** Shots left to defeat an alien. */
+  hp: number;
+  /** Seconds of the swollen hit pose left. */
+  recoil: number;
 };
+
+type Shot = { mesh: THREE.Object3D; active: boolean };
+type Burst = { mesh: THREE.Mesh; size: number; age: number; active: boolean };
 
 function rand(min: number, max: number) {
   return min + Math.random() * (max - min);
@@ -723,6 +748,8 @@ export class GalaxyEngine {
   private flames: THREE.Mesh[] = [];
   private laneLimit = MAX_LANE;
   private obstacles: Obstacle[] = [];
+  private shots: Shot[] = [];
+  private bursts: Burst[] = [];
   private disposables: { dispose: () => void }[] = [];
 
   private motionPaused: boolean;
@@ -742,8 +769,10 @@ export class GalaxyEngine {
 
   // Run state
   private phase: RunPhase = "idle";
-  private input: RunInput = { left: false, right: false, boost: false, brake: false };
-  private autoBoost = false;
+  private input: RunInput = { ...NO_INPUT };
+  private fireCooldown = 0;
+  /** A tap shorter than a frame still gets its shot. */
+  private fireQueued = false;
   private speed = 0;
   private shipX = 0;
   private shipVX = 0;
@@ -1005,11 +1034,8 @@ export class GalaxyEngine {
     this.invalidate();
   }
 
-  setAutoBoost(on: boolean) {
-    this.autoBoost = on;
-  }
-
   setInput(partial: Partial<RunInput>) {
+    if (partial.fire && !this.input.fire && this.phase === "running") this.fireQueued = true;
     this.input = { ...this.input, ...partial };
   }
 
@@ -1033,11 +1059,12 @@ export class GalaxyEngine {
     this.newBest = false;
     this.returning = 0;
     this.leaving = false;
-    this.input = { left: false, right: false, boost: false, brake: false };
+    this.input = { ...NO_INPUT };
     for (const o of this.obstacles) {
       o.active = false;
       o.mesh.visible = false;
     }
+    this.clearShots();
     // The ship arrives from behind and below the camera into the sky as it already is:
     // no cut, no reset of the stars or the core (the core eases back if it had grown).
     this.ship.visible = true;
@@ -1066,7 +1093,8 @@ export class GalaxyEngine {
     if (this.phase === "idle") return;
     const wasFlying = this.phase !== "crashed" && this.ship.visible;
     this.phase = "idle";
-    this.input = { left: false, right: false, boost: false, brake: false };
+    this.input = { ...NO_INPUT };
+    this.clearShots();
     this.speed = 0;
     if (this.motionPaused) {
       // No easing for people who asked for stillness: snap back.
@@ -1086,6 +1114,15 @@ export class GalaxyEngine {
     }
     this.emitHud();
     this.kick();
+  }
+
+  private clearShots() {
+    this.fireCooldown = 0;
+    this.fireQueued = false;
+    for (const x of [...this.shots, ...this.bursts]) {
+      x.active = false;
+      x.mesh.visible = false;
+    }
   }
 
   private clearRunObjects() {
@@ -1417,7 +1454,7 @@ export class GalaxyEngine {
       g.translate(0, 0, SEG_LEN / 2);
       return own(g);
     });
-    const buildAlien = (target: THREE.Group, joints: NonNullable<Obstacle["joints"]>) => {
+    const buildAlien = (target: THREE.Group, joints: NonNullable<Obstacle["joints"]>, limbs: THREE.Object3D[]) => {
       const head = new THREE.Mesh(mantle, alienSkin);
       head.scale.set(1, 0.78, 1.2);
       target.add(head);
@@ -1441,6 +1478,7 @@ export class GalaxyEngine {
         // Splay outward a little from the mantle.
         root.rotation.set(-Math.sin(a) * 0.35, Math.cos(a) * 0.35, 0);
         target.add(root);
+        limbs.push(root);
         parent = root;
         for (let k = 0; k < SEGS; k++) {
           const pivot = new THREE.Group();
@@ -1457,7 +1495,8 @@ export class GalaxyEngine {
       if (i % 3 === 0) {
         const group = new THREE.Group();
         const joints: NonNullable<Obstacle["joints"]> = [];
-        buildAlien(group, joints);
+        const limbs: THREE.Object3D[] = [];
+        buildAlien(group, joints, limbs);
         // Body parts only: collected before any shells are added.
         const body: THREE.Mesh[] = [];
         group.traverse((obj) => {
@@ -1465,16 +1504,125 @@ export class GalaxyEngine {
         });
         ink(group, line);
         for (const mesh of body) mesh.add(new THREE.Mesh(mesh.geometry, redLine), new THREE.Mesh(mesh.geometry, redHalo));
-        group.scale.setScalar(DRIFTER_SCALE * 1.15);
+        group.scale.setScalar(ALIEN_SCALE);
         group.visible = false;
         this.scene.add(group);
-        this.obstacles.push({ mesh: group, kind: "drifter", halfW: 0.75 * DRIFTER_SCALE, halfL: 1.3 * DRIFTER_SCALE, speed: 0, spin: 0, active: false, joints });
+        this.obstacles.push({ mesh: group, kind: "drifter", halfW: 0.75 * DRIFTER_SCALE, halfL: 1.3 * DRIFTER_SCALE, speed: 0, spin: 0, active: false, joints, limbs, hp: ALIEN_HITS, recoil: 0 });
       } else {
         const mesh = new THREE.Mesh(rock, rockMaterial);
         ink(mesh, lineThin);
         mesh.visible = false;
         this.scene.add(mesh);
-        this.obstacles.push({ mesh, kind: "asteroid", halfW: 0.6, halfL: 0.6, speed: 0, spin: 0, active: false });
+        this.obstacles.push({ mesh, kind: "asteroid", halfW: 0.6, halfL: 0.6, speed: 0, spin: 0, active: false, hp: 0, recoil: 0 });
+      }
+    }
+
+    // Shots: a pair of solid bolts in the exhaust's colour, one from each rail.
+    const bolt = own(new THREE.BoxGeometry(0.09, 0.09, 2.6));
+    for (let i = 0; i < 8; i++) {
+      const pair = new THREE.Group();
+      for (const side of [1, -1]) {
+        const mesh = new THREE.Mesh(bolt, glow);
+        mesh.position.x = 0.52 * CRAFT_SCALE * side;
+        pair.add(mesh);
+      }
+      pair.visible = false;
+      this.scene.add(pair);
+      this.shots.push({ mesh: pair, active: false });
+    }
+    // Impacts: a flat drawn star, small on a hit and large when an alien is defeated.
+    const starShape = new THREE.Shape();
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      const radius = i % 2 ? 0.38 : i % 4 ? 0.8 : 1.15;
+      if (i === 0) starShape.moveTo(radius, 0);
+      else starShape.lineTo(Math.cos(a) * radius, Math.sin(a) * radius);
+    }
+    starShape.closePath();
+    const starGeo = own(new THREE.ShapeGeometry(starShape));
+    for (let i = 0; i < 6; i++) {
+      const mesh = new THREE.Mesh(starGeo, glow);
+      mesh.visible = false;
+      this.scene.add(mesh);
+      this.bursts.push({ mesh, size: 1, age: 0, active: false });
+    }
+  }
+
+  private fireShot() {
+    const shot = this.shots.find((s) => !s.active);
+    if (!shot) return;
+    shot.active = true;
+    shot.mesh.visible = true;
+    shot.mesh.position.set(this.shipX, SHIP_Y - 0.07, SHIP_Z - 2.4);
+    this.fireCooldown = FIRE_INTERVAL;
+    this.fireQueued = false;
+  }
+
+  private burstAt(position: THREE.Vector3, size: number) {
+    const burst = this.bursts.find((b) => !b.active) ?? this.bursts[0];
+    burst.active = true;
+    burst.age = 0;
+    burst.size = size;
+    burst.mesh.visible = true;
+    burst.mesh.position.copy(position);
+    burst.mesh.position.z += 1; // in front of what was hit
+    burst.mesh.rotation.z = Math.random() * Math.PI;
+    burst.mesh.scale.setScalar(size * BURST_STEPS[0]);
+  }
+
+  /** One hit on an alien: it swells, jolts back and loses two tentacles; the last hit defeats it. */
+  private hitAlien(o: Obstacle) {
+    o.hp -= 1;
+    if (o.hp <= 0) {
+      o.active = false;
+      o.mesh.visible = false;
+      this.burstAt(o.mesh.position, 1.5);
+      return;
+    }
+    this.burstAt(o.mesh.position, 0.6);
+    o.recoil = 1 / 12;
+    o.mesh.scale.setScalar(ALIEN_SCALE * 1.3);
+    o.mesh.position.z -= 1.5;
+    const lost = (ALIEN_HITS - o.hp) * 2;
+    o.limbs?.forEach((limb, i) => (limb.visible = i % 3 >= lost / 2));
+  }
+
+  /** Moves the shots and settles what they meet. Runs after the obstacles have moved. */
+  private updateShots(dt: number) {
+    this.fireCooldown = Math.max(0, this.fireCooldown - dt);
+    if (this.phase === "running" && this.fireCooldown === 0 && (this.input.fire || this.fireQueued)) this.fireShot();
+
+    for (const shot of this.shots) {
+      if (!shot.active) continue;
+      const from = shot.mesh.position.z;
+      const to = from - SHOT_SPEED * dt;
+      shot.mesh.position.z = to;
+      // Everything the shot swept past this frame counts, nearest first, so it can't skip through.
+      let hit: Obstacle | null = null;
+      for (const o of this.obstacles) {
+        if (!o.active) continue;
+        const { x, z } = o.mesh.position;
+        if (Math.abs(x - shot.mesh.position.x) > o.halfW + SHOT_HALF_W) continue;
+        if (z + o.halfL < to || z - o.halfL > from + 1) continue;
+        if (!hit || z > hit.mesh.position.z) hit = o;
+      }
+      if (hit?.kind === "drifter") this.hitAlien(hit);
+      else if (hit) this.burstAt(hit.mesh.position, 0.35); // rocks just stop the shot
+      if (hit || to < SHOT_RANGE_Z) {
+        shot.active = false;
+        shot.mesh.visible = false;
+      }
+    }
+
+    for (const burst of this.bursts) {
+      if (!burst.active) continue;
+      burst.age += dt;
+      const step = Math.floor(burst.age * 12);
+      if (step >= BURST_STEPS.length) {
+        burst.active = false;
+        burst.mesh.visible = false;
+      } else {
+        burst.mesh.scale.setScalar(burst.size * BURST_STEPS[step]);
       }
     }
   }
@@ -1502,6 +1650,10 @@ export class GalaxyEngine {
       slot.mesh.position.set(x, SHIP_Y + rand(-0.12, 0.12), z);
     } else {
       slot.speed = rand(70, 170);
+      slot.hp = ALIEN_HITS;
+      slot.recoil = 0;
+      slot.mesh.scale.setScalar(ALIEN_SCALE);
+      slot.limbs?.forEach((limb) => (limb.visible = true));
       slot.spin = 0;
       // Aliens face the player, tentacles streaming back toward the core.
       slot.mesh.rotation.set(0, Math.PI, 0);
@@ -1515,9 +1667,7 @@ export class GalaxyEngine {
         ? "Hull breached."
         : this.phase === "finished"
           ? "You reached the core."
-          : this.autoBoost && this.remaining >= RUN_DISTANCE * 0.75
-            ? "Steer clear of the aliens."
-            : [...MESSAGES].reverse().find((m) => 1 - this.remaining / RUN_DISTANCE >= m.at)?.text ?? "";
+          : [...MESSAGES].reverse().find((m) => 1 - this.remaining / RUN_DISTANCE >= m.at)?.text ?? "";
     return {
       phase: this.phase,
       speed: Math.round(this.speed),
@@ -1653,8 +1803,7 @@ export class GalaxyEngine {
 
     let target = 0;
     if (this.phase === "running") {
-      const boost = this.input.boost || this.autoBoost;
-      target = this.input.brake ? BRAKE_SPEED : boost ? MAX_SPEED : CRUISE_SPEED;
+      target = this.input.brake ? BRAKE_SPEED : this.input.boost ? MAX_SPEED : CRUISE_SPEED;
       this.elapsed += dt;
     } else if (this.phase === "finished") {
       target = MAX_SPEED * 1.4;
@@ -1664,7 +1813,8 @@ export class GalaxyEngine {
     if (this.phase === "crashed") this.speed *= Math.pow(0.15, dt);
 
     // Steering
-    const steer = this.phase === "running" ? (this.input.right ? 1 : 0) - (this.input.left ? 1 : 0) : 0;
+    const keys = (this.input.right ? 1 : 0) - (this.input.left ? 1 : 0);
+    const steer = this.phase === "running" ? THREE.MathUtils.clamp(keys + this.input.steer, -1, 1) : 0;
     const grip = 3.6 + (this.speed / MAX_SPEED) * 2.6;
     this.shipVX += (steer * grip - this.shipVX) * Math.min(1, dt * 7);
     this.shipX = THREE.MathUtils.clamp(this.shipX + this.shipVX * dt, -this.laneLimit, this.laneLimit);
@@ -1686,7 +1836,7 @@ export class GalaxyEngine {
     }
     // Wings fan out on boost and fold back on brake, in held steps (limited animation):
     // a quarter of the way each twelfth of a second, never a smooth glide.
-    const boosting = this.input.boost || this.autoBoost;
+    const boosting = this.input.boost;
     const wingTarget =
       this.phase === "crashed" || (this.phase === "running" && this.input.brake)
         ? WING_POSES.folded
@@ -1741,6 +1891,10 @@ export class GalaxyEngine {
         o.mesh.rotation.y += o.spin * 0.7 * dt;
       }
       if (o.joints) this.swayTentacles(o);
+      if (o.recoil > 0) {
+        o.recoil -= dt;
+        if (o.recoil <= 0) o.mesh.scale.setScalar(ALIEN_SCALE);
+      }
       if (o.mesh.position.z > SHIP_Z + 12 || o.mesh.position.z < SPAWN_Z - 140) {
         o.active = false;
         o.mesh.visible = false;
@@ -1767,6 +1921,7 @@ export class GalaxyEngine {
         this.emitHud();
       }
     }
+    this.updateShots(dt);
     // Blink while recovering
     this.ship.visible = this.invulnerable === 0 || Math.floor(this.invulnerable * 12) % 2 === 0;
 
