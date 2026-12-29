@@ -1,15 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Icon } from "@/components/Icon";
 import { useTheme } from "@/components/ThemeProvider";
 import { browserImageUrl, type CmsEntry, type GalleryImageData } from "@/lib/cms";
-import { albumIds } from "@/lib/data";
-import { fetchAlbumById } from "@/lib/deezer";
 import { describeWeather, type JakartaWeather } from "@/lib/weather";
+import { useNowPlaying } from "./NowPlaying";
 
-type LoadedAlbum = NonNullable<Awaited<ReturnType<typeof fetchAlbumById>>>;
 type OpenSurface = (appId: string, origin?: DOMRect) => void;
 
 const SLIDE_MS = 6000;
@@ -24,46 +22,9 @@ function EmptyArt({ image, label }: { image: string; label: string }) {
   );
 }
 
-/** The first record on the shelf: its cover, with the track and its controls on top. Plays 30 second previews. */
+/** The first record on the shelf: its cover, with the track and its controls on top. */
 function NowPlaying({ onOpen }: { onOpen: OpenSurface }) {
-  const [album, setAlbum] = useState<LoadedAlbum | null>(null);
-  const [track, setTrack] = useState(0);
-  const [playing, setPlaying] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const audioRef = useRef<HTMLAudioElement>(null);
-
-  // Deezer turns requests away now and then: ask again shortly, then each minute until it answers.
-  useEffect(() => {
-    let cancelled = false;
-    let timer = 0;
-    let wait = 3_000;
-    const load = async () => {
-      const found = await fetchAlbumById(albumIds[0]);
-      if (cancelled) return;
-      setAlbum(found);
-      setFailed(!found);
-      if (found) return;
-      timer = window.setTimeout(load, wait);
-      wait = 60_000;
-    };
-    void load();
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-  }, []);
-
-  const songs = album?.songs.filter((song) => song.audioUrl) ?? [];
-  const song = songs[track];
-
-  const play = (index: number) => {
-    const audio = audioRef.current;
-    if (!audio || !songs[index]) return;
-    if (index !== track || !audio.src) audio.src = songs[index].audioUrl;
-    setTrack(index);
-    void audio.play().catch(() => setPlaying(false));
-  };
-  const next = () => play((track + 1) % songs.length);
+  const { album, failed, song, playing, toggle, skip } = useNowPlaying();
 
   return (
     <section className="widget" aria-label="Now playing">
@@ -77,15 +38,14 @@ function NowPlaying({ onOpen }: { onOpen: OpenSurface }) {
             <span className="block truncate font-semibold">{song.title}</span>
             <span className="block truncate" style={{ color: "rgb(255 255 255 / 0.82)" }}>{song.artist || album?.artist}</span>
           </p>
-          <button type="button" className="now-playing-button" aria-label={playing ? "Pause preview" : `Play a preview of ${song.title}`} onClick={() => (playing ? audioRef.current?.pause() : play(track))}>
+          <button type="button" className="now-playing-button" aria-label={playing ? "Pause preview" : `Play a preview of ${song.title}`} onClick={toggle}>
             <Icon name={playing ? "Pause" : "Play"} size={11} className="fill-current" />
           </button>
-          <button type="button" className="now-playing-button" aria-label="Next track" onClick={next}>
+          <button type="button" className="now-playing-button" aria-label="Next track" onClick={() => skip(1)}>
             <Icon name="FastForward" size={12} className="fill-current" />
           </button>
         </div>
       )}
-      <audio ref={audioRef} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={next} />
     </section>
   );
 }
@@ -229,7 +189,7 @@ function Weather() {
 /** The column at the top right: the weather, what is playing and the photos, sized like Mac widgets. */
 export default function DeskWidgets({ onOpen }: { onOpen: OpenSurface }) {
   return (
-    <aside aria-label="Widgets" className="absolute right-4 top-[50px] z-20 hidden w-[336px] grid-cols-2 gap-3 lg:grid">
+    <aside aria-label="Widgets" className="widgets absolute right-4 top-[50px] z-20 hidden w-[336px] grid-cols-2 gap-3 lg:grid">
       <Weather />
       <NowPlaying onOpen={onOpen} />
       <PhotoSlides onOpen={onOpen} />

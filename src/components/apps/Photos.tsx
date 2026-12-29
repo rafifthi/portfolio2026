@@ -2,10 +2,10 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { ImagePlaceholder } from "@/components/term/Term";
-import { AnimatePresence, motion } from "framer-motion";
 import { Icon } from "@/components/Icon";
+import { SidebarRow, SidebarWindow } from "@/components/desk/WindowChrome";
 import { photos } from "@/lib/data";
-import { MobileStack, MobileBackHeader } from "@/components/mobile/MobileStack";
+import { MobileBackHeader } from "@/components/mobile/MobileStack";
 import { browserImageUrl, CmsEntry, GalleryImageData } from "@/lib/cms";
 import { Photo } from "@/lib/types";
 
@@ -86,7 +86,7 @@ function GalleryGrid({
       {items.map((photo) => {
         const favorite = isFavorite(photo);
         return (
-          <article key={photo.id} className={"group relative aspect-square overflow-hidden"} style={{ background: "var(--bg-card)" }}>
+          <article key={photo.id} className="group relative aspect-square overflow-hidden rounded-[10px]" style={{ background: "var(--bg-card)" }}>
             <button type="button" onClick={() => selectPhoto(photo.id)} className="h-full w-full focus-visible:outline-2 focus-visible:outline-offset-[-2px]" style={{ outlineColor: "var(--accent)" }} aria-label={`Open ${photo.title || "photo"}`}>
               <PhotoTile item={photo} />
               {(photo.title || photo.labels.length > 0) && (
@@ -167,42 +167,23 @@ function LibraryNav({
   counts: Record<string, number>;
   selectView: (view: string) => void;
 }) {
-  // Menu rows: the selected one inverts (phosphor fill, screen-coloured text).
-  const itemClass = "flex w-full items-center gap-2 px-2.5 py-2 text-left text-sm";
-  const itemStyle = (active: boolean) => ({
-    background: active ? "var(--select-bg, var(--paper))" : "transparent",
-    color: active ? "var(--select-fg, var(--ink))" : "var(--text-secondary)",
-  });
-
+  const heading = "px-2.5 pb-1 pt-2 text-[11px] font-semibold";
   return (
-    <div data-nav>
-      <div className="mb-2 px-2 text-[11px] font-semibold" style={{ color: "var(--text-tertiary)" }}>Library</div>
-      <button type="button" onClick={() => selectView("all")} className={itemClass} style={itemStyle(activeView === "all")}>
-        <Icon name="Image" size={16} /><span>All Photos</span><span className="ml-auto text-[11px] opacity-60">{counts.all || 0}</span>
-      </button>
-      <button type="button" onClick={() => selectView("favorites")} className={itemClass} style={itemStyle(activeView === "favorites")}>
-        <Icon name="Heart" size={16} className={activeView === "favorites" ? "fill-current" : ""} /><span>Favorites</span><span className="ml-auto text-[11px] opacity-60">{counts.favorites || 0}</span>
-      </button>
-
-      <div className="mb-2 mt-5 px-2 text-[11px] font-semibold" style={{ color: "var(--text-tertiary)" }}>Albums</div>
-      {labels.map((label) => {
-        const view = `album:${label}`;
-        return (
-          <button key={label} type="button" onClick={() => selectView(view)} className={itemClass} style={itemStyle(activeView === view)}>
-            <Icon name="Folder" size={16} /><span className="truncate">{label}</span><span className="ml-auto text-[11px] opacity-60">{counts[view] || 0}</span>
-          </button>
-        );
-      })}
-      {!labels.length && <div className="px-2 py-2 text-xs leading-5" style={{ color: "var(--text-tertiary)" }}>Albums appear after photos are labelled in the CMS.</div>}
-    </div>
+    <>
+      <h3 className={heading} style={{ color: "var(--text-tertiary)" }}>Library</h3>
+      <SidebarRow icon="Image" label="All Photos" count={counts.all || 0} active={activeView === "all"} onClick={() => selectView("all")} />
+      <SidebarRow icon="Heart" label="Favorites" count={counts.favorites || 0} active={activeView === "favorites"} onClick={() => selectView("favorites")} />
+      {labels.length > 0 && <h3 className={`${heading} mt-3`} style={{ color: "var(--text-tertiary)" }}>Albums</h3>}
+      {labels.map((label) => (
+        <SidebarRow key={label} icon="Folder" label={label} count={counts[`album:${label}`] || 0} active={activeView === `album:${label}`} onClick={() => selectView(`album:${label}`)} />
+      ))}
+    </>
   );
 }
 
 export default function Photos({ isMobile = false }: { isMobile?: boolean }) {
   const [selectedPhoto, setSelectedPhoto] = useState<string | null>(null);
-  const [sidebarOpen, setSidebarOpen] = useState(true);
   const [cmsPhotos, setCmsPhotos] = useState<GalleryPhoto[]>([]);
-  const [drawerOpen, setDrawerOpen] = useState(false);
   const [activeView, setActiveView] = useState("all");
   const [favoriteOverrides, setFavoriteOverrides] = useState<Record<string, boolean>>({});
 
@@ -279,70 +260,24 @@ export default function Photos({ isMobile = false }: { isMobile?: boolean }) {
   const selectView = (view: string) => {
     setActiveView(view);
     setSelectedPhoto(null);
-    setDrawerOpen(false);
   };
 
-  if (isMobile) {
-    return (
-      <div className="relative flex h-full min-h-0 flex-col transition-colors duration-300" style={{ background: "var(--bg-app)", color: "var(--text-primary)" }}>
-        <MobileStack pageKey={photo && selectedPhoto ? `detail-${selectedPhoto}` : activeView} depth={photo && selectedPhoto ? 1 : 0}>
-          {photo && selectedPhoto ? (
-            <PhotoDetail photo={photo} favorite={isFavorite(photo)} toggleFavorite={() => toggleFavorite(photo)} close={() => setSelectedPhoto(null)} mobile />
-          ) : (
-            <>
-              <div className="flex h-11 flex-shrink-0 items-center gap-2 border-b px-2" style={{ borderColor: "var(--border-subtle)" }}>
-                <button type="button" onClick={() => setDrawerOpen(true)} className="flex min-h-11 min-w-11 items-center justify-center" style={{ color: "var(--accent)" }} aria-label="Open photo library">
-                  <Icon name="PanelLeft" size={20} />
-                </button>
-                <span className="text-[16px] font-semibold">{activeTitle}</span>
-                <span className="text-sm" style={{ color: "var(--text-tertiary)" }}>{visiblePhotos.length} items</span>
-              </div>
-              <div className="flex-1 overflow-auto overscroll-contain p-1">
-                <GalleryGrid items={visiblePhotos} isFavorite={isFavorite} toggleFavorite={toggleFavorite} selectPhoto={setSelectedPhoto} compact />
-              </div>
-            </>
-          )}
-        </MobileStack>
-
-        <AnimatePresence>
-          {drawerOpen && (
-            <>
-              <motion.button type="button" aria-label="Close photo library" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }} onClick={() => setDrawerOpen(false)} className="absolute inset-0 z-20 bg-black/40" />
-              <motion.div initial={{ x: "-100%" }} animate={{ x: 0 }} exit={{ x: "-100%" }} transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }} className="absolute inset-y-0 left-0 z-30 w-64 overflow-auto px-3 py-4 shadow-2xl" style={{ background: "var(--bg-sidebar)" }}>
-                <LibraryNav activeView={activeView} labels={labels} counts={counts} selectView={selectView} />
-              </motion.div>
-            </>
-          )}
-        </AnimatePresence>
-      </div>
-    );
-  }
-
   return (
-    <div className="flex h-full transition-colors duration-300" style={{ background: "var(--bg-app)", color: "var(--text-primary)" }}>
-      {sidebarOpen && (
-        <aside className="w-52 flex-shrink-0 overflow-auto border-r px-2 py-3" style={{ background: "var(--bg-sidebar)", borderColor: "var(--border-subtle)" }}>
-          <LibraryNav activeView={activeView} labels={labels} counts={counts} selectView={selectView} />
-        </aside>
-      )}
-
-      <div className="relative flex min-w-0 flex-1 flex-col">
-        <div className="flex h-10 flex-shrink-0 items-center gap-3 border-b px-4" style={{ borderColor: "var(--border-subtle)" }}>
-          <button type="button" onClick={() => setSidebarOpen(!sidebarOpen)} className="rounded p-1 transition-colors" style={{ color: "var(--text-tertiary)" }} aria-label={sidebarOpen ? "Hide photo library" : "Show photo library"}>
-            <Icon name={sidebarOpen ? "PanelLeftClose" : "PanelLeft"} size={16} />
-          </button>
-          <span className="text-sm font-medium">{activeTitle}</span>
-          <span className="text-xs" style={{ color: "var(--text-tertiary)" }}>{visiblePhotos.length} items</span>
+    <SidebarWindow
+      label="Photo library"
+      title={activeTitle}
+      subtitle={`${visiblePhotos.length} ${visiblePhotos.length === 1 ? "photo" : "photos"}`}
+      sidebar={<LibraryNav activeView={activeView} labels={labels} counts={counts} selectView={selectView} />}
+    >
+      {photo && selectedPhoto ? (
+        <div className="relative flex h-full flex-col">
+          <PhotoDetail photo={photo} favorite={isFavorite(photo)} toggleFavorite={() => toggleFavorite(photo)} close={() => setSelectedPhoto(null)} mobile={isMobile} />
         </div>
-
-        {photo && selectedPhoto ? (
-          <PhotoDetail photo={photo} favorite={isFavorite(photo)} toggleFavorite={() => toggleFavorite(photo)} close={() => setSelectedPhoto(null)} />
-        ) : (
-          <div className="flex-1 overflow-auto p-4">
-            <GalleryGrid items={visiblePhotos} isFavorite={isFavorite} toggleFavorite={toggleFavorite} selectPhoto={setSelectedPhoto} />
-          </div>
-        )}
-      </div>
-    </div>
+      ) : (
+        <div className="h-full overflow-auto px-5 pb-5 max-sm:px-2 max-sm:pb-2">
+          <GalleryGrid items={visiblePhotos} isFavorite={isFavorite} toggleFavorite={toggleFavorite} selectPhoto={setSelectedPhoto} compact={isMobile} />
+        </div>
+      )}
+    </SidebarWindow>
   );
 }

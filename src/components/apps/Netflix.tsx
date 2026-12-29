@@ -102,7 +102,7 @@ function Shelf({ label, titles, onSelect }: { label: string; titles: NetflixTitl
 }
 
 /** Details: a window of its own over the page, in the same panel style as every window. */
-function DetailModal({ title, isMobile, onClose, onPlay }: { title: NetflixTitle; isMobile: boolean; onClose: () => void; onPlay: () => void }) {
+function DetailModal({ title, onClose, onPlay }: { title: NetflixTitle; onClose: () => void; onPlay: () => void }) {
   useEffect(() => playOpen(), []);
 
   // HomeClient closes the topmost window on Escape; take Escape first so only this closes.
@@ -125,10 +125,10 @@ function DetailModal({ title, isMobile, onClose, onPlay }: { title: NetflixTitle
       aria-modal="true"
       aria-label={title.title}
       data-tone="dark"
-      className={`window-glass relative z-10 flex flex-col overflow-hidden ${isMobile ? "absolute inset-x-0 bottom-0 max-h-[92vh]" : "mx-4 max-h-[86vh] w-full max-w-[760px]"}`}
-      initial={isMobile ? { y: "100%" } : { opacity: 0 }}
-      animate={isMobile ? { y: 0 } : { opacity: 1 }}
-      transition={{ type: "tween", duration: isMobile ? 0.28 : 0.12, ease: "easeOut" }}
+      className="window-glass relative z-10 mx-4 flex max-h-[86dvh] w-full max-w-[760px] flex-col overflow-hidden"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ type: "tween", duration: 0.12, ease: "easeOut" }}
     >
       {/* The standard title bar: controls left, title centred. */}
       <div className="panel-strip grid h-7 flex-shrink-0 grid-cols-[1fr_minmax(0,max-content)_1fr] items-center">
@@ -211,7 +211,7 @@ export default function Netflix({
         {myList.length > 0 && <Shelf label="My list" titles={myList} onSelect={setSelected} />}
       </div>
 
-      {selected && <DetailModal key={selected.id} title={selected} isMobile={isMobile} onClose={() => setSelected(null)} onPlay={handlePlay} />}
+      {selected && <DetailModal key={selected.id} title={selected} onClose={() => setSelected(null)} onPlay={handlePlay} />}
 
       {toast && (
         <div className="pointer-events-none absolute inset-x-0 bottom-6 z-50 flex justify-center" role="status">

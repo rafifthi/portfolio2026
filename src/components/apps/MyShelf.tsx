@@ -2,8 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
-import { albumColor, albums } from "@/lib/data";
+import { albumColor } from "@/lib/data";
 import { fetchAlbumById } from "@/lib/deezer";
+import { useMusicLibrary } from "@/lib/music-library";
 import { posterUrl, type NetflixTitle } from "@/lib/netflix-data";
 import type { Song } from "@/lib/types";
 
@@ -104,6 +105,7 @@ interface MyShelfProps {
  * more about it.
  */
 export default function MyShelf({ movies, series, onOpenApp }: MyShelfProps) {
+  const { albums } = useMusicLibrary();
   const [loaded, setLoaded] = useState<Record<number, LoadedAlbum>>({});
   const [pickedId, setPickedId] = useState<string | null>(null);
   const rowRef = useRef<HTMLUListElement>(null);
@@ -116,7 +118,7 @@ export default function MyShelf({ movies, series, onOpenApp }: MyShelfProps) {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [albums]);
 
   const items = useMemo(() => {
     const records = albums.map<ShelfItem>((album, index) => {
@@ -133,7 +135,7 @@ export default function MyShelf({ movies, series, onOpenApp }: MyShelfProps) {
       };
     });
     return interleave(records, movies.map(fromTitle), series.map(fromTitle));
-  }, [loaded, movies, series]);
+  }, [albums, loaded, movies, series]);
 
   const index = Math.max(0, items.findIndex((item) => item.id === pickedId));
   const picked = items[index];

@@ -4,7 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { useTheme } from "@/components/ThemeProvider";
 import { siteConfig, siteLinks } from "@/lib/site";
-import { SOCIALS } from "@/lib/social-marks";
+import ControlCenter from "./ControlCenter";
+import Toasts from "./Toasts";
+import { useBluetooth } from "./use-bluetooth";
 
 /** The pixel burst from the favicon, on a 40-unit grid. */
 const LOGO =
@@ -17,17 +19,10 @@ interface MenuItem {
   /** Opens a window. */
   opens?: string;
   onSelect?: () => void;
-  /** Present on switches: shows a tick when on. */
-  checked?: boolean;
-  kind?: "switch";
   /** Leaves the menu open, so the result shows. */
   stays?: boolean;
-  /** Only means something with a mouse. */
-  mouse?: boolean;
   /** Starts a new group. */
   divided?: boolean;
-  /** Stands in for the bar's social icons, which phones have no room for. */
-  phone?: boolean;
 }
 
 interface Menu {
@@ -41,13 +36,15 @@ interface MenuBarProps {
   time: string;
   onOpenSurface: (appId: string, origin?: DOMRect) => void;
   onStartTour: () => void;
+  onSearch: () => void;
 }
 
-/** The menu bar: logo, name, Help and Customization on the left; socials, light and the clock on the right. */
-export default function MenuBar({ date, time, onOpenSurface, onStartTour }: MenuBarProps) {
-  const { mode, setMode, sound, setSound, customCursor, setCustomCursor } = useTheme();
+/** The menu bar: logo, name and Help on the left; search, light, settings and the clock on the right. */
+export default function MenuBar({ date, time, onOpenSurface, onStartTour, onSearch }: MenuBarProps) {
+  const { mode, setMode } = useTheme();
   const [open, setOpen] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const bluetooth = useBluetooth();
   const barRef = useRef<HTMLElement>(null);
 
   const trigger = (id: string) => barRef.current?.querySelector<HTMLButtonElement>(`[data-menu="${id}"]`) ?? null;
@@ -59,13 +56,12 @@ export default function MenuBar({ date, time, onOpenSurface, onStartTour }: Menu
       items: [
         { label: `About ${siteConfig.shortName}`, opens: "about" },
         { label: "Resume", opens: "cv" },
-        { label: "New message", opens: "contact", divided: true },
+        { label: "New email", opens: "contact", divided: true },
         {
           label: copied ? "Copied" : "Copy email address",
           stays: true,
           onSelect: () => void navigator.clipboard.writeText(siteLinks.email.replace("mailto:", "")).then(() => setCopied(true), () => {}),
         },
-        ...SOCIALS.map((social, index) => ({ label: social.label, href: social.href, phone: true, divided: index === 0 })),
       ],
     },
     {
@@ -76,14 +72,8 @@ export default function MenuBar({ date, time, onOpenSurface, onStartTour }: Menu
         { label: "How this site works", opens: "readme" },
       ],
     },
-    {
-      id: "customization",
-      label: "Customization",
-      items: [
-        { label: "Sound effects", kind: "switch", checked: sound, stays: true, onSelect: () => setSound(!sound) },
-        { label: "Custom cursor", kind: "switch", checked: customCursor, stays: true, mouse: true, onSelect: () => setCustomCursor(!customCursor) },
-      ],
-    },
+    // Opens the settings instead of a list.
+    { id: "settings", label: "Settings", items: [] },
   ];
 
   const reveal = (id: string | null) => {
@@ -93,21 +83,32 @@ export default function MenuBar({ date, time, onOpenSurface, onStartTour }: Menu
 
   // Moves into the menu that just opened.
   useEffect(() => {
-    if (open) barRef.current?.querySelector<HTMLElement>('[role^="menuitem"]')?.focus({ preventScroll: true });
+    if (open) barRef.current?.querySelector<HTMLElement>('[role="menuitem"], .control-center button')?.focus({ preventScroll: true });
   }, [open]);
 
   useEffect(() => {
     if (!open) return;
     const outside = (event: PointerEvent) => {
-      if (!barRef.current?.contains(event.target as Node)) setOpen(null);
+      // Putting a notification away leaves the settings open.
+      if (!barRef.current?.contains(event.target as Node) && !(event.target as Element).closest(".toasts")) setOpen(null);
+    };
+    // Search opens over the bar.
+    const search = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") setOpen(null);
     };
     window.addEventListener("pointerdown", outside);
-    return () => window.removeEventListener("pointerdown", outside);
+    window.addEventListener("keydown", search);
+    return () => {
+      window.removeEventListener("pointerdown", outside);
+      window.removeEventListener("keydown", search);
+    };
   }, [open]);
 
   const onKeyDown = (event: React.KeyboardEvent) => {
     if (!open) return;
-    const items = [...(barRef.current?.querySelectorAll<HTMLElement>('[role^="menuitem"]') ?? [])].filter((item) => item.offsetParent);
+    // The settings are a panel: Tab moves through it and its sliders use the arrows.
+    if (open === "settings" && event.key !== "Escape") return;
+    const items = [...(barRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])].filter((item) => item.offsetParent);
     const at = items.indexOf(document.activeElement as HTMLElement);
     const step = (by: number) => items[(at + by + items.length) % items.length]?.focus();
     const beside = (by: number) => {
@@ -140,12 +141,15 @@ export default function MenuBar({ date, time, onOpenSurface, onStartTour }: Menu
   };
 
   const renderMenu = (menu: Menu, face: React.ReactNode, className: string) => (
-    <div className="relative">
+    // The settings hang from the bar's right end, not from their icon.
+    <div className={menu.items.length > 0 ? "relative" : undefined}>
       <button
         type="button"
         data-menu={menu.id}
-        aria-haspopup="menu"
+        aria-haspopup={menu.items.length > 0 ? "menu" : "dialog"}
         aria-expanded={open === menu.id}
+        aria-label={menu.items.length > 0 ? undefined : menu.label}
+        title={menu.items.length > 0 ? undefined : menu.label}
         onClick={() => reveal(open === menu.id ? null : menu.id)}
         onPointerEnter={(event) => {
           if (open && open !== menu.id && event.pointerType === "mouse") reveal(menu.id);
@@ -154,13 +158,15 @@ export default function MenuBar({ date, time, onOpenSurface, onStartTour }: Menu
       >
         {face}
       </button>
-      {open === menu.id && (
+      {open === menu.id && menu.items.length === 0 && (
+        <ControlCenter bluetooth={bluetooth} />
+      )}
+      {open === menu.id && menu.items.length > 0 && (
         <div className="menu-panel">
           <div role="menu" aria-label={menu.label}>
             {menu.items.map((item) => {
               const content = (
                 <>
-                  {item.kind && <span className="flex w-4 flex-shrink-0">{item.checked && <Icon name="Check" size={13} />}</span>}
                   <span className="flex-1">{item.label}</span>
                   {item.href && <Icon name="ArrowUpRight" size={12} />}
                 </>
@@ -169,8 +175,6 @@ export default function MenuBar({ date, time, onOpenSurface, onStartTour }: Menu
                 className: "menu-item",
                 tabIndex: -1,
                 "data-divided": item.divided || undefined,
-                "data-mouse": item.mouse || undefined,
-                "data-phone": item.phone || undefined,
               };
               return item.href ? (
                 <a key={item.label} role="menuitem" href={item.href} target="_blank" rel="noopener noreferrer" onClick={() => choose(item, menu)} {...shared}>
@@ -178,10 +182,9 @@ export default function MenuBar({ date, time, onOpenSurface, onStartTour }: Menu
                 </a>
               ) : (
                 <button
-                  key={item.onSelect && item.stays && !item.kind ? "copy" : item.label}
+                  key={item.stays ? "copy" : item.label}
                   type="button"
-                  role={item.kind ? "menuitemcheckbox" : "menuitem"}
-                  aria-checked={item.kind ? item.checked : undefined}
+                  role="menuitem"
                   onClick={() => choose(item, menu)}
                   {...shared}
                 >
@@ -195,7 +198,7 @@ export default function MenuBar({ date, time, onOpenSurface, onStartTour }: Menu
     </div>
   );
 
-  const [nameMenu, helpMenu, customizationMenu] = menus;
+  const [nameMenu, helpMenu, settingsMenu] = menus;
   const night = mode === "night";
 
   return (
@@ -212,24 +215,21 @@ export default function MenuBar({ date, time, onOpenSurface, onStartTour }: Menu
           "flex h-[26px] items-center gap-3 whitespace-nowrap px-2 font-bold"
         )}
         {renderMenu(helpMenu, helpMenu.label, "h-[26px] px-2 sm:px-2.5")}
-        {renderMenu(customizationMenu, customizationMenu.label, "h-[26px] px-2 sm:px-2.5")}
       </div>
       <div className="flex flex-shrink-0 items-center gap-0.5">
-        {SOCIALS.map((social) => (
-          <a key={social.label} href={social.href} target="_blank" rel="noopener noreferrer" aria-label={social.label} title={social.label} className="ink-control bar-icon hidden sm:flex">
-            <svg aria-hidden width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-              <path d={social.mark} />
-            </svg>
-          </a>
-        ))}
+        <button type="button" data-tour="search" aria-label="Spotlight search" title="Spotlight search (⌘K)" onClick={onSearch} className="ink-control bar-icon flex">
+          <Icon name="Search" size={16} />
+        </button>
         <button type="button" data-tour="light" aria-label={night ? "Switch to day" : "Switch to night"} title={night ? "Switch to day" : "Switch to night"} onClick={() => setMode(night ? "day" : "night")} className="ink-control bar-icon flex">
           <Icon name={night ? "Sun" : "Moon"} size={16} className="fill-current" />
         </button>
+        {renderMenu(settingsMenu, <Icon name="SlidersHorizontal" size={16} />, "bar-icon flex")}
         <p className="flex gap-2.5 pl-2 pr-1 tabular-nums" title="Jakarta time" suppressHydrationWarning>
           <span className="hidden sm:inline">{date}</span>
           <time>{time || "--.--"}</time>
         </p>
       </div>
+      <Toasts toasts={bluetooth.toasts} onClose={bluetooth.dismiss} />
     </header>
   );
 }

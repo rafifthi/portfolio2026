@@ -10,6 +10,7 @@ const albumCache = new Map<string, {
   artist: string;
   title: string;
   year: string;
+  genre: string;
   cover: string;
   songs: Song[];
 } | null>();
@@ -34,6 +35,7 @@ function mapTrack(t: any): Song {
     duration: formatDuration(t.duration),
     track: t.track_position || 0,
     audioUrl: t.preview || "",
+    album: t.album?.title || undefined,
     cover: t.album?.cover_big || t.album?.cover_medium || t.album?.cover || undefined,
   };
 }
@@ -99,6 +101,8 @@ export async function fetchPlaylistById(playlistId: number): Promise<{
       return null;
     }
     const data = await res.json();
+    // Deezer answers 200 for what it cannot find or will not give now.
+    if (data.error) return null;
     const pl = {
       title: data.title || "",
       cover: data.picture_xl || data.picture_big || data.picture_medium || "",
@@ -118,6 +122,7 @@ export async function fetchAlbumById(deezerId: number): Promise<{
   artist: string;
   title: string;
   year: string;
+  genre: string;
   cover: string;
   songs: Song[];
 } | null> {
@@ -132,10 +137,13 @@ export async function fetchAlbumById(deezerId: number): Promise<{
       return null;
     }
     const data = await res.json();
-    const album: { artist: string; title: string; year: string; cover: string; songs: Song[] } = {
+    // Deezer answers 200 for what it cannot find or will not give now.
+    if (data.error) return null;
+    const album: { artist: string; title: string; year: string; genre: string; cover: string; songs: Song[] } = {
       artist: data.artist?.name || "",
       title: data.title || "",
       year: data.release_date ? data.release_date.substring(0, 4) : "",
+      genre: data.genres?.data?.[0]?.name || "",
       cover: data.cover_xl || data.cover_big || data.cover_medium || "",
       songs: (data.tracks?.data || []).map((t: any, i: number) => mapTrack({ ...t, track_position: t.track_position || i + 1 })),
     };

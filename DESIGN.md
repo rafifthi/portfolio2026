@@ -4,7 +4,7 @@ description: The portfolio of a UX designer and product engineer, laid out as a 
 colors:
   sky-top: "#1565c4"
   sky-deep: "#2a76cf"
-  sky-horizon: "#d9edfd"
+  sky-horizon: "#86bbec"
   sky-ink: "#ffffff"
   ground: "#f8f8f8"
   window: "#ffffff"
@@ -18,6 +18,8 @@ colors:
   accent-on: "#ffffff"
   bright-blue: "#00aaff"
   selection: "#77ccff"
+  strong-blue: "#2563eb"
+  note-amber: "#ffb300"
   close-red: "#ff5555"
   zoom-green: "#22cc44"
   night-sky-top: "#06090f"
@@ -66,13 +68,15 @@ typography:
     fontSize: "11px"
     fontWeight: 500
 rounded:
-  control: "7px"
-  window: "12px"
-  widget: "22px"
-  dock: "22px"
+  control: "10px"
+  sidebar: "16px"
+  window: "24px"
+  widget: "24px"
+  dock: "24px"
+  panel: "28px"
 spacing:
   widget-gap: "12px"
-  dock-gap: "8px"
+  dock-gap: "10px"
   window-inset: "26px"
 components:
   menu-bar:
@@ -84,18 +88,18 @@ components:
     textColor: "{colors.text}"
     rounded: "{rounded.window}"
   title-bar:
-    backgroundColor: "{colors.sidebar}"
+    backgroundColor: "{colors.window}"
     textColor: "{colors.text}"
     height: "44px"
   widget:
-    backgroundColor: "rgb(43 49 61 / 0.46)"
+    backgroundColor: "rgb(52 92 166 / 0.4)"
     textColor: "{colors.sky-ink}"
     rounded: "{rounded.widget}"
     width: "336px"
   dock:
-    backgroundColor: "rgb(43 49 61 / 0.46)"
+    backgroundColor: "rgb(52 92 166 / 0.4)"
     rounded: "{rounded.dock}"
-    height: "75px"
+    height: "64px"
   button-default:
     backgroundColor: "{colors.accent-fill}"
     textColor: "{colors.accent-on}"
@@ -115,31 +119,34 @@ on a wallpaper, windows with a title bar, widgets, a Dock. Parinaz Kassemi's
 portfolio supplies the proportions and the mood: few things, all in one view,
 realistic objects in place of app icons, a grainy gradient behind them. Andreas
 Kruszakin's portfolio (andreas.vision) supplies the colour and the type: black on
-white, sky blue, a grotesque for everything and one large italic serif.
+white, sky blue, a grotesque for everything and one large italic serif. Chris Gu's
+gucduck.com supplies how the Mac parts are built: corner sizes, glass, the Notes
+layout, the settings tiles, Spotlight and Apps.
 
 What each source decides:
 
 | From macOS | From Parinaz | From Andreas | Ours |
 | --- | --- | --- | --- |
-| Menu bar, title bar, window buttons, Dock, help button | 38px bar, 103px objects four to a row, 75px Dock, grainy sky | Black, white and greys, sky blue, Geist, the italic title, black pill buttons | The eight objects, one click to open, day and night, the case studies |
+| Menu bar, title bar, window buttons, Dock, help button | 38px bar, 103px objects four to a row, grainy sky | Black, white and greys, sky blue, Geist, the italic title, black pill buttons | The eight objects, one click to open, day and night, the case studies |
 
 Principles:
 
 1. **Everything is one click away.** One click opens, not two. Nothing is nested
    deeper than a window.
-2. **One window at a time.** The desktop dims and blurs behind it.
+2. **One window at a time.** The desktop stays live behind it, so the Dock and the
+   menu bar switch what is open. Only dialogs and the game cover it, on a phone too.
 3. **The chrome is quiet, the work is loud.** Colour belongs to the objects, the
    covers and the case images.
 4. **Controls that look real are real.** A window button that does nothing is
-   shown grey, as macOS shows it.
+   shown grey, as macOS shows it. The one joke is the pair of devices in the settings.
 
 It borrows Mac conventions. It does not pretend to be a Mac: no Apple logo, no
-fake system dialogs, no copied Apple icons.
+fake system dialogs. The Dock and Apps icons are the exception, see App icons below.
 
 ## Colors
 
 **Sky.** One vertical gradient with a fine still grain. It stays a deep blue until two
-thirds of the way down, then opens to a pale horizon behind the Dock. Everything
+thirds of the way down, then lightens behind the Dock. Everything
 written on the sky or on glass is white (`sky-ink`), day and night, so the blue behind
 the icon names must keep 4.5:1 against white.
 
@@ -150,14 +157,16 @@ bar; the first visit follows the system setting.
 **Black does the work, blue is the air.** The one default button in a window is a
 black pill (white at night): `accent-fill`, lettered in `accent-on`. `accent` blue is
 for links, focus rings and progress. Bright blue (`#00aaff`) is too light for
-text on white: use it only as a fill or a dot. Selected rows are a soft grey.
+text on white: use it only as a fill or a dot. Selected rows are a soft grey. Two exceptions carry
+meaning: `strong-blue` under white text for the chosen Spotlight row and sent
+messages, and `note-amber` under black text for the open note.
 
 **Windows.** White on `ground`, true neutral greys with no tint: `#f8f8f8`,
 `#cacaca`, `#9b9b9b`, `#646464`, `#333333`. By day `#646464` is the lightest grey
 allowed for text.
 
-**Always dark.** Music, Watchlist and Core Run keep a dark palette in both modes,
-because covers and film stills are the content.
+**Always dark.** Watchlist and Core Run keep a dark palette in both modes, because
+film stills are the content. Everything else, Music included, follows the mode.
 
 In code the tokens keep older names: `--ink` is `ground`, `--ink-panel` is
 `window`, `--paper` is `text`, `--signal` is `accent`.
@@ -186,13 +195,16 @@ Sizes are fixed pixels; only the gaps follow the window.
 
 | Element | Desktop | Phone |
 | --- | --- | --- |
-| Menu bar | 38px high, 13px text | same; socials move into the name menu |
+| Menu bar | 38px high, 13px text | same, without the date; Help goes under 360px |
 | Object | 103px picture, 116px cell, 11px label | 64px picture |
-| Object grid | 4 columns, one every 12.1vw, a row every 21.5vh | 3 columns |
+| Object grid | 4 columns, one every 12.1vw, a row every 21.5vh | 2 columns, beside the Dock |
 | Widgets | 336px column, top right: one wide over two 162px squares, 12px gaps | hidden (below 1024px) |
-| Dock | 75px high, 48px tiles, 8px gaps | 36px tiles |
-| Help button | 44px, bottom right | 44px, above the Dock |
-| Window | set per window, 24px clear of the edges at least | bottom sheet, 92% high |
+| Dock | 64px high, 48px icons, 10px gaps | stands at the left edge, 58px wide, icons 30 to 42px by screen height |
+| Help button | 44px, bottom right | 44px, bottom right |
+| Window | set per window, between the menu bar and the Dock | the same window: 20px from the sides (12px under 350px), two thirds of the screen high at most, floating over the Dock |
+| Settings | 336px at the right, over the widgets' place, tiles 12px apart | the same, 10px from the edges at least |
+| Spotlight | 680px wide, 14% from the top | full width |
+| Apps | 668 by 540px, 52px icons | a window, 3 icons to a row |
 
 ## Elevation & Depth
 
@@ -200,43 +212,108 @@ Four levels, each with its own cue:
 
 1. **Sky:** flat, grain only.
 2. **Objects:** a contact shadow cast by the render itself.
-3. **Glass** (widgets, menus, Dock, help button), after iOS 27. One smoky neutral fill
-   for all of them over `blur(28px)`, with white text in both modes. A dark hairline
-   outside sets it apart, and a bright rim, strongest at the top left, gives it an
-   edge. Menus are denser. The Dock and help button sit on the pale horizon, so their
-   fill is tinted (`--glass-low`) to look the same as the widgets do on the blue. The menu bar has no glass: it is clear.
-   With Reduce Transparency or Increase Contrast it turns solid. Only for things that
-   sit directly on the sky. Never inside a window.
-4. **Windows:** opaque, a hairline ring and one long shadow. Behind them the
-   desktop is dimmed and blurred by 8px.
+3. **Glass.** Two kinds.
+   - *Sky* (`--glass`), white text: widgets, Dock, menus, settings tiles. See-through
+     blue by day and grey at night, `blur(20px) saturate(1.25)`, with a thin bright rim. The same
+     fill for all. When a window is open, menus and settings get denser
+     (`--glass-menu`), because white text may then sit over a white window.
+   - *Light* (`--glass-light`, dark at night), window text: Apps and Spotlight.
+   The menu bar has no glass: it is clear. With Reduce Transparency or Increase
+   Contrast all of it turns solid. Never inside a window.
+4. **Windows:** opaque, a hairline ring and one long shadow.
 
 Shadows are soft and neutral, or tinted by the sky when they fall on it.
 
 ## Shapes
 
-Corners grow with the object: pill-shaped main buttons, 7px small controls, 12px windows, 13px
-menus, 22px widgets and Dock. Round is for window buttons, swatches, play and help. On a
-phone, sheets round their top corners by 18px.
+Corners grow with the object and nest: 8 to 10px rows, 14px Spotlight rows, 16px sidebars
+and menus, 24px windows, widgets and Dock, 28px Apps and Spotlight. Settings tiles are
+pills or 22 to 26px. App icons round by 23% of their size. Main buttons are pills. Windows
+keep all four corners on a phone.
 
 ## Components
 
 **Menu bar** (`MenuBar.tsx`). Today's Mac bar: clear, straight on the sky.
 
-- *Left:* the pixel-burst logo with the name in bold (About, Resume, New message, Copy
-  email address), Help (Show me around, How this site works), then Customization
-  (Sound effects, Custom cursor).
-- *Right:* social icons, a moon or sun that switches the light, then Jakarta's date and
-  time, "Tue 29 Dec 17.54". Icons dim on hover; no box behind them.
+- *Left:* the pixel-burst logo with the name in bold (About, Resume, New email, Copy
+  email address), Help (Show me around, How this site works).
+- *Right:* search, a moon or sun that switches the light, the sliders that
+  open the settings, then Jakarta's date and
+  time, "Tue 29 Dec 17.54". Icons dim on hover; no box behind them. Social links are in
+  Apps, not here.
 
 White text in both modes. Never Apple's logo.
 
 A click opens a menu, moving along the bar switches menus, arrow keys and Escape
 work as on a Mac.
 
-**About** (`AboutRafif.tsx`). One narrow column: a round portrait (initials until
-the CMS has a photo), name, role, a rule, then plain paragraphs.
+**Settings** (`ControlCenter.tsx`). Tiles after the Mac's Control Center: Bluetooth and
+Night, now playing with previous, play and next (the same player as the widget,
+`NowPlaying.tsx`), the devices, brightness (40% at the least, so the slider can always
+be found) and volume, with the window sound as a round button at its end. Night,
+brightness, volume and the window sound are remembered. The widgets step aside while it is open.
 
-**Say hi** (`SayHi.tsx`, `api/message`). An email that is already started: To, From,
+*Devices* (`use-bluetooth.ts`) are a joke: Nothing Headphone (1) and Noir Ragnarok go
+Connect, Connecting…, Connected, and connect to nothing. The help note says so. Bluetooth
+off drops both. Each change posts a notification (`Toasts.tsx`) at the top right: light
+glass, 352px, icon, "Bluetooth", the device and one dry line. It leaves after 5 seconds,
+waits while pointed at, and can be put away.
+
+**Resume** (`CV.tsx`, `src/lib/resume.ts`). After Parinaz Kassemi's: a sheet of paper on a
+grey desk, section names right-aligned at the left, company in black and role in grey,
+19px over 12px, one sentence per job. Text comes from the PDF, which opens from the link
+under the sheet. On a phone the names sit above their sections.
+
+**Spotlight** (`Spotlight.tsx`). The magnifier, ⌘K or Ctrl K. Finds apps, notes, case
+studies (once unlocked), albums, films, tools and the questions Messages answers. The
+best match comes first, then four at most of each kind. Arrows move, Return opens.
+
+**Dock** (`Dock.tsx`, `src/lib/apps.ts`). Finder, Mail, Messages, Notes, Photos, Apps,
+then Trash behind a divider. An icon rises on hover and shows its name; a dot marks the
+open one.
+
+**App icons** (`AppIcon.tsx`, `public/app-icons`). A light and a dark one for each app,
+144px, switched with day and night. They come from macosicons.com, where people upload
+icon art. Light: mostly jilou2023's macOS Golden Gate set, Notes by w1xced. Dark: mostly
+kingkwahli's iOS 18 Dark set, Finder by mrmaziz, Apps by itsdenji777, Games by appmaker,
+TV by shutupshivam, GitHub by cannotcollide. The designs belong to Apple and the other
+brands. Things already on the desktop (folder, shelf, resume) use their own picture on a
+plain tile.
+
+**Apps** (`Apps.tsx`). Everything that opens, social links and each case study included, in
+alphabetical order with a search field. Each case study has
+its own icon, with a small padlock while locked: the CMS Finder icon if there is one, then
+the artwork in `public/app-icons/case-*` (Lumona and Digital Invitation from the earlier
+site, Siti Khadija drawn for this one), then its initials on a colour taken from its name.
+The folder stands only for the Case Studies group.
+
+**Finder** (`Finder.tsx`). Desktop, Case Studies, Applications, Tools I Use and Trash, as
+a list or icons. One click opens. No invented sizes or dates, Trash aside.
+
+**Trash** (`Trash.tsx`). Jokes: files that never existed, why each was thrown
+away, and silly sizes (`TRASH`). Nothing about real work or people. On a phone the reason sits under the name.
+
+**Messages** (`Messages.tsx`, `src/lib/answers.ts`). Answers set questions using only what
+the site already says, and is labelled as automatic. Anything else can be sent on as an
+email. It never pretends that someone is typing.
+
+**Notes** (`Notes.tsx`). Three columns: folders, the notes in one, the note. Labels,
+headings and lists are set from the plain text in the CMS.
+
+**Sidebar windows** (`WindowChrome.tsx`). Notes, Photos, Music and Finder share a frame: a
+sidebar 8px inside the window that holds the window buttons and can be hidden, and a
+60px toolbar with the title. On a phone the sidebar starts hidden, slides over the
+window and closes when a row is picked. Notes then shows the list, and the note on its own page.
+
+**Music** (`Music.tsx`). Albums and playlists from Deezer, played as short previews. The
+layout follows Apple Music: a large cover beside the title, Play and Shuffle; ruled song rows, with an artist
+column in playlists; a glass player pill over the list. Red (`--music`) marks what is
+chosen or pressable, here only. No Home, Radio, lyrics or downloads: nothing that would not work. Starting one player pauses the other (`exclusive-audio.ts`).
+
+**About** (`AboutRafif.tsx`). One narrow column: a round portrait (`avatar-memoji.webp`, drawn
+after a photo in the style of a memoji, source `avatar-memoji.svg`, until the CMS has a photo; Mail and Messages show it too, but the app icon stays the macOS profile one), name, role, a rule, then plain paragraphs.
+
+**Mail** (`SayHi.tsx`, `api/message`). An email that is already started: To, From,
 the message, Cancel and Send Email. It sends through Resend when `RESEND_API_KEY`
 is set; otherwise it opens the visitor's own mail app with the text filled in. A
 draft survives closing the window.
@@ -264,9 +341,9 @@ shrinks back into it.
 - Red closes. Green fills the screen and back. The middle one is grey: there is
   nothing to minimise to. Symbols appear when the pointer is over the buttons.
 - The title bar drags the window; its double click is the same as green.
-- Escape and a click on the desktop also close it.
-- On a phone it is a sheet: a grabber, the title, a round close button, drag down
-  to put away.
+- Escape and a click on the wallpaper also close it.
+- A phone gets the same window, smaller, never a bottom sheet. The desktop stays
+  visible and live around it, and the window buttons get larger touch areas.
 - The password prompt is a dialog, not a window: no title bar, Cancel and Unlock.
 
 The open window is kept in the address as `?view=<id>`, so Back from a case
@@ -284,13 +361,9 @@ headings. The cover and the photos fill their tile to the edge.
   pointed at or focused, and holds still under reduced motion. Opens Photos. Without a
   database (local development) the gallery is read from the site in `CMS_SOURCE_URL`.
 
-**Dock** (`Desk.tsx`, tools in `src/lib/desk.ts`). The tools used, not a launcher.
-No caption above it.
-A tile rises a little on hover and shows its name above.
-
-**Guided tour** (`Tour.tsx`). The question mark at the bottom right. Six tips point
-at the objects, the case studies, the shelf, the game, the light switch and
-the Dock, one at a time, with the rest dimmed. It never starts by itself. Arrow
+**Guided tour** (`Tour.tsx`). The question mark at the bottom right. Seven tips point
+at the objects, the case studies, the shelf, the game, the light switch,
+search and the Dock, one at a time, with the rest dimmed. It never starts by itself. Arrow
 keys move, Escape ends it, and focus returns to the button. Tips find their target
 by its `data-tour` name.
 
@@ -301,8 +374,10 @@ below. Under a rule: about it on the left, previews or cast on the right.
 **Case studies.**
 
 - *Locked* (`src/lib/case-access.ts`): one password for all, `CASE_PASSWORD` in the
-  environment, checked on the server. Until it is given, no case title or text
-  reaches the browser.
+  environment, checked on the server. Until it is given, only each case's
+  name, icon and address reach the browser, for its icon in Apps. Opening one from Apps or
+  Spotlight asks for the password in the same dialog as the folder, over the desktop, then goes on
+  to that case. Only a direct link to a case shows the prompt on its own page.
 - *Shelf* (`WorkShelf.tsx`): grouped by the CMS `category`. Hover lifts the
   thumbnail and slides up role and date.
 - *Page* (`CasePage.tsx`): a full page, not a window, for reading. The thumbnail
@@ -325,11 +400,13 @@ travels. `prefers-reduced-motion` stops tilt, loops and travel.
   study.
 - **Do** keep one default (black) button per window.
 - **Do** write what a control does: "Unlock", "Show me around".
-- **Do** check text on glass against the darkest and the lightest part of the sky.
+- **Do** check text on glass against the sky and against a white window.
 - **Don't** add points, levels, badges or streaks.
 - **Don't** put glass inside a window, or a card inside a card.
+- **Don't** add a control that does nothing. The two devices are the only joke.
+- **Don't** use a bottom sheet.
 - **Don't** set headings in capitals, or put a small label above a heading.
 - **Don't** use a second accent colour.
 - **Don't** use the italic serif for body text, buttons or more than one title. Status red and green are for status.
-- **Don't** use Apple's logo, app icons or San Francisco files.
+- **Don't** use Apple's logo or San Francisco files.
 - **Don't** open two windows at once or start the tour unasked.

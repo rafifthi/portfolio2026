@@ -7,7 +7,7 @@ import type { TOOL_MARKS } from "./tool-marks";
  * Information architecture for the home desk.
  *
  * Everything sits on one surface, one click away: the work, the CV, notes, the
- * personal things and the arcade. An object either opens a surface (a sheet of
+ * personal things and the arcade. An object either opens a surface (a window of
  * paper, a notebook, a screen) or starts the game.
  */
 
@@ -39,7 +39,7 @@ export function deskObjects(content: { about: AboutData; wife: WifeData }): Desk
   const wifeName = content.wife.name || "Wife";
   return [
     { id: "work", label: "Case Studies", description: "Open the case studies", image: "/objects/folder.svg", action: { type: "surface", appId: "work" } },
-    { id: "notes", label: "Notebook", description: "Open the notebook: career, education and loose notes", image: "/objects/notebook.webp", action: { type: "surface", appId: "notes" } },
+    { id: "notes", label: "Notes", description: "Open Notes: career, education and loose notes", image: "/objects/notebook.webp", action: { type: "surface", appId: "notes" } },
     { id: "shelf", label: "My Shelf", description: "Open my shelf: music, films and series", image: "/objects/shelf.webp", action: { type: "surface", appId: "shelf" } },
     { id: "cv", label: "Resume", description: "Read the CV", image: "/objects/resume.webp", action: { type: "surface", appId: "cv" } },
     { id: "contact", label: "Contact", description: "Write me a message", image: "/objects/envelope.webp", action: { type: "surface", appId: "contact" } },
@@ -55,7 +55,7 @@ export function deskObjects(content: { about: AboutData; wife: WifeData }): Desk
   ];
 }
 
-/** Tools in the tray at the foot of the desk. Display only. */
+/** The tools in use, listed in Finder. */
 export interface DeskTool {
   id: "figma" | keyof typeof TOOL_MARKS;
   name: string;
@@ -94,6 +94,26 @@ export interface ShelfGroup {
 function metaValue(entry: CmsEntry<PortfolioEntryData>, ...labels: string[]) {
   const wanted = labels.map((label) => label.toLowerCase());
   return entry.data.meta?.find((item) => wanted.includes(item.label.trim().toLowerCase()))?.value;
+}
+
+/** A case as an icon in Apps. This much is sent even while the cases are locked. */
+export interface CaseShortcut {
+  /** `case-` and the slug, which also picks the icon (see AppIcon). */
+  id: string;
+  title: string;
+  /** The case's page, which asks for the password itself. */
+  href: string;
+  icon?: string;
+}
+
+export function caseShortcuts(entries: CmsEntry<PortfolioEntryData>[]): CaseShortcut[] {
+  return entries.map((entry) => ({
+    id: `case-${caseSlug(entry, entries)}`,
+    title: entry.data.title || entry.title,
+    href: `/work/${caseSlug(entry, entries)}`,
+    // The CMS decides; AppIcon has artwork or initials for the rest.
+    icon: browserImageUrl(entry.data.finderIcon || "") || undefined,
+  }));
 }
 
 /** Cases clustered by their group (the CMS `category`); ungrouped ones come last. */

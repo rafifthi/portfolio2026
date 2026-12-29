@@ -1,6 +1,6 @@
 import type { NotionBlock } from "./types";
 
-export type CmsEntryType = "gallery" | "notes" | "portfolio" | "about" | "wife" | "netflix";
+export type CmsEntryType = "gallery" | "notes" | "portfolio" | "about" | "wife" | "netflix" | "music";
 export type CmsStatus = "draft" | "published";
 
 export interface CmsEntry<TData = unknown> {
@@ -134,6 +134,14 @@ export interface NetflixTitleData {
   backdrop: string;
 }
 
+/** A record or a playlist. The entry's title is what the site calls it. */
+export interface MusicData {
+  kind: "album" | "playlist";
+  /** Covers and songs are read from Deezer with this. */
+  deezerId: number;
+  artist?: string;
+}
+
 export interface CmsEntryInput<TData = unknown> {
   type: CmsEntryType;
   slug: string;
@@ -143,7 +151,7 @@ export interface CmsEntryInput<TData = unknown> {
   data: TData;
 }
 
-export const CMS_TYPES: CmsEntryType[] = ["gallery", "notes", "portfolio", "about", "wife", "netflix"];
+export const CMS_TYPES: CmsEntryType[] = ["gallery", "notes", "portfolio", "about", "wife", "netflix", "music"];
 
 /** Entry types that may only exist once — edited through their own module. */
 export const SINGLETON_CMS_TYPES: CmsEntryType[] = ["about", "wife"];

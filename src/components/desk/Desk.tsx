@@ -3,12 +3,14 @@
 import { useEffect, useState } from "react";
 import { useTheme } from "@/components/ThemeProvider";
 import type { AboutData } from "@/lib/cms";
-import { DESK_TOOLS, type DeskObjectData } from "@/lib/desk";
+import type { AppAction, AppData } from "@/lib/apps";
+import type { DeskObjectData } from "@/lib/desk";
 import { siteConfig } from "@/lib/site";
 import DeskObject from "./DeskObject";
 import DeskWidgets from "./DeskWidgets";
+import Dock from "./Dock";
 import MenuBar from "./MenuBar";
-import ToolMark from "./ToolMark";
+import { NowPlayingProvider } from "./NowPlaying";
 
 function useJakartaClock() {
   const [now, setNow] = useState({ time: "", date: "" });
@@ -31,22 +33,38 @@ interface DeskProps {
   onOpen: (object: DeskObjectData, origin: DOMRect) => void;
   onOpenSurface: (appId: string, origin?: DOMRect) => void;
   onStartTour: () => void;
+  apps: AppData[];
+  /** The window that is open. */
+  openId: string | null;
+  onLaunch: (action: AppAction, origin?: DOMRect) => void;
+  onSearch: () => void;
+  /** Puts the open window away. */
+  onDismiss: () => void;
 }
 
 /**
  * The home screen: a Mac desktop, everything on it one click away. Sizes are fixed
  * pixels and only the spacing follows the window: a 38px bar, 103px objects four
- * to a row, a 336px widget column and a 75px Dock with 48px tools.
+ * to a row, a 336px widget column and a 64px Dock with 48px icons. On a phone the
+ * Dock stands at the left edge and the objects are two to a row beside it.
  */
-export default function Desk({ about, objects, casesLocked, onOpen, onOpenSurface, onStartTour }: DeskProps) {
+export default function Desk({ about, objects, casesLocked, onOpen, onOpenSurface, onStartTour, apps, openId, onLaunch, onSearch, onDismiss }: DeskProps) {
   const { motionPaused: still } = useTheme();
   const { time, date } = useJakartaClock();
 
   return (
-    <div className="desk relative flex min-h-dvh flex-col">
-      <MenuBar date={date} time={time} onOpenSurface={onOpenSurface} onStartTour={onStartTour} />
+    <div
+      className="desk relative flex min-h-dvh flex-col"
+      data-window={openId ? true : undefined}
+      onClick={(event) => {
+        if (openId && !(event.target as Element).closest("a, button, .desk-bar, .widget, .dock")) onDismiss();
+      }}
+    >
+      <NowPlayingProvider>
+        <MenuBar date={date} time={time} onOpenSurface={onOpenSurface} onStartTour={onStartTour} onSearch={onSearch} />
 
-      <DeskWidgets onOpen={onOpenSurface} />
+        <DeskWidgets onOpen={onOpenSurface} />
+      </NowPlayingProvider>
 
       <main className="desk-main relative z-10 flex flex-1 flex-col">
         <h1 className="sr-only">
@@ -63,18 +81,9 @@ export default function Desk({ about, objects, casesLocked, onOpen, onOpenSurfac
         </nav>
       </main>
 
-      <footer className="relative z-10 flex flex-shrink-0 flex-col items-center px-4 pb-[calc(14px+env(safe-area-inset-bottom))]">
-        <ul aria-label="Tools" data-tour="tools" className="tools-tray flex items-center gap-1.5 px-2.5 py-2 sm:h-[75px] sm:gap-2 sm:px-[15px]">
-          {DESK_TOOLS.map((tool) => (
-            <li key={tool.id} className="dock-item relative">
-              <span aria-hidden className="dock-name">{tool.name}</span>
-              <span className="tool-chip flex size-9 items-center justify-center rounded-[9px] sm:size-12 sm:rounded-xl" style={{ background: tool.background, color: tool.color }}>
-                <ToolMark tool={tool} />
-                <span className="sr-only">{tool.name}: {tool.note}</span>
-              </span>
-            </li>
-          ))}
-        </ul>
+      {/* Above the windows, like the menu bar. */}
+      <footer className="dock-area">
+        <Dock apps={apps} openId={openId} onLaunch={onLaunch} />
       </footer>
     </div>
   );

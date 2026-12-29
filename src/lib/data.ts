@@ -2,51 +2,67 @@ import type { Note, Photo, Playlist } from "./types";
 
 export const notes: Note[] = [
   {
-    id: "n1",
+    id: "career-ui-ux-designer",
+    folder: "Career",
+    title: "UI/UX Designer",
+    content:
+      "Company: Kredivo Group\nLocation: Jakarta, Indonesia (Hybrid)\nPeriod: Sep 2026 - Present\nType: Full-time",
+    date: "September 2026",
+  },
+  {
+    id: "career-product-manager",
     folder: "Career",
     title: "Product Manager",
     content:
-      "Company: Alturian\nLocation: Jakarta, Indonesia\nPeriod: Dec 2025 - Present\nType: Full-time\n\nDescription: Own new product initiatives end-to-end - from discovery to shipped MVP.\n\nWhat I own\n• Lead product discovery and take new initiatives from discovery to MVP: a merchandising ERP and a property rental management system have both shipped\n• Act as Business Analyst and Product Owner for a quick-commerce product for an FMCG retail client - requirements, backlog, sprint planning, and QA\n• Orchestrate R&D with an agentic AI setup (Hermes Agent) to accelerate the product pipeline\n\nApproach\n• Translate messy business needs into clear requirements, user flows, and system-level specs\n• Bridge client stakeholders and engineering - the same discipline I apply across every initiative",
-    date: "Dec 2025 - Present",
+      "Company: Alturian\nLocation: Jakarta, Indonesia\nPeriod: Dec 2025 - Aug 2026\nType: Full-time\n\nDescription: Built an ERP SaaS product (merchandising, PoS, bookkeeping) for SMEs, from discovery to MVP.\n\nAchievements\n• Owned product development for an ERP SaaS platform (merchandising, PoS, bookkeeping) targeting SMEs\n• Took a property rental management system from discovery to MVP\n• Led product discovery, competitor analysis, and feature prioritization for MVP development\n• Translated business needs into product requirements, user flows, and system-level specifications\n• Acted as Business Analyst and Product Owner for an FMCG retail client's quick-commerce product\n• Worked closely with engineering on execution, including sprint planning, ticketing, and QA\n• Balanced speed and scalability across business, UX, and technical constraints\n• Introduced AI-assisted workflows, reducing turnaround time from idea to implementation",
+    date: "December 2025",
   },
   {
-    id: "n2",
+    id: "career-senior-product-designer",
     folder: "Career",
     title: "Senior Product Designer",
     content:
-      "Company: Alturian\nLocation: Jakarta, Indonesia\nPeriod: Jun 2025 - Dec 2025\nType: Full-time\n\nDescription: Managed end-to-end design across multiple business units with shifting priorities, bridging design and engineering.\n\nAchievements\n• Managed end-to-end design across multiple business units with shifting priorities\n• Switched seamlessly between UI/UX, branding, graphic design, and website content updates\n• Improved requirement clarity and reduced iteration cycles through better early-stage alignment\n• Acted as key bridge between design and engineering during development cycles",
+      "Company: Alturian\nLocation: Jakarta, Indonesia\nPeriod: Jun 2025 - Nov 2025\nType: Full-time\n\nDescription: The one-person design squad, occasionally wearing multiple hats, across Alturian's business units.\n\nAchievements\n• Managed end-to-end design across multiple business units with shifting priorities\n• Switched seamlessly between UI/UX, branding, graphic design, and website content updates\n• Improved requirement clarity and reduced iteration cycles through better early-stage alignment\n• Acted as key bridge between design and engineering during development cycles",
     date: "June 2025",
   },
   {
-    id: "n3",
+    id: "career-product-team-lead",
     folder: "Career",
-    title: "Product Team Lead",
+    title: "UI/UX Lead",
     content:
-      "Company: Alturian\nLocation: Jakarta, Indonesia\nPeriod: Jul 2023 - Jun 2025\nType: Full-time\n\nDescription: Led a team of 2–4 designers across ERP, HRIS, and loyalty platforms, establishing workflows and scalable design systems.\n\nAchievements\n• Led a team of 2–4 designers across ERP, HRIS, and loyalty platforms\n• Established structured workflows to improve delivery consistency and cross-team collaboration\n• Developed and maintained scalable design systems across multiple products\n• Contributed to product direction through user insights and system-level thinking",
+      "Company: Alturian\nLocation: Jakarta, Indonesia\nPeriod: Jul 2023 - May 2025\nType: Full-time\n\nDescription: Led product design, translating business and project requirements into solutions for ERP, HRIS, loyalty, and AI commerce platforms for the SEA market.\n\nAchievements\n• Led a team of 2–4 designers across ERP, HRIS, and loyalty platforms\n• Established structured workflows to improve delivery consistency and cross-team collaboration\n• Developed and maintained scalable design systems across multiple products\n• Contributed to product direction through user insights and system-level thinking",
     date: "July 2023",
   },
   {
-    id: "n4",
+    id: "career-product-designer",
     folder: "Career",
     title: "Product Designer",
     content:
-      "Company: Alturian\nLocation: Jakarta, Indonesia\nPeriod: Oct 2022 - Jul 2023\nType: Full-time\n\nDescription: Designed UX for retail platforms including PoS and scan-and-go experiences, promoted to managerial track.\n\nAchievements\n• Designed UX for retail platforms including PoS and scan-and-go experiences\n• Delivered end-to-end flows from user journey to high-fidelity UI\n• Improved usability and reduced friction in transaction-related user flows\n• Recognized as high-potential contributor and promoted to managerial track",
+      "Company: Alturian\nLocation: Jakarta, Indonesia\nPeriod: Oct 2022 - Jul 2023\nType: Full-time\n\nDescription: Handled diverse projects during business units' digital transformation and initiation phases, focusing on retail solutions and e-commerce platforms.\n\nAchievements\n• Designed PoS systems, scan-and-go apps, and e-commerce platforms\n• Delivered end-to-end flows from user journey to high-fidelity UI\n• Managed concurrent projects for retail chains and B2B platforms\n• Recommended for the Management Trainee program as a future team lead",
     date: "October 2022",
   },
   {
-    id: "n5",
+    id: "career-web-developer",
+    folder: "Career",
+    title: "Web Developer",
+    content:
+      "Company: Freelance\nPeriod: Apr 2022 - Aug 2022\nType: Self-employed\n\nDescription: Redesigned and developed the Glosmed website to be cleaner and more structured, improving how people find product information through layout and architecture.",
+    date: "April 2022",
+  },
+  {
+    id: "career-big-data-analyst-intern",
     folder: "Career",
     title: "Big Data Analyst Intern",
     content:
-      "Company: Indosat Ooredoo\nLocation: Jakarta, Indonesia\nPeriod: Jun 2020 - Aug 2020\nType: Internship\n\nDescription: Supported product and business decisions through data analysis, translating complex datasets into actionable recommendations.\n\nAchievements\n• Supported product and business decisions through data analysis and insights\n• Translated complex datasets into actionable and user-centric recommendations\n• Developed skills in product analysis, data interpretation, and data-driven storytelling",
+      "Company: Indosat Ooredoo\nLocation: Jakarta, Indonesia (Remote)\nPeriod: Jun 2020 - Aug 2020\nType: Internship\n\nDescription: Analysed customer profiles for SMS-blast campaigns to support data-informed business decisions.\n\nAchievements\n• Conducted customer profiling and engagement analysis using SQL and Hadoop\n• Created data visualizations and narratives to communicate insights to stakeholders\n• Supported data-driven recommendations for campaign optimization",
     date: "June 2020",
   },
   {
-    id: "n6",
+    id: "career-assistant-lecturer",
     folder: "Career",
-    title: "Assistant Lecturer",
+    title: "Lecturer Assistant",
     content:
-      "Company: Faculty of Computer Science, Universitas Brawijaya\nLocation: Malang, Indonesia\nPeriod: Jan 2020 - Jun 2020\nType: Part-time\n\nDescription: Assisted in teaching Information System Analysis & Design, supporting student outcomes through structured guidance.\n\nAchievements\n• Assisted in teaching UX and system design concepts\n• Improved student outcomes through structured guidance and evaluation",
+      "Company: Faculty of Computer Science, Universitas Brawijaya\nLocation: Malang, Indonesia\nPeriod: Jan 2020 - Jun 2020\nType: Contract\n\nDescription: Assisted in teaching Information System Analysis and Design.\n\nAchievements\n• Conducted practical classes, and assigned and graded student work\n• Collaborated with lecturers to develop course materials",
     date: "January 2020",
   },
   {
@@ -54,7 +70,7 @@ export const notes: Note[] = [
     folder: "Education",
     title: "Bachelor of Computer Science",
     content:
-      "Institution: Universitas Brawijaya, Faculty of Computer Science\nLocation: Malang, Indonesia\nDegree: Bachelor of Computer Science\nMajor: System Information Design\nMinor: Data Analytics\nPeriod: Aug 2017 - Jan 2022\n\nRelevant Coursework\n• Information Systems Analysis and Design\n• Human-Computer Interaction\n• Information Technology Project Management\n• Data Analytics & Visualization\n• Web Programming\n• Cloud Service Technology",
+      "Institution: Universitas Brawijaya, Faculty of Computer Science\nLocation: Malang, Indonesia\nDegree: Bachelor of Computer Science\nMajor: System Information Design\nMinor: Data Analytics\nGPA: 3.56/4.0\nPeriod: Aug 2017 - Jan 2022\n\nRelevant Coursework\n• Information Systems Analysis and Design\n• Human-Computer Interaction\n• Information Technology Project Management\n• Data Analytics & Visualization\n• Web Programming\n• Cloud Service Technology",
     date: "August 2017",
   },
   {
@@ -79,6 +95,7 @@ export const photos: Photo[] = [
 ];
 
 /** The record collection. Covers and tracks come from Deezer; the names are kept here so the shelf stands without it. */
+/** The records while the CMS has none published (see lib/music-library). */
 export const albums: { id: number; title: string; artist: string }[] = [
   { id: 796709191, title: "Nurture", artist: "Porter Robinson" },
   { id: 163994622, title: "Renaissance Boy", artist: "Galimatias" },
@@ -91,7 +108,6 @@ export const albums: { id: number; title: string; artist: string }[] = [
   { id: 458874495, title: "Hi This Is Flume", artist: "Flume" },
   { id: 8198764, title: "Worlds", artist: "Porter Robinson" },
 ];
-export const albumIds = albums.map((album) => album.id);
 
 /** Color palette cycled for album covers (fallback when cover image hasn't loaded) */
 const albumColors = [
@@ -103,26 +119,21 @@ export function albumColor(index: number) {
   return albumColors[index % albumColors.length];
 }
 
+/** The playlists while the CMS has none published. */
 export const playlists: Playlist[] = [
   {
     id: "cherished",
     name: "cherished music",
-    icon: "Heart",
-    color: "#ec4899",
     deezerPlaylistId: 15289137063,
   },
   {
     id: "19jul25",
     name: "19 Jul '25",
-    icon: "Flower",
-    color: "#f59e0b",
     deezerPlaylistId: 15289126743,
   },
   {
     id: "car-dj",
     name: "fip the car DJ",
-    icon: "Car",
-    color: "#3b82f6",
     deezerPlaylistId: 15289160423,
   },
 ];
