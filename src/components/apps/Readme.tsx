@@ -2,71 +2,58 @@
 
 import { MenuIndex, TermBox } from "@/components/term/Term";
 
+const SECTIONS: { label: string; items: [string, string][] }[] = [
+  {
+    label: "Getting around",
+    items: [
+      ["Everything is on the desk.", "Click an object to open it. Nothing is more than one click away."],
+      ["Putting things away.", "Use the close button on the corner, press Escape, or click the desk behind."],
+      ["Core Run.", "The handheld console starts a short flight to the galaxy's core. Dodge the rocks and shoot down the aliens, three hits each."],
+    ],
+  },
+  {
+    label: "Top-right controls",
+    items: [
+      ["Day and night.", "Switches the desk between daylight and lamp light."],
+      ["Pause.", "Holds all motion."],
+    ],
+  },
+  {
+    label: "What's where",
+    items: [
+      ["Case Studies.", "The work, grouped by kind."],
+      ["CV and Notes.", "Career, education and loose notes."],
+      ["My Shelf and Photos.", "Music, films, series and pictures."],
+      ["Contact.", "Email, LinkedIn and the rest."],
+    ],
+  },
+];
+
 export default function Readme() {
   return (
     <div className="h-full flex flex-col" style={{ background: "var(--bg-app)", color: "var(--text-primary)" }}>
       <div className="flex-1 overflow-auto p-8">
         <div className="max-w-xl mx-auto">
-          <h1 className="text-2xl font-bold mb-2">Welcome to rafifthi.com</h1>
+          <h1 className="font-display text-[1.75rem] font-semibold leading-tight mb-2">Welcome to rafifthi.com</h1>
           <p className="text-sm mb-6" style={{ color: "var(--text-secondary)" }}>
             How this portfolio works.
           </p>
 
           <div className="space-y-7">
-            <TermBox labelAs="h2" label="Getting around">
-              <ul className="space-y-1.5 text-sm" style={{ color: "var(--text-secondary)" }}>
-                <li className="flex items-start gap-2">
-                  <MenuIndex n={1} className="mt-[3px]" />
-                  <span>The <strong>orbit</strong> around the core is the menu: Work, About, Personal and Contact.</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <MenuIndex n={2} className="mt-[3px]" />
-                  <span><strong>Click a file</strong> to open it. Windows can be moved by their title bar, maximised and closed.</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <MenuIndex n={3} className="mt-[3px]" />
-                  <span><strong>Start race</strong> flies you through the field to the core. Dodge the rocks and shoot down the aliens, three hits each.</span>
-                </li>
-              </ul>
-            </TermBox>
-
-            <TermBox labelAs="h2" label="Top-right controls">
-              <ul className="space-y-1.5 text-sm" style={{ color: "var(--text-secondary)" }}>
-                <li className="flex items-start gap-2">
-                  <MenuIndex n={1} className="mt-[3px]" />
-                  <span><strong>Colour mode</strong> switches between Manga (black and white) and Retro Anime.</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <MenuIndex n={2} className="mt-[3px]" />
-                  <span><strong>Pause</strong> holds all motion.</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <MenuIndex n={3} className="mt-[3px]" />
-                  <span><strong>Full screen</strong> hides the browser around the page.</span>
-                </li>
-              </ul>
-            </TermBox>
-
-            <TermBox labelAs="h2" label="What's where">
-              <ul className="space-y-1.5 text-sm" style={{ color: "var(--text-secondary)" }}>
-                <li className="flex items-start gap-2">
-                  <MenuIndex n={1} className="mt-[3px]" />
-                  <span><strong>Work</strong> — case studies.</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <MenuIndex n={2} className="mt-[3px]" />
-                  <span><strong>About</strong> — who I am, my CV, career and education.</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <MenuIndex n={3} className="mt-[3px]" />
-                  <span><strong>Personal</strong> — Kanza, music, photos, my watchlist, and this file.</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <MenuIndex n={4} className="mt-[3px]" />
-                  <span><strong>Contact</strong> — email, LinkedIn and a contact card.</span>
-                </li>
-              </ul>
-            </TermBox>
+            {SECTIONS.map((section) => (
+              <TermBox key={section.label} labelAs="h2" label={section.label}>
+                <ul className="space-y-1.5 text-sm" style={{ color: "var(--text-secondary)" }}>
+                  {section.items.map(([lead, rest], index) => (
+                    <li key={lead} className="flex items-start gap-2">
+                      <MenuIndex n={index + 1} className="mt-[3px]" />
+                      <span>
+                        <strong style={{ color: "var(--text-primary)" }}>{lead}</strong> {rest}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </TermBox>
+            ))}
           </div>
 
           <div className="mt-8 pt-4 text-xs text-center" style={{ color: "var(--text-tertiary)" }}>

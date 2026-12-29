@@ -1,4 +1,4 @@
-import type { Note, Photo, StudyCase, Playlist } from "./types";
+import type { Note, Photo, Playlist } from "./types";
 
 export const notes: Note[] = [
   {
@@ -78,19 +78,20 @@ export const photos: Photo[] = [
   { id: "p8", src: "", title: "Concert", date: "2025-03-12" },
 ];
 
-/** Deezer album IDs — all metadata fetched dynamically */
-export const albumIds = [
-  796709191, // Porter Robinson - Nurture
-  163994622, // Galimatias - Renaissance Boy
-  6575789,  // Daft Punk - Random Access Memories
-  356437407, // Fred Again.. - Actual Life 3
-  95829942,  // The Weeknd - My Dear Melancholy,
-  796708851, // Galdive - Blue
-  118560252, // Madeon - Good Faith
-  545873632, // offonoff - boy.
-  458874495, // Flume - Hi This Is Flume
-  8198764,   // Porter Robinson - Worlds
+/** The record collection. Covers and tracks come from Deezer; the names are kept here so the shelf stands without it. */
+export const albums: { id: number; title: string; artist: string }[] = [
+  { id: 796709191, title: "Nurture", artist: "Porter Robinson" },
+  { id: 163994622, title: "Renaissance Boy", artist: "Galimatias" },
+  { id: 6575789, title: "Random Access Memories", artist: "Daft Punk" },
+  { id: 356437407, title: "Actual Life 3", artist: "Fred again.." },
+  { id: 95829942, title: "My Dear Melancholy,", artist: "The Weeknd" },
+  { id: 796708851, title: "Blue", artist: "Galdive" },
+  { id: 118560252, title: "Good Faith", artist: "Madeon" },
+  { id: 545873632, title: "boy.", artist: "offonoff" },
+  { id: 458874495, title: "Hi This Is Flume", artist: "Flume" },
+  { id: 8198764, title: "Worlds", artist: "Porter Robinson" },
 ];
+export const albumIds = albums.map((album) => album.id);
 
 /** Color palette cycled for album covers (fallback when cover image hasn't loaded) */
 const albumColors = [
@@ -123,158 +124,5 @@ export const playlists: Playlist[] = [
     icon: "Car",
     color: "#3b82f6",
     deezerPlaylistId: 15289160423,
-  },
-];
-
-export const studyCases: StudyCase[] = [
-  {
-    id: "lumona-case",
-    title: "Lumona ERP",
-    banner: "/placeholders/portfolio-banner.svg",
-    meta: [
-      { label: "Date", value: "Jan 2024 — Present" },
-      { label: "Role", value: "Lead Frontend Engineer" },
-      { label: "Stack", value: "Next.js, TypeScript, Prisma, PostgreSQL" },
-      { label: "Status", value: "Production" },
-    ],
-    blocks: [
-      { type: "heading", level: 2, text: "Overview" },
-      { type: "paragraph", text: "Lumona ERP is an all-in-one enterprise resource planning system designed specifically for small and medium-sized enterprises (SMEs) in Indonesia. It streamlines inventory, sales, procurement, and financial reporting into a single cohesive platform." },
-      { type: "callout", icon: "Lightbulb", text: "The main challenge was making a complex ERP feel simple and approachable for users who are not tech-savvy." },
-      { type: "divider" },
-      { type: "heading", level: 2, text: "Problem Statement" },
-      { type: "paragraph", text: "Most SMEs in Indonesia still rely on spreadsheets and manual bookkeeping. Existing ERP solutions are either too expensive, too complex, or not localized for Indonesian tax and accounting regulations." },
-      { type: "bulleted_list", items: [
-        "High learning curve for existing ERP software",
-        "No proper multi-warehouse inventory tracking",
-        "Manual tax reporting consumes 3-5 days every month",
-        "Lack of real-time analytics for business owners",
-      ]},
-      { type: "divider" },
-      { type: "heading", level: 2, text: "Solution" },
-      { type: "paragraph", text: "We built Lumona with a mobile-first approach, ensuring that business owners can manage their operations from anywhere. The UI is heavily inspired by modern dashboard designs with a focus on clarity and speed." },
-      { type: "numbered_list", items: [
-        "Designed a modular architecture where users can enable only the modules they need",
-        "Implemented real-time sync using WebSockets for inventory updates across warehouses",
-        "Built an automated tax report generator compliant with Indonesian e-Faktur",
-        "Created a custom drag-and-drop report builder for non-technical users",
-      ]},
-      { type: "divider" },
-      { type: "heading", level: 2, text: "Key Features" },
-      { type: "heading", level: 3, text: "Dashboard" },
-      { type: "paragraph", text: "A personalized dashboard that shows KPIs, low-stock alerts, pending orders, and revenue trends at a glance." },
-      { type: "code", language: "typescript", code: "// Real-time inventory sync\nsocket.on('inventory:update', (data) => {\n  queryClient.setQueryData(\n    ['inventory', data.warehouseId],\n    (old) => mergeInventory(old, data)\n  );\n});" },
-      { type: "heading", level: 3, text: "Multi-Warehouse Inventory" },
-      { type: "paragraph", text: "Track stock levels across multiple locations with automated transfer requests and stock adjustment workflows." },
-      { type: "blockquote", text: "The inventory module alone reduced stock discrepancies by 87% for our beta users." },
-      { type: "divider" },
-      { type: "heading", level: 2, text: "Results" },
-      { type: "bulleted_list", items: [
-        "Onboarded 50+ SMEs within the first 6 months",
-        "Reduced monthly tax reporting time from 5 days to 30 minutes",
-        "87% reduction in stock discrepancies",
-        "Average user NPS score of 72",
-      ]},
-    ],
-  },
-  {
-    id: "siti-case",
-    title: "Siti Khadija Loyalty App",
-    banner: "/placeholders/portfolio-banner.svg",
-    meta: [
-      { label: "Date", value: "Jun 2023 — Dec 2023" },
-      { label: "Role", value: "Full Stack Developer" },
-      { label: "Stack", value: "React Native, Node.js, MongoDB, Firebase" },
-      { label: "Status", value: "Shipped" },
-    ],
-    blocks: [
-      { type: "heading", level: 2, text: "Overview" },
-      { type: "paragraph", text: "Siti Khadija is a digital loyalty and rewards platform for a chain of modest fashion boutiques. The app allows customers to earn points, redeem rewards, and receive personalized promotions based on their purchase history." },
-      { type: "callout", icon: "Heart", text: "This project holds a special place because it was built for my wife's family business." },
-      { type: "divider" },
-      { type: "heading", level: 2, text: "The Challenge" },
-      { type: "paragraph", text: "The boutique had a traditional paper-based stamp card system that was prone to loss and fraud. They wanted a digital solution that felt personal and aligned with their brand values." },
-      { type: "bulleted_list", items: [
-        "Paper stamp cards frequently lost or forgotten by customers",
-        "No way to track customer purchase patterns",
-        "Unable to send targeted promotions",
-        "Manual reconciliation at end of month",
-      ]},
-      { type: "divider" },
-      { type: "heading", level: 2, text: "Design Decisions" },
-      { type: "paragraph", text: "We chose a warm, earthy color palette that reflects the brand's identity. The app uses gamification elements to make collecting points feel rewarding and fun." },
-      { type: "heading", level: 3, text: "Tech Stack Rationale" },
-      { type: "paragraph", text: "React Native was chosen for cross-platform deployment. Firebase handled real-time push notifications for flash sales. MongoDB's flexibility was perfect for the evolving loyalty rules." },
-      { type: "code", language: "typescript", code: "// Points calculation with tier multiplier\nfunction calculatePoints(amount: number, tier: Tier): number {\n  const baseRate = 1; // 1 point per 10k IDR\n  const multiplier = {\n    bronze: 1,\n    silver: 1.5,\n    gold: 2,\n    platinum: 3,\n  };\n  return Math.floor((amount / 10000) * baseRate * multiplier[tier]);\n}" },
-      { type: "divider" },
-      { type: "heading", level: 2, text: "Key Features" },
-      { type: "numbered_list", items: [
-        "QR-based point collection at checkout",
-        "Tiered membership system (Bronze → Platinum)",
-        "Birthday rewards and anniversary bonuses",
-        "Flash sale push notifications with 5-minute exclusivity",
-        "Referral system with dual-sided rewards",
-      ]},
-      { type: "blockquote", text: "Within 3 months of launch, 78% of repeat customers had migrated from paper cards to the app." },
-      { type: "divider" },
-      { type: "heading", level: 2, text: "Impact" },
-      { type: "bulleted_list", items: [
-        "3,500+ active users within 3 months",
-        "45% increase in repeat purchase frequency",
-        "28% higher average order value for app users",
-        "Zero manual reconciliation needed",
-      ]},
-    ],
-  },
-  {
-    id: "invitation-case",
-    title: "Digital Invitation",
-    banner: "/placeholders/portfolio-banner.svg",
-    meta: [
-      { label: "Date", value: "Mar 2023 — Aug 2023" },
-      { label: "Role", value: "Solo Founder / Developer" },
-      { label: "Stack", value: "Next.js, Tailwind, Framer Motion, Supabase" },
-      { label: "Status", value: "Live" },
-    ],
-    blocks: [
-      { type: "heading", level: 2, text: "Overview" },
-      { type: "paragraph", text: "A platform for creating beautiful, interactive digital invitations for weddings, engagements, and other celebrations. Users can choose from curated templates, customize content, and share via a unique link." },
-      { type: "callout", icon: "Sparkles", text: "Born out of frustration with boring, generic e-invites that all look the same." },
-      { type: "divider" },
-      { type: "heading", level: 2, text: "The Problem" },
-      { type: "paragraph", text: "Traditional printed invitations are expensive, environmentally wasteful, and slow. Existing digital alternatives look cheap and don't capture the emotional weight of a special event." },
-      { type: "bulleted_list", items: [
-        "Printed invitations cost $2-5 per piece in Indonesia",
-        "Existing digital invites look like spam emails",
-        "No RSVP tracking or guest management",
-        "Difficult to share on social media",
-      ]},
-      { type: "divider" },
-      { type: "heading", level: 2, text: "Design Philosophy" },
-      { type: "paragraph", text: "Every template is designed with motion in mind. We use subtle scroll animations, parallax effects, and elegant typography to create an emotional journey for the recipient." },
-      { type: "heading", level: 3, text: "Template System" },
-      { type: "paragraph", text: "Templates are built as composable blocks. Users can mix and match hero sections, timeline blocks, gallery grids, and RSVP forms. Each block has multiple style variants." },
-      { type: "code", language: "tsx", code: "// Animated entrance block\n<motion.div\n  initial={{ opacity: 0, y: 40 }}\n  whileInView={{ opacity: 1, y: 0 }}\n  viewport={{ once: true }}\n  transition={{ duration: 0.8, ease: \"easeOut\" }}\n>\n  <HeroBlock data={block.data} variant={block.variant} />\n</motion.div>" },
-      { type: "divider" },
-      { type: "heading", level: 2, text: "Key Features" },
-      { type: "numbered_list", items: [
-        "20+ curated templates with motion design",
-        "Real-time preview while editing",
-        "Custom domain support (e.g., rina-rafif.com)",
-        "Built-in RSVP with dietary preferences",
-        "Guest list import from Google Contacts / Excel",
-        "Music integration (Spotify embed)",
-        "Countdown timer and calendar integration",
-      ]},
-      { type: "blockquote", text: "One couple told us their guests thought the invitation was a custom-built website — that's exactly the reaction we were going for." },
-      { type: "divider" },
-      { type: "heading", level: 2, text: "Results" },
-      { type: "bulleted_list", items: [
-        "200+ invitations created in first 4 months",
-        "Average 4.8/5 rating from users",
-        "85% of guests RSVP'd through the app",
-        "Featured in 3 local wedding vendor directories",
-      ]},
-    ],
   },
 ];

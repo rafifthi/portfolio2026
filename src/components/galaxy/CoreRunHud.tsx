@@ -1,10 +1,16 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { Icon } from "@/components/Icon";
 import { TitleStack } from "@/components/TitleCard";
 import { FireButton, TouchStick } from "./TouchControls";
-import type { GalaxyEngine, RunHud, RunInput } from "./engine";
+import { award } from "@/lib/xp";
+import type { GalaxyEngine, RunEvent, RunHud, RunInput } from "./engine";
+
+const RunGauge = dynamic(() => import("@/components/rive/RunGauge"), { ssr: false });
+/** Top of the speed dial; matches the engine's boost speed. */
+const GAUGE_MAX_SPEED = 320;
 
 interface CoreRunHudProps {
   engine: GalaxyEngine;
@@ -43,6 +49,23 @@ export default function CoreRunHud({ engine, onExit }: CoreRunHudProps) {
     engine.onHud(setHud);
     return () => engine.onHud(null);
   }, [engine]);
+
+  // A hit or a kill pulses the dial for a moment.
+  const [pulse, setPulse] = useState<{ kind: RunEvent; id: number } | null>(null);
+  useEffect(() => {
+    let id = 0;
+    engine.onEvent((kind) => setPulse({ kind, id: ++id }));
+    return () => engine.onEvent(null);
+  }, [engine]);
+
+  // Reaching the core, and beating your best time, each count once toward XP.
+  const phase = hud?.phase;
+  const newBest = hud?.newBest;
+  useEffect(() => {
+    if (phase !== "finished") return;
+    award("run-finish");
+    if (newBest) award("run-best");
+  }, [phase, newBest]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -192,9 +215,14 @@ export default function CoreRunHud({ engine, onExit }: CoreRunHudProps) {
           }}
         >
           <TouchStick engine={engine} />
-          <div className="mb-2 flex flex-col items-center gap-1 px-1.5 py-1 landscape:ml-2 landscape:mr-auto" style={{ background: "var(--ink)" }}>
-            <span className="font-mono text-2xl font-medium tabular-nums leading-none">{hud.speed}</span>
-            <span className={mono} style={{ color: inkSoft }}>km/h</span>
+          <div className="mb-1 flex flex-col items-center landscape:ml-2 landscape:mr-auto">
+            <div key={pulse?.id} className={`run-dial relative size-24 ${pulse ? `run-dial-${pulse.kind}` : ""}`}>
+              <RunGauge speed={hud.speed / GAUGE_MAX_SPEED} distance={progress} />
+              <span className="absolute inset-0 flex flex-col items-center justify-center">
+                <span className="font-mono text-xl font-medium tabular-nums leading-none">{hud.speed}</span>
+                <span className="font-mono text-[9px] font-medium uppercase" style={{ color: inkSoft }}>km/h</span>
+              </span>
+            </div>
             <span className="font-mono text-xs font-medium tabular-nums">{formatTime(hud.elapsed)}</span>
           </div>
           <FireButton engine={engine} />
@@ -205,10 +233,13 @@ export default function CoreRunHud({ engine, onExit }: CoreRunHudProps) {
           className="absolute bottom-0 left-0 right-0 flex items-end justify-between gap-4 px-5 sm:px-8"
           style={{ paddingBottom: "calc(1.25rem + env(safe-area-inset-bottom))" }}
         >
-          <p className="-m-1.5 flex items-baseline gap-1.5 p-1.5" style={{ background: "var(--ink)" }}>
-            <span className="font-mono text-5xl font-medium tabular-nums leading-none">{hud.speed}</span>
-            <span className={mono} style={{ color: inkSoft }}>km/h</span>
-          </p>
+          <div key={pulse?.id} className={`run-dial relative -mb-2 -ml-2 size-36 ${pulse ? `run-dial-${pulse.kind}` : ""}`}>
+            <RunGauge speed={hud.speed / GAUGE_MAX_SPEED} distance={progress} />
+            <p className="absolute inset-0 flex flex-col items-center justify-center">
+              <span className="font-mono text-4xl font-medium tabular-nums leading-none">{hud.speed}</span>
+              <span className={mono} style={{ color: inkSoft }}>km/h</span>
+            </p>
+          </div>
           <p className={`hidden px-2 py-1 text-center leading-relaxed sm:block ${mono}`} style={{ color: inkSoft, background: "var(--ink)" }}>
             ← → or A / D to steer · hold ↑ / W to push · ↓ / S to ease off
             <br />Space to fire · P to pause · Esc to leave
@@ -275,7 +306,7 @@ export default function CoreRunHud({ engine, onExit }: CoreRunHudProps) {
               Run again
             </button>
             <button type="button" className={`ink-control min-h-10 px-5 ${mono}`} style={{ boxShadow: `inset 0 0 0 1.5px ${ink}` }} onClick={onExit}>
-              Back to desktop
+              Back to the desk
             </button>
           </div>
         </div>

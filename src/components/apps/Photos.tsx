@@ -16,14 +16,14 @@ interface GalleryPhoto extends Photo {
 
 const FAVORITES_STORAGE_KEY = "portfolio-photo-favorites";
 
-/** A gallery picture: dithered in the grid; `raw` shows the real photo (the enlarged view). */
+/** A gallery picture. */
 function PhotoTile({ item, raw = false }: { item: GalleryPhoto; raw?: boolean }) {
   if (item.src) {
     return (
       <img
         src={browserImageUrl(item.src)}
         alt={item.title || "Gallery photo"}
-        className={`${raw ? "" : "dither "}h-full w-full object-cover`}
+        className={`h-full w-full object-cover`}
         draggable={false}
       />
     );

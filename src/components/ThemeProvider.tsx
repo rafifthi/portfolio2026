@@ -3,11 +3,11 @@
 import React, { createContext, useContext, useState, useCallback, useEffect, useRef } from "react";
 import { flushSync } from "react-dom";
 
-/** "ink": Manga, two values, black and paper. "anime": Retro Anime, painted 90s cel colour. */
-export type ColorMode = "ink" | "anime";
+/** The desk by daylight, or under a lamp at night. */
+export type ColorMode = "day" | "night";
 
 interface ThemeContextValue {
-  /** User-controlled "pause motion" for the galaxy, orbit and transitions. */
+  /** User-controlled "pause motion" for object tilt, transitions and animations. */
   motionPaused: boolean;
   setMotionPaused: (paused: boolean) => void;
   mode: ColorMode;
@@ -17,7 +17,7 @@ interface ThemeContextValue {
 const ThemeContext = createContext<ThemeContextValue>({
   motionPaused: false,
   setMotionPaused: () => {},
-  mode: "ink",
+  mode: "day",
   setMode: () => {},
 });
 
@@ -27,7 +27,7 @@ export const MODE_KEY = "portfolio-mode";
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [motionPaused, setMotionPausedState] = useState(false);
-  const [mode, setModeState] = useState<ColorMode>("ink");
+  const [mode, setModeState] = useState<ColorMode>("day");
   // Gate persistence writes until the saved values have been read on mount, so
   // the initial render's defaults don't clobber what the user chose last time.
   const [ready, setReady] = useState(false);
@@ -38,11 +38,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     /* eslint-disable react-hooks/set-state-in-effect */
     try {
-      // The sky is dark only now; drop the old light/dark preference.
       localStorage.removeItem("portfolio-theme");
-      // "cel" was this mode's earlier name; the save effect below rewrites it as "anime".
-      const savedMode = localStorage.getItem(MODE_KEY);
-      if (savedMode === "anime" || savedMode === "cel") setModeState("anime");
+      // The inline script in app/layout.tsx already resolved saved choice or system preference.
+      if (document.documentElement.getAttribute("data-mode") === "night") setModeState("night");
       const savedMotion = localStorage.getItem(MOTION_KEY);
       if (savedMotion === "1" || savedMotion === "0") {
         setMotionPausedState(savedMotion === "1");
@@ -81,7 +79,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   /**
-   * Switching modes recolours the page: the new palette spreads as a circle
+   * Switching day and night relights the page: the new palette spreads as a circle
    * from the press (a view transition). Instant when the browser has no view
    * transitions, motion is paused, or the visitor prefers reduced motion.
    */
@@ -97,10 +95,16 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     const origin = lastPress.current ?? { x: window.innerWidth - 40, y: 28 };
     root.style.setProperty("--recolor-x", `${origin.x}px`);
     root.style.setProperty("--recolor-y", `${origin.y}px`);
-    doc.startViewTransition(() => {
+    root.classList.add("mode-switch");
+    const transition = doc.startViewTransition(() => {
       flushSync(() => setModeState(next));
       root.setAttribute("data-mode", next);
-    });
+    }) as { finished?: Promise<unknown>; ready?: Promise<unknown> } | undefined;
+    // A hidden tab aborts the transition; the mode has still changed.
+    transition?.ready?.catch(() => {});
+    const done = () => root.classList.remove("mode-switch");
+    if (transition?.finished) void transition.finished.then(done, done);
+    else window.setTimeout(done, 800);
   }, []);
 
   return (

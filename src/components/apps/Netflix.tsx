@@ -9,9 +9,7 @@ import { NetflixTitle, backdropUrl, netflixMovies, netflixSeries, posterUrl } fr
 
 /*
  * The Watchlist: Rafif's films and series as an original app in the site's own
- * system. It reads every colour from the panel tokens, so it prints in ink and
- * paper in Manga and sits on the light gel sheet in Retro Anime. Pictures use
- * `.dither` (1-bit in Manga, colour in Retro Anime).
+ * system. It reads every colour from the surface's tokens.
  */
 
 const LABEL = "font-mono text-[11px] font-medium uppercase tracking-[0.06em]";
@@ -20,7 +18,7 @@ function TitleImage({ src, alt, className }: { src: string; alt: string; classNa
   const [errored, setErrored] = useState(false);
   if (errored) return <ImagePlaceholder label={alt} className={className} />;
   return (
-    <img src={src} alt={alt} className={`dither ${className || ""}`} draggable={false} loading="lazy" onError={() => setErrored(true)} />
+    <img src={src} alt={alt} className={className} draggable={false} loading="lazy" onError={() => setErrored(true)} />
   );
 }
 

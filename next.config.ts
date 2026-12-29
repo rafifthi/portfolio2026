@@ -9,6 +9,10 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: __dirname,
   },
+  // Lets a case thumbnail morph into the case page's hero on navigation.
+  experimental: {
+    viewTransition: true,
+  },
   // Allow HMR/dev requests when testing from other devices on the LAN
   // (e.g. a phone hitting http://192.168.18.210:3000). The subnet wildcard
   // keeps working even if the machine's DHCP-assigned IP changes.

@@ -15,6 +15,9 @@ import { flashFrame } from "@/lib/flash";
  * paused run costs nothing but a redraw on resize.
  */
 
+/** A shield lost to a collision, or an alien shot down. */
+export type RunEvent = "hit" | "kill";
+
 export type RunPhase = "idle" | "countdown" | "running" | "paused" | "crashed" | "finished";
 
 export interface RunHud {
@@ -787,6 +790,7 @@ export class GalaxyEngine {
   private best: number | null = null;
   private newBest = false;
   private hudListener: ((hud: RunHud) => void) | null = null;
+  private eventListener: ((event: RunEvent) => void) | null = null;
   private hudTimer = 0;
 
   constructor(canvas: HTMLCanvasElement, options: GalaxyEngineOptions) {
@@ -1037,6 +1041,11 @@ export class GalaxyEngine {
   setInput(partial: Partial<RunInput>) {
     if (partial.fire && !this.input.fire && this.phase === "running") this.fireQueued = true;
     this.input = { ...this.input, ...partial };
+  }
+
+  /** Moments in a run the HUD reacts to at once, between the 10 Hz HUD updates. */
+  onEvent(listener: ((event: RunEvent) => void) | null) {
+    this.eventListener = listener;
   }
 
   onHud(listener: ((hud: RunHud) => void) | null) {
@@ -1577,6 +1586,7 @@ export class GalaxyEngine {
       o.active = false;
       o.mesh.visible = false;
       this.burstAt(o.mesh.position, 1.5);
+      this.eventListener?.("kill");
       return;
     }
     this.burstAt(o.mesh.position, 0.6);
@@ -1914,6 +1924,7 @@ export class GalaxyEngine {
         this.shake = this.motionPaused ? 0 : 1;
         // One inverted impact frame (skipped when motion is paused; hits are ≥1.4s apart).
         flashFrame();
+        this.eventListener?.("hit");
         if (this.shields <= 0) {
           this.phase = "crashed";
           this.phaseTimer = 0;

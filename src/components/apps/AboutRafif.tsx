@@ -15,7 +15,7 @@ export default function AboutRafif({ aboutData = fallbackAboutData }: { aboutDat
           <img
             src={aboutData.photo}
             alt={aboutData.title}
-            className="dither mb-7 aspect-[3/2] w-full border-[3px] object-cover"
+            className="mb-7 aspect-[3/2] w-full border-[3px] object-cover"
             style={{ borderColor: "var(--paper)" }}
             draggable={false}
           />

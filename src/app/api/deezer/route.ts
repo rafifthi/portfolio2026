@@ -6,7 +6,8 @@ export async function GET(req: NextRequest) {
 
   try {
     const url = `https://api.deezer.com/${path}`;
-    const res = await fetch(url);
+    // The desk asks on every visit; Deezer refuses bursts, and its preview links expire.
+    const res = await fetch(url, { next: { revalidate: 600 } });
     if (!res.ok) {
       return NextResponse.json({ error: "deezer error" }, { status: res.status });
     }
