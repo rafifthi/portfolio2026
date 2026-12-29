@@ -61,11 +61,11 @@ export default function DeskObject({ object, index, still, locked = false, onOpe
       onFocus={() => !still && lift.set(1)}
       onBlur={settle}
     >
-      <span className="relative block" style={{ perspective: 600 }}>
+      <span className="desk-object-well relative block" style={{ perspective: 600 }}>
         <motion.span
           ref={artRef}
           className="relative z-10 block size-16 sm:size-[103px]"
-          style={{ rotateX, rotateY, y, scale, filter: "drop-shadow(0 5px 6px rgb(0 0 0 / 0.28))" }}
+          style={{ rotateX, rotateY, y, scale, filter: "drop-shadow(0 5px 6px rgb(10 22 48 / 0.35))" }}
         >
           <ObjectArt object={object} />
           {locked && (
@@ -75,7 +75,7 @@ export default function DeskObject({ object, index, still, locked = false, onOpe
           )}
         </motion.span>
       </span>
-      <span className="desk-object-label rounded-md px-2 py-0.5 text-[11px] font-medium leading-tight" style={{ color: "var(--text-primary)" }}>
+      <span className="desk-object-label rounded-md px-2 py-0.5 text-[11px] font-medium leading-tight">
         {object.label}
       </span>
     </motion.button>

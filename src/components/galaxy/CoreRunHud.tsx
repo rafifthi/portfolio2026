@@ -5,7 +5,6 @@ import dynamic from "next/dynamic";
 import { Icon } from "@/components/Icon";
 import { TitleStack } from "@/components/TitleCard";
 import { FireButton, TouchStick } from "./TouchControls";
-import { award } from "@/lib/xp";
 import type { GalaxyEngine, RunEvent, RunHud, RunInput } from "./engine";
 
 const RunGauge = dynamic(() => import("@/components/rive/RunGauge"), { ssr: false });
@@ -57,15 +56,6 @@ export default function CoreRunHud({ engine, onExit }: CoreRunHudProps) {
     engine.onEvent((kind) => setPulse({ kind, id: ++id }));
     return () => engine.onEvent(null);
   }, [engine]);
-
-  // Reaching the core, and beating your best time, each count once toward XP.
-  const phase = hud?.phase;
-  const newBest = hud?.newBest;
-  useEffect(() => {
-    if (phase !== "finished") return;
-    award("run-finish");
-    if (newBest) award("run-best");
-  }, [phase, newBest]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -306,7 +296,7 @@ export default function CoreRunHud({ engine, onExit }: CoreRunHudProps) {
               Run again
             </button>
             <button type="button" className={`ink-control min-h-10 px-5 ${mono}`} style={{ boxShadow: `inset 0 0 0 1.5px ${ink}` }} onClick={onExit}>
-              Back to the desk
+              Back to the desktop
             </button>
           </div>
         </div>

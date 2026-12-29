@@ -5,11 +5,12 @@ import dynamic from "next/dynamic";
 import { AnimatePresence, MotionConfig } from "framer-motion";
 import { useTheme } from "@/components/ThemeProvider";
 import Desk from "@/components/desk/Desk";
-import Surface, { type SurfaceMaterial } from "@/components/desk/Surface";
+import Surface from "@/components/desk/Surface";
+import Tour from "@/components/desk/Tour";
 import WorkShelf from "@/components/desk/WorkShelf";
 import CaseLock from "@/components/case/CaseLock";
 import AboutRafif from "@/components/apps/AboutRafif";
-import Contact from "@/components/apps/Contact";
+import SayHi from "@/components/apps/SayHi";
 import CV from "@/components/apps/CV";
 import Music from "@/components/apps/Music";
 import MyShelf from "@/components/apps/MyShelf";
@@ -21,8 +22,8 @@ import Wife from "@/components/apps/Wife";
 import type { AboutData, CmsEntry, NetflixTitleData, NoteData, WifeData } from "@/lib/cms";
 import { deskObjects, LEGACY_VIEWS, type DeskObjectData, type ShelfGroup } from "@/lib/desk";
 import { buildNetflixLists } from "@/lib/netflix-data";
+import { playOpen } from "@/lib/sound";
 import { fallbackAboutData, fallbackWifeData } from "@/lib/profile-content";
-import { award } from "@/lib/xp";
 
 // three.js + WebGL: client-only, and only fetched when the arcade is opened.
 const GalaxyBackground = dynamic(() => import("@/components/galaxy/GalaxyBackground"), { ssr: false });
@@ -46,7 +47,10 @@ interface OpenSurface {
 
 interface SurfaceConfig {
   title: string;
-  material: SurfaceMaterial;
+  /** Stays dark by day. */
+  dark?: boolean;
+  /** A dialog: no title bar, its own buttons. */
+  dialog?: boolean;
   width: number;
   height: number;
   render: () => React.ReactNode;
@@ -73,6 +77,7 @@ export default function HomeClient({
   const [open, setOpen] = useState<OpenSurface | null>(null);
   const [runOpen, setRunOpen] = useState(false);
   const [arcadeNote, setArcadeNote] = useState<string | null>(null);
+  const [tourOpen, setTourOpen] = useState(false);
   const [compact, setCompact] = useState(false);
 
   const aboutData = useMemo<AboutData>(
@@ -104,9 +109,9 @@ export default function HomeClient({
 
   // ── Surfaces (opened objects) ────────────────────────────────────────────
   const openSurface = useCallback((appId: string, origin?: DOMRect) => {
+    playOpen();
     setOpen({ appId, origin: origin ?? null });
     writeView(appId);
-    award("object", appId);
   }, []);
   const closeSurface = useCallback(() => {
     setOpen(null);
@@ -118,36 +123,35 @@ export default function HomeClient({
       switch (appId) {
         case "work":
           return caseGroups
-            ? { title: "Case studies", material: "paper", width: 900, height: 600, render: () => <WorkShelf groups={caseGroups} /> }
-            : { title: "Locked case studies", material: "paper", width: 360, height: 352, render: () => <CaseLock onCancel={closeSurface} /> };
+            ? { title: "Case studies", width: 900, height: caseGroups.every((group) => group.cases.length <= 1) ? 352 : 560, render: () => <WorkShelf groups={caseGroups} /> }
+            : { title: "Locked case studies", dialog: true, width: 360, height: 352, render: () => <CaseLock onCancel={closeSurface} /> };
         case "about":
-          return { title: `About ${aboutData.title}`, material: "paper", width: 560, height: 640, render: () => <AboutRafif aboutData={aboutData} /> };
+          return { title: `About ${aboutData.title}`, width: 460, height: 740, render: () => <AboutRafif aboutData={aboutData} onOpenApp={openSurface} /> };
         case "cv":
-          return { title: "CV", material: "paper", width: 700, height: 820, render: () => <CV /> };
+          return { title: "Resume", width: 700, height: 820, render: () => <CV /> };
         case "readme":
-          return { title: "How this site works", material: "paper", width: 560, height: 640, render: () => <Readme /> };
+          return { title: "How this site works", width: 560, height: 640, render: () => <Readme /> };
         case "notes":
-          return { title: "Notes", material: "notebook", width: 940, height: 620, render: () => <Notes isMobile={compact} initialNoteEntries={initialNoteEntries} /> };
+          return { title: "Notebook", width: 940, height: 620, render: () => <Notes isMobile={compact} initialNoteEntries={initialNoteEntries} /> };
         case "shelf":
           return {
             title: "My Shelf",
-            material: "paper",
             width: 900,
-            height: 506,
+            height: 520,
             render: () => <MyShelf movies={netflixLists.movies} series={netflixLists.series} onOpenApp={openSurface} />,
           };
         case "wife":
-          return { title: wifeData.name || "Wife", material: "prints", width: 460, height: 660, render: () => <Wife wifeData={wifeData} /> };
+          return { title: wifeData.name || "Wife", width: 460, height: 660, render: () => <Wife wifeData={wifeData} /> };
         case "contact":
-          return { title: "Contact", material: "paper", width: 480, height: 420, render: () => <Contact /> };
+          return { title: "New Message", width: 540, height: 460, render: () => <SayHi photo={aboutData.photo} onClose={closeSurface} /> };
         case "photos":
-          return { title: "Photos", material: "prints", width: 780, height: 560, render: () => <Photos isMobile={compact} /> };
+          return { title: "Photos", width: 780, height: 560, render: () => <Photos isMobile={compact} /> };
         case "music":
-          return { title: "Music", material: "screen", width: 860, height: 580, render: () => <Music isMobile={compact} /> };
+          return { title: "Music", dark: true, width: 860, height: 580, render: () => <Music isMobile={compact} /> };
         case "netflix":
           return {
             title: "Watchlist",
-            material: "screen",
+            dark: true,
             width: 1000,
             height: 640,
             render: () => (
@@ -165,7 +169,6 @@ export default function HomeClient({
       if (object.action.type === "arcade") {
         setArcadeNote(null);
         setRunOpen(true);
-        award("object", "arcade");
       } else openSurface(object.action.appId, origin);
     },
     [openSurface]
@@ -185,22 +188,13 @@ export default function HomeClient({
   const config = open ? surfaceConfig(open.appId) : null;
   const covered = Boolean(config) || runOpen;
 
-  // The companion steps aside for the arcade, and for sheets on phones.
-  useEffect(() => {
-    const root = document.documentElement;
-    if (runOpen) root.dataset.covered = "arcade";
-    else if (config) root.dataset.covered = "surface";
-    else delete root.dataset.covered;
-    return () => {
-      delete root.dataset.covered;
-    };
-  }, [runOpen, config]);
-
   return (
     <MotionConfig reducedMotion={motionPaused ? "always" : "user"}>
-      <div inert={covered || undefined} aria-hidden={covered || undefined}>
-        <Desk about={aboutData} objects={objects} casesLocked={!caseGroups} onOpen={openObject} onOpenSurface={openSurface} />
+      <div inert={covered || tourOpen || undefined} aria-hidden={covered || tourOpen || undefined}>
+        <Desk about={aboutData} objects={objects} casesLocked={!caseGroups} onOpen={openObject} onOpenSurface={openSurface} onStartTour={() => setTourOpen(true)} />
       </div>
+
+      {!covered && <Tour open={tourOpen} casesLocked={!caseGroups} onOpenChange={setTourOpen} />}
 
       {arcadeNote && (
         <p
@@ -217,7 +211,8 @@ export default function HomeClient({
           <Surface
             key={open.appId === "work" && !caseGroups ? "work-locked" : open.appId}
             title={config.title}
-            material={config.material}
+            dark={config.dark}
+            dialog={config.dialog}
             width={config.width}
             height={config.height}
             origin={open.origin}

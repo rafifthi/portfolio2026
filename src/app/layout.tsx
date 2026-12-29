@@ -1,17 +1,20 @@
 import type { Metadata, Viewport } from "next";
-import { Newsreader } from "next/font/google";
+import { EB_Garamond, Geist, Newsreader } from "next/font/google";
 import "./globals.css";
 import ClientProviders from "@/components/ClientProviders";
 import { siteUrl, siteConfig } from "@/lib/site";
 
-// Titles (Helvetica Neue) and reading text (SF Pro) are system faces: see --font-title and --font-text in globals.css.
+const geist = Geist({ variable: "--font-geist", subsets: ["latin"] });
 
+/** Large titles only, always italic. */
+const garamond = EB_Garamond({ variable: "--font-garamond", subsets: ["latin"], style: "italic", preload: false });
 
-/** Headlines and data lines: an editorial serif. */
+/** Core Run's titles and the wedding invitation demo only. */
 const newsreader = Newsreader({
   variable: "--font-newsreader",
   subsets: ["latin"],
   style: ["normal", "italic"],
+  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -83,7 +86,7 @@ export default function RootLayout({
       lang="en"
       // The mode script below sets data-mode before React hydrates.
       suppressHydrationWarning
-      className={`${newsreader.variable} h-full antialiased`}
+      className={`${geist.variable} ${garamond.variable} ${newsreader.variable} h-full antialiased`}
     >
       <head>
         {/* Set day or night before first paint: the saved choice, else the system preference.

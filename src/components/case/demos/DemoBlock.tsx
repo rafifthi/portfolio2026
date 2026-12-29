@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { Icon } from "@/components/Icon";
 import { DEMOS } from "./index";
 
@@ -8,27 +8,20 @@ import { DEMOS } from "./index";
  * A demo from the registry, set in a device frame inside the case study.
  * Everything in it is live: the reader clicks through it like the real screen.
  */
-export default function DemoBlock({ demo, caption, onUse }: { demo: string; caption?: string; onUse?: (demo: string) => void }) {
+export default function DemoBlock({ demo, caption }: { demo: string; caption?: string }) {
   const entry = DEMOS[demo];
   // Remounting the demo is the reset.
   const [run, setRun] = useState(0);
-  const used = useRef(false);
 
   if (!entry) return null;
   const { Component } = entry;
   const phone = entry.device === "phone";
 
-  const markUsed = () => {
-    if (used.current) return;
-    used.current = true;
-    onUse?.(demo);
-  };
-
   return (
     <figure className="my-12 min-w-0">
       <div className="mb-3 flex items-center justify-between gap-4">
         <p className="flex min-w-0 items-center gap-2 text-[13px] font-medium" style={{ color: "var(--text-secondary)" }}>
-          <span className="flex-shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.08em]" style={{ background: "var(--signal)", color: "#fff" }}>
+          <span className="flex-shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: "var(--accent-fill)", color: "#fff" }}>
             Try it
           </span>
           <span className="truncate">{entry.hint}</span>
@@ -47,17 +40,15 @@ export default function DemoBlock({ demo, caption, onUse }: { demo: string; capt
         <div
           role="group"
           aria-label={`Interactive demo. ${entry.title}`}
-          onPointerDown={markUsed}
-          onKeyDown={markUsed}
           className={`demo-screen relative w-full overflow-hidden ${phone ? "max-w-[21rem] rounded-[2.25rem] border-[8px]" : "rounded-xl border"}`}
           style={{
-            borderColor: phone ? "#1b1a18" : "rgb(0 0 0 / 0.12)",
-            boxShadow: "0 24px 48px rgb(40 30 15 / 0.22), 0 2px 6px rgb(40 30 15 / 0.12)",
+            borderColor: phone ? "#1d1d1f" : "rgb(0 0 0 / 0.12)",
+            boxShadow: "0 24px 48px rgb(15 30 60 / 0.22), 0 2px 6px rgb(15 30 60 / 0.12)",
             height: phone ? "38rem" : "30rem",
           }}
         >
           {!phone && (
-            <div aria-hidden className="flex h-8 items-center gap-1.5 px-3" style={{ background: "#e9e7e2" }}>
+            <div aria-hidden className="flex h-8 items-center gap-1.5 px-3" style={{ background: "#e8e9ee" }}>
               {["#ff5f57", "#febc2e", "#28c840"].map((color) => (
                 <span key={color} className="size-2.5 rounded-full" style={{ background: color }} />
               ))}

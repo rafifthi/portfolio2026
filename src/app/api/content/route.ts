@@ -17,7 +17,11 @@ export async function GET(request: NextRequest) {
   }
 
   if (!process.env.DATABASE_URL) {
-    return NextResponse.json({ entries: [] });
+    // Without a database (local development), read what the live site publishes.
+    const source = process.env.CMS_SOURCE_URL;
+    if (!source || type === "portfolio") return NextResponse.json({ entries: [] });
+    const response = await fetch(new URL(`/api/content?type=${type}`, source), { cache: "no-store", signal: AbortSignal.timeout(8000) }).catch(() => null);
+    return NextResponse.json(response?.ok ? await response.json() : { entries: [] });
   }
 
   try {

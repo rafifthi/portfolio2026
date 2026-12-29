@@ -2,83 +2,51 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
+import { useTheme } from "@/components/ThemeProvider";
 
-/** What counts as "something you can act on" for the hover swell. */
+/** What counts as "something you can act on". */
 const INTERACTIVE = 'a, button, [role="button"], summary, label, select, [data-cursor="grow"]';
-/** Where the real text caret is more useful than the ball. */
+/** Where the real text caret is more useful. */
 const TEXT_ENTRY = 'input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, [contenteditable="true"]';
 
 /**
- * A small star-cream ball replaces the system pointer on mouse and trackpad.
- * It inverts whatever it crosses (difference blend), swells over anything
- * clickable, tightens while pressed, and steps aside for text fields. Touch
- * screens and the admin keep their native pointer.
+ * A black arrow that turns into a white pointing hand over anything clickable, in
+ * place of the system pointer on mouse and trackpad. Touch screens and the admin
+ * keep their native pointer, and the Customization menu turns it off.
  */
 export default function BallCursor() {
   const pathname = usePathname();
-  const enabled = !pathname?.startsWith("/admin");
-  const outer = useRef<HTMLDivElement>(null);
-  const ball = useRef<HTMLDivElement>(null);
-  const badge = useRef<HTMLDivElement>(null);
-  const badgeLayer = useRef<HTMLDivElement>(null);
+  const { customCursor } = useTheme();
+  const enabled = customCursor && !pathname?.startsWith("/admin");
+  const layer = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!enabled) return;
-    const fine = window.matchMedia("(hover: hover) and (pointer: fine)");
-    if (!fine.matches) return;
+    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
 
     const root = document.documentElement;
     root.classList.add("ball-cursor");
-    let pressed = false;
-    let hovering = false;
-    // Over a case study the ball gives way to a badge that says what a click does.
-    let label = "";
-
-    const paint = () => {
-      const scale = label ? 0 : pressed ? (hovering ? 1.2 : 0.7) : hovering ? 1.8 : 1;
-      if (ball.current) ball.current.style.transform = `scale(${scale})`;
-      if (badge.current) {
-        if (label) badge.current.textContent = label;
-        badge.current.style.opacity = label ? "1" : "0";
-        badge.current.style.transform = `translate(14px, 14px) scale(${label ? (pressed ? 0.94 : 1) : 0.6})`;
-      }
-    };
 
     const onMove = (event: PointerEvent) => {
       if (event.pointerType !== "mouse" && event.pointerType !== "pen") return;
-      const el = outer.current;
+      const el = layer.current;
       if (!el) return;
-      const position = `translate3d(${event.clientX}px, ${event.clientY}px, 0)`;
-      el.style.transform = position;
-      if (badgeLayer.current) badgeLayer.current.style.transform = position;
       const target = event.target instanceof Element ? event.target : null;
       const inText = Boolean(target?.closest(TEXT_ENTRY));
+      el.style.transform = `translate3d(${event.clientX}px, ${event.clientY}px, 0)`;
       el.style.opacity = inText ? "0" : "1";
-      const next = !inText && Boolean(target?.closest(INTERACTIVE));
-      const nextLabel = target?.closest<HTMLElement>("[data-cursor-label]")?.dataset.cursorLabel ?? "";
-      if (next !== hovering || nextLabel !== label) {
-        hovering = next;
-        label = nextLabel;
-        paint();
-      }
+      el.dataset.shape = target?.closest(INTERACTIVE) ? "hand" : "arrow";
     };
-    const onDown = () => {
-      pressed = true;
-      paint();
-    };
-    const onUp = () => {
-      pressed = false;
-      paint();
-    };
+    const onDown = () => layer.current?.setAttribute("data-pressed", "");
+    const onUp = () => layer.current?.removeAttribute("data-pressed");
     const onLeave = () => {
-      if (outer.current) outer.current.style.opacity = "0";
-      label = "";
-      paint();
+      if (layer.current) layer.current.style.opacity = "0";
     };
 
     window.addEventListener("pointermove", onMove, { passive: true });
     window.addEventListener("pointerdown", onDown, { passive: true });
     window.addEventListener("pointerup", onUp, { passive: true });
+    window.addEventListener("pointercancel", onUp, { passive: true });
     document.addEventListener("pointerleave", onLeave);
     window.addEventListener("blur", onLeave);
     return () => {
@@ -86,6 +54,7 @@ export default function BallCursor() {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerdown", onDown);
       window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
       document.removeEventListener("pointerleave", onLeave);
       window.removeEventListener("blur", onLeave);
     };
@@ -93,15 +62,21 @@ export default function BallCursor() {
 
   if (!enabled) return null;
 
+  // The arrow's tip and the fingertip both sit on the pointer's exact position.
   return (
-    <>
-      <div ref={outer} aria-hidden className="ball-cursor-layer">
-        <div ref={ball} className="ball-cursor-ball" />
-      </div>
-      {/* Its own layer: the badge keeps its colours instead of inverting the page. */}
-      <div ref={badgeLayer} aria-hidden className="ball-cursor-badge-layer">
-        <div ref={badge} className="ball-cursor-badge" />
-      </div>
-    </>
+    <div ref={layer} aria-hidden className="cursor-layer" data-shape="arrow">
+      <svg className="cursor-arrow" width="22" height="26" viewBox="0 0 22 26">
+        <path d="M2 2v18.2l4.7-4.4 3.1 7.3 3.7-1.6-3.1-7.1h6.5z" fill="#000" stroke="#fff" strokeWidth="2" strokeLinejoin="round" />
+      </svg>
+      <svg className="cursor-hand" width="28" height="28" viewBox="0 0 24 24" strokeLinecap="round" strokeLinejoin="round">
+        <path
+          d="M6 14V4a2 2 0 0 1 4 0v4a2 2 0 0 1 4 .7a2 2 0 0 1 4 1a2 2 0 0 1 4 1.3v3a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82z"
+          fill="#fff"
+          stroke="#000"
+          strokeWidth="1.5"
+        />
+        <path d="M10 8v4M14 9v3M18 10v2.5" fill="none" stroke="#000" strokeWidth="1.3" />
+      </svg>
+    </div>
   );
 }

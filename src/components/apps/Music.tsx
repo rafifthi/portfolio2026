@@ -462,7 +462,7 @@ export default function Music({
                   {selectedAlbum.cover && <img src={selectedAlbum.cover} alt={selectedAlbum.title} className="w-full h-full object-cover" draggable={false} />}
                 </div>
                 <div>
-                  <div className="text-xs uppercase tracking-wider" style={{ color: "var(--text-tertiary)" }}>Album</div>
+                  <div className="text-xs" style={{ color: "var(--text-tertiary)" }}>Album</div>
                   <h2 className="text-3xl font-bold mt-1" style={{ color: "var(--text-primary)" }}>{selectedAlbum.title}</h2>
                   <div className="mt-1" style={{ color: "var(--text-secondary)" }}>{selectedAlbum.artist} &middot; {selectedAlbum.year}</div>
                 </div>
@@ -494,7 +494,7 @@ export default function Music({
                   )}
                 </div>
                 <div>
-                  <div className="text-xs uppercase tracking-wider" style={{ color: "var(--text-tertiary)" }}>Playlist</div>
+                  <div className="text-xs" style={{ color: "var(--text-tertiary)" }}>Playlist</div>
                   <h2 className="text-3xl font-bold mt-1" style={{ color: "var(--text-primary)" }}>{playlistMeta?.title || selectedPlaylist.name}</h2>
                   <div className="mt-1" style={{ color: "var(--text-secondary)" }}>{playlistMeta?.songs?.length || 0} tracks</div>
                 </div>
@@ -535,7 +535,7 @@ export default function Music({
                       <button key={album.id} onClick={() => setSelectedAlbum(album)} className="flex flex-col gap-2 text-left group">
                         <div className="cover-tile img-placeholder aspect-square transition-transform group-hover:scale-105 relative overflow-hidden !p-0">
                           {album.cover && <img src={album.cover} alt={album.title} className="w-full h-full object-cover" draggable={false} />}
-                          <div className="absolute bottom-2 right-2 w-7 h-7 rounded-none flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity" style={{ background: "rgba(0,0,0,0.35)" }}>
+                          <div className="absolute bottom-2 right-2 w-7 h-7 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity" style={{ background: "rgba(0,0,0,0.35)" }}>
                             <Icon name="Play" size={13} className="text-white ml-0.5" />
                           </div>
                         </div>
@@ -586,7 +586,7 @@ export default function Music({
               <button onClick={handlePrev} className="transition-colors" style={{ color: "var(--text-tertiary)" }}>
                 <Icon name="SkipBack" size={18} />
               </button>
-              <button onClick={togglePlay} className="w-8 h-8 rounded-none flex items-center justify-center transition-transform hover:scale-105" style={{ background: "var(--text-primary)" }}>
+              <button onClick={togglePlay} className="w-8 h-8 rounded-full flex items-center justify-center transition-transform hover:scale-105" style={{ background: "var(--text-primary)" }}>
                 <Icon name={isPlaying ? "Pause" : "Play"} size={14} className="ml-0.5" style={{ color: "var(--bg-app)" }} />
               </button>
               <button onClick={handleNext} className="transition-colors" style={{ color: "var(--text-tertiary)" }}>

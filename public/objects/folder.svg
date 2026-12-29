@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="412" height="412" viewBox="0 0 412 412">
+  <defs>
+    <linearGradient id="back" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4db4ec"/><stop offset="1" stop-color="#2f93d3"/></linearGradient>
+    <linearGradient id="front" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#93dcff"/><stop offset=".55" stop-color="#74cbf8"/><stop offset="1" stop-color="#58b7ec"/></linearGradient>
+    <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c5c94" stop-opacity="0"/><stop offset="1" stop-color="#0c5c94" stop-opacity=".38"/></linearGradient>
+  </defs>
+  <path fill="url(#back)" d="M34 104c0-17 12-28 29-28h86c10 0 17 3 24 10l14 13c6 6 12 8 21 8h141c17 0 29 11 29 28v170H34z"/>
+  <path fill="none" stroke="#a5e2ff" stroke-width="2.5" stroke-linecap="round" d="M36 104c0-16 11-26.500 27-26.500h86c10 0 16 3 23 9.500l14 13.500c6 6 13 8 22 8h141c16 0 27 10.500 27 26.500"/>
+  <path fill="url(#shade)" d="M34 122h344v28H34z"/>
+  <path fill="url(#front)" d="M34 172c0-16 11-26 27-26h290c16 0 27 10 27 26v136c0 18-12 30-30 30H64c-18 0-30-12-30-30z"/>
+  <path fill="none" stroke="#d3f2ff" stroke-width="3" stroke-linecap="round" d="M35.500 172c0-15 10.500-24.500 25.500-24.500h290c15 0 25.500 9.500 25.500 24.500"/>
+  <path fill="none" stroke="#2f8fcb" stroke-opacity=".55" stroke-width="3" stroke-linecap="round" d="M35.500 308c0 17 11.500 28.500 28.500 28.500h284c17 0 28.500-11.500 28.500-28.500"/>
+</svg>

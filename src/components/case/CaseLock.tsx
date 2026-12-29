@@ -72,10 +72,10 @@ export default function CaseLock({ onCancel }: { onCancel: () => void }) {
         {error}
       </p>
       <div className="mt-auto flex gap-2">
-        <button type="button" onClick={onCancel} className="h-9 flex-1 rounded-[10px] border text-[13px] font-semibold" style={{ borderColor: "var(--border-subtle)" }}>
+        <button type="button" onClick={onCancel} className="h-9 flex-1 rounded-full border text-[13px] font-semibold" style={{ borderColor: "var(--border-subtle)" }}>
           Cancel
         </button>
-        <button type="submit" disabled={busy} className="h-9 flex-1 rounded-[10px] text-[13px] font-semibold disabled:opacity-70" style={{ background: "var(--paper)", color: "var(--ink-panel)" }}>
+        <button type="submit" disabled={busy} className="h-9 flex-1 rounded-full text-[13px] font-semibold disabled:opacity-70" style={{ background: "var(--accent-fill)", color: "var(--accent-on)" }}>
           {busy ? "Opening…" : "Unlock"}
         </button>
       </div>

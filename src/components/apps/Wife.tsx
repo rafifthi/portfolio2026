@@ -13,7 +13,7 @@ export default function Wife({ wifeData = fallbackWifeData }: { wifeData?: WifeD
         </div>
       )}
       <figcaption className="px-6 py-5">
-        <p className="font-display text-[1.75rem] font-bold uppercase leading-[0.95]">{wifeData.name}</p>
+        <p className="display-serif text-[2.25rem]">{wifeData.name}</p>
         <p className="mt-2 max-w-md text-[15px] leading-[1.55]" style={{ color: "var(--text-primary)" }}>
           {wifeData.description}
         </p>

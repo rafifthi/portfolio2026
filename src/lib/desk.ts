@@ -38,11 +38,11 @@ export const LEGACY_VIEWS: Record<string, string> = {
 export function deskObjects(content: { about: AboutData; wife: WifeData }): DeskObjectData[] {
   const wifeName = content.wife.name || "Wife";
   return [
-    { id: "work", label: "Case Studies", description: "Open the case studies", image: "/objects/folder.webp", action: { type: "surface", appId: "work" } },
+    { id: "work", label: "Case Studies", description: "Open the case studies", image: "/objects/folder.svg", action: { type: "surface", appId: "work" } },
     { id: "notes", label: "Notebook", description: "Open the notebook: career, education and loose notes", image: "/objects/notebook.webp", action: { type: "surface", appId: "notes" } },
     { id: "shelf", label: "My Shelf", description: "Open my shelf: music, films and series", image: "/objects/shelf.webp", action: { type: "surface", appId: "shelf" } },
     { id: "cv", label: "Resume", description: "Read the CV", image: "/objects/resume.webp", action: { type: "surface", appId: "cv" } },
-    { id: "contact", label: "Contact", description: "Open contact details", image: "/objects/envelope.webp", action: { type: "surface", appId: "contact" } },
+    { id: "contact", label: "Contact", description: "Write me a message", image: "/objects/envelope.webp", action: { type: "surface", appId: "contact" } },
     { id: "arcade", label: "Core Run", description: "Play Core Run, a short flight through an asteroid field", image: "/objects/console.webp", action: { type: "arcade" } },
     { id: "photos", label: "Photos", description: "Open Photos", image: "/objects/camera.webp", action: { type: "surface", appId: "photos" } },
     {

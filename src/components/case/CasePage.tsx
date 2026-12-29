@@ -1,13 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, ViewTransition } from "react";
+import { useEffect, useMemo, useState, ViewTransition } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
 import { useTheme } from "@/components/ThemeProvider";
 import { browserImageUrl, type CmsEntry, PORTFOLIO_CATEGORIES, type PortfolioEntryData } from "@/lib/cms";
 import { caseTransitionName } from "@/lib/portfolio-slug";
 import { siteConfig } from "@/lib/site";
-import { award } from "@/lib/xp";
 import { Block, getProjectLink, ProjectLinkButton } from "./CaseContent";
 
 interface CaseLink {
@@ -58,11 +57,6 @@ export default function CasePage({ entry, position, next, cases }: CasePageProps
     [blocks]
   );
   const [active, setActive] = useState<string | null>(sections[0]?.id ?? null);
-  const endRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    award("case", entry.id);
-  }, [entry.id]);
 
   // Follow the reader: the section whose heading last crossed the top third.
   useEffect(() => {
@@ -78,17 +72,6 @@ export default function CasePage({ entry, position, next, cases }: CasePageProps
     window.addEventListener("scroll", sync, { passive: true });
     return () => window.removeEventListener("scroll", sync);
   }, [sections]);
-
-  // Reaching the end of the story counts as reading it.
-  useEffect(() => {
-    const end = endRef.current;
-    if (!end) return;
-    const observer = new IntersectionObserver((entries) => {
-      if (entries.some((item) => item.isIntersecting)) award("case-end", entry.id);
-    });
-    observer.observe(end);
-    return () => observer.disconnect();
-  }, [entry.id]);
 
   return (
     <div className="min-h-dvh" style={{ background: "var(--bg-base)", color: "var(--text-primary)" }}>
@@ -132,12 +115,12 @@ export default function CasePage({ entry, position, next, cases }: CasePageProps
           <div className="flex items-center gap-4">
             {icon && <img src={icon} alt="" className="size-14 flex-shrink-0 rounded-2xl object-cover sm:size-16" style={{ boxShadow: "0 6px 16px var(--object-shadow)" }} />}
             <div>
-              <p className="text-[12px] font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--text-tertiary)" }}>
-                Case {String(position.index).padStart(2, "0")} of {String(position.total).padStart(2, "0")}
-              </p>
-              <h1 className="mt-1 font-display text-[clamp(2.25rem,5vw,3.5rem)] font-semibold leading-[1.02]" style={{ textWrap: "balance" }}>
+              <h1 className="display-serif text-[clamp(2.75rem,6vw,4.5rem)]" style={{ textWrap: "balance" }}>
                 {title}
               </h1>
+              <p className="mt-2 text-[13px]" style={{ color: "var(--text-tertiary)" }}>
+                Case {position.index} of {position.total}
+              </p>
             </div>
           </div>
           {projectLink && (
@@ -151,7 +134,7 @@ export default function CasePage({ entry, position, next, cases }: CasePageProps
           <dl className="mt-8 grid grid-cols-2 gap-x-6 gap-y-5 border-y py-6 sm:grid-cols-[repeat(auto-fit,minmax(10rem,1fr))]" style={{ borderColor: "var(--border-subtle)" }}>
             {facts.map((fact) => (
               <div key={fact.label}>
-                <dt className="text-[12px] font-semibold uppercase tracking-[0.1em]" style={{ color: "var(--text-tertiary)" }}>
+                <dt className="text-[13px]" style={{ color: "var(--text-tertiary)" }}>
                   {fact.label}
                 </dt>
                 <dd className="mt-1.5 text-[15px] leading-snug">{fact.value}</dd>
@@ -195,10 +178,8 @@ export default function CasePage({ entry, position, next, cases }: CasePageProps
                 key={`${block.type}-${index}`}
                 block={block}
                 id={block.type === "heading" && block.level === 2 ? `section-${index}` : undefined}
-                onDemoUse={(demo) => award("demo", demo)}
               />
             ))}
-            <div ref={endRef} aria-hidden className="h-px" />
           </article>
 
           {cases.length > 1 && (
@@ -228,14 +209,14 @@ export default function CasePage({ entry, position, next, cases }: CasePageProps
 
         {next && (
           <nav aria-label="Next case study" className="border-t pb-16 pt-10 sm:pb-24" style={{ borderColor: "var(--border-subtle)" }}>
-            <Link href={next.href} aria-label={`Next project: ${next.title}`} data-cursor-label="Next case" className="group grid items-center gap-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]">
+            <Link href={next.href} aria-label={`Next project: ${next.title}`} className="group grid items-center gap-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]">
               <span>
-                <span className="text-[12px] font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--text-tertiary)" }}>
-                  Next project
-                </span>
-                <span className="mt-2 flex items-center gap-3 font-display text-[clamp(1.75rem,4vw,3rem)] font-semibold leading-[1.05]">
+                <span className="display-serif flex items-center gap-3 text-[clamp(2.25rem,4.5vw,3.5rem)]">
                   {next.title}
                   <Icon name="ArrowRight" size={26} className="flex-shrink-0 transition-transform duration-300 group-hover:translate-x-2" />
+                </span>
+                <span className="mt-2 block text-[13px]" style={{ color: "var(--text-tertiary)" }}>
+                  Next project
                 </span>
               </span>
               <ViewTransition name={caseTransitionName(next.id)} share="case-morph">

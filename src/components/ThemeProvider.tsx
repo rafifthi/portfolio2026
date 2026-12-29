@@ -1,32 +1,43 @@
 "use client";
 
-import React, { createContext, useContext, useState, useCallback, useEffect, useRef } from "react";
+import React, { createContext, useContext, useState, useCallback, useEffect } from "react";
 import { flushSync } from "react-dom";
+import { setSoundEnabled } from "@/lib/sound";
 
-/** The desk by daylight, or under a lamp at night. */
+/** The sky and windows by day, or dark at night. */
 export type ColorMode = "day" | "night";
 
 interface ThemeContextValue {
-  /** User-controlled "pause motion" for object tilt, transitions and animations. */
+  /** The visitor's system asks for less motion. */
   motionPaused: boolean;
-  setMotionPaused: (paused: boolean) => void;
+  /** The sound a window makes as it opens. */
+  sound: boolean;
+  setSound: (on: boolean) => void;
+  customCursor: boolean;
+  setCustomCursor: (on: boolean) => void;
   mode: ColorMode;
   setMode: (mode: ColorMode) => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue>({
   motionPaused: false,
-  setMotionPaused: () => {},
+  sound: true,
+  setSound: () => {},
+  customCursor: true,
+  setCustomCursor: () => {},
   mode: "day",
   setMode: () => {},
 });
 
-const MOTION_KEY = "portfolio-motion-paused";
+const SOUND_KEY = "portfolio-sound";
+const CURSOR_KEY = "portfolio-cursor";
 /** Also read before hydration by the inline script in app/layout.tsx. */
 export const MODE_KEY = "portfolio-mode";
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [motionPaused, setMotionPausedState] = useState(false);
+  const [motionPaused, setMotionPaused] = useState(false);
+  const [sound, setSound] = useState(true);
+  const [customCursor, setCustomCursor] = useState(true);
   const [mode, setModeState] = useState<ColorMode>("day");
   // Gate persistence writes until the saved values have been read on mount, so
   // the initial render's defaults don't clobber what the user chose last time.
@@ -41,12 +52,10 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       localStorage.removeItem("portfolio-theme");
       // The inline script in app/layout.tsx already resolved saved choice or system preference.
       if (document.documentElement.getAttribute("data-mode") === "night") setModeState("night");
-      const savedMotion = localStorage.getItem(MOTION_KEY);
-      if (savedMotion === "1" || savedMotion === "0") {
-        setMotionPausedState(savedMotion === "1");
-      } else if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        setMotionPausedState(true);
-      }
+      // The pause button is gone; a saved pause would leave no way back.
+      localStorage.removeItem("portfolio-motion-paused");
+      if (localStorage.getItem(SOUND_KEY) === "0") setSound(false);
+      if (localStorage.getItem(CURSOR_KEY) === "0") setCustomCursor(false);
     } catch {
       // localStorage may be unavailable (private mode) — ignore.
     }
@@ -54,12 +63,26 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
 
+  // Stillness follows the system's reduced-motion setting, live.
   useEffect(() => {
-    document.documentElement.toggleAttribute("data-motion-paused", motionPaused);
-    if (ready) {
-      try { localStorage.setItem(MOTION_KEY, motionPaused ? "1" : "0"); } catch {}
-    }
-  }, [motionPaused, ready]);
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => {
+      setMotionPaused(query.matches);
+      document.documentElement.toggleAttribute("data-motion-paused", query.matches);
+    };
+    sync();
+    query.addEventListener("change", sync);
+    return () => query.removeEventListener("change", sync);
+  }, []);
+
+  useEffect(() => {
+    setSoundEnabled(sound);
+    if (!ready) return;
+    try {
+      localStorage.setItem(SOUND_KEY, sound ? "1" : "0");
+      localStorage.setItem(CURSOR_KEY, customCursor ? "1" : "0");
+    } catch {}
+  }, [sound, customCursor, ready]);
 
   useEffect(() => {
     if (!ready) return;
@@ -67,21 +90,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     try { localStorage.setItem(MODE_KEY, mode); } catch {}
   }, [mode, ready]);
 
-  const setMotionPaused = useCallback((paused: boolean) => setMotionPausedState(paused), []);
-  // Where the last press landed: the recolour spreads from there.
-  const lastPress = useRef<{ x: number; y: number } | null>(null);
-  useEffect(() => {
-    const note = (event: PointerEvent) => {
-      lastPress.current = { x: event.clientX, y: event.clientY };
-    };
-    window.addEventListener("pointerdown", note, true);
-    return () => window.removeEventListener("pointerdown", note, true);
-  }, []);
-
   /**
-   * Switching day and night relights the page: the new palette spreads as a circle
-   * from the press (a view transition). Instant when the browser has no view
-   * transitions, motion is paused, or the visitor prefers reduced motion.
+   * Switching day and night crossfades the page in place (a view transition). Instant when the browser has no view
+   * transitions or the visitor prefers reduced motion.
    */
   const setMode = useCallback((next: ColorMode) => {
     const root = document.documentElement;
@@ -92,9 +103,6 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       setModeState(next);
       return;
     }
-    const origin = lastPress.current ?? { x: window.innerWidth - 40, y: 28 };
-    root.style.setProperty("--recolor-x", `${origin.x}px`);
-    root.style.setProperty("--recolor-y", `${origin.y}px`);
     root.classList.add("mode-switch");
     const transition = doc.startViewTransition(() => {
       flushSync(() => setModeState(next));
@@ -108,7 +116,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <ThemeContext.Provider value={{ motionPaused, setMotionPaused, mode, setMode }}>
+    <ThemeContext.Provider value={{ motionPaused, sound, setSound, customCursor, setCustomCursor, mode, setMode }}>
       {children}
     </ThemeContext.Provider>
   );

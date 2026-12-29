@@ -84,7 +84,7 @@ function Tracks({ songs }: { songs: Song[] }) {
 
 function Heading({ children, count }: { children: string; count?: number }) {
   return (
-    <h4 className="mb-2 border-b pb-1.5 text-[11px] font-semibold tracking-[0.06em]" style={{ borderColor: "var(--border-subtle)" }}>
+    <h4 className="mb-2 border-b pb-1.5 text-[12px] font-semibold" style={{ borderColor: "var(--border-subtle)" }}>
       {children}
       {count ? <span className="ml-2 font-normal" style={{ color: "var(--text-tertiary)" }}>({count})</span> : null}
     </h4>
@@ -153,15 +153,7 @@ export default function MyShelf({ movies, series, onOpenApp }: MyShelfProps) {
 
   return (
     <div className="flex h-full flex-col overflow-y-auto" style={{ background: "var(--bg-app)", color: "var(--text-primary)" }}>
-      <header className="relative flex h-11 flex-shrink-0 items-center justify-center border-b" style={{ borderColor: "var(--border-subtle)", background: "var(--bg-sidebar)" }}>
-        <h2 className="text-[13px] font-semibold">My Shelf</h2>
-        <span className="absolute left-3 hidden sm:flex">
-          <button type="button" onClick={() => scroll(-1)} aria-label="Scroll the shelf left" className="ink-control flex size-7 items-center justify-center"><Icon name="ChevronLeft" size={15} /></button>
-          <button type="button" onClick={() => scroll(1)} aria-label="Scroll the shelf right" className="ink-control flex size-7 items-center justify-center"><Icon name="ChevronRight" size={15} /></button>
-        </span>
-      </header>
-
-      <ul ref={rowRef} onKeyDown={onKeyDown} className="no-scrollbar flex flex-shrink-0 gap-3.5 overflow-x-auto px-[26px] pb-5 pt-8">
+      <ul ref={rowRef} onKeyDown={onKeyDown} className="no-scrollbar flex flex-shrink-0 gap-3.5 overflow-x-auto px-[26px] pb-5 pt-7">
         {items.map((item) => (
           <li key={item.id} className="flex-shrink-0">
             <button
@@ -180,14 +172,19 @@ export default function MyShelf({ movies, series, onOpenApp }: MyShelfProps) {
 
       {picked && (
         <>
-          <div aria-live="polite" className="flex-shrink-0 px-[26px] text-center">
-            <p className="text-[9px] font-medium uppercase tracking-[0.18em]" style={{ color: "var(--text-tertiary)" }}>{picked.kind}</p>
-            <h3 className="mt-1 text-[14px] font-semibold leading-tight">{picked.title}</h3>
-            <p className="mt-1 text-[11px]" style={{ color: "var(--text-tertiary)" }}>{picked.by}</p>
+          <div className="relative flex-shrink-0 px-[26px]">
+            <div aria-live="polite" className="px-16 text-center">
+              <h3 className="text-[14px] font-semibold leading-tight">{picked.title}</h3>
+              <p className="mt-1 text-[11px]" style={{ color: "var(--text-tertiary)" }}>{[picked.kind, picked.by].filter(Boolean).join(" · ")}</p>
+            </div>
+            <span className="absolute right-[26px] top-0 hidden sm:flex">
+              <button type="button" onClick={() => scroll(-1)} aria-label="Scroll the shelf left" className="ink-control flex size-7 items-center justify-center"><Icon name="ChevronLeft" size={15} /></button>
+              <button type="button" onClick={() => scroll(1)} aria-label="Scroll the shelf right" className="ink-control flex size-7 items-center justify-center"><Icon name="ChevronRight" size={15} /></button>
+            </span>
           </div>
           <div key={picked.id} className="mx-[26px] mt-5 grid flex-1 content-start gap-x-14 gap-y-5 border-t pb-6 pt-4 sm:grid-cols-[1.35fr_1fr]" style={{ borderColor: "var(--border-subtle)" }}>
             <section>
-              <Heading>about this one</Heading>
+              <Heading>About this one</Heading>
               {picked.about && <p className="mb-2 text-[12px] leading-[1.55]" style={{ color: "var(--text-secondary)" }}>{picked.about}</p>}
               <p className="text-[11px]" style={{ color: "var(--text-tertiary)" }}>{picked.facts.join(" · ")}</p>
               <button type="button" onClick={() => onOpenApp(picked.kind === "Album" ? "music" : "netflix")} className="mt-3 text-[11px] font-medium underline underline-offset-4">
@@ -196,7 +193,7 @@ export default function MyShelf({ movies, series, onOpenApp }: MyShelfProps) {
             </section>
             {picked.kind === "Album" ? (
               <section>
-                <Heading count={picked.songs?.length}>have a listen</Heading>
+                <Heading count={picked.songs?.length}>Have a listen</Heading>
                 {picked.songs?.length ? (
                   <Tracks songs={picked.songs} />
                 ) : (
@@ -206,7 +203,7 @@ export default function MyShelf({ movies, series, onOpenApp }: MyShelfProps) {
             ) : (
               picked.cast && picked.cast.length > 0 && (
                 <section>
-                  <Heading>cast</Heading>
+                  <Heading>Cast</Heading>
                   <ul>
                     {picked.cast.slice(0, 5).map((name) => (
                       <li key={name} className="flex h-[25px] items-center text-[11px]">{name}</li>

@@ -1,16 +1,11 @@
 import type { ReactNode } from "react";
 
-/**
- * Shared pieces inside surfaces. They read colours from the surface's own
- * tokens, so the same markup works on paper and on a dark screen.
- */
+/** Shared pieces inside windows, after macOS System Settings: titled groups of rows. */
 
-const LABEL = "font-mono text-[10px] font-medium uppercase tracking-[0.08em]";
-
-/** An outlined screen region with its label set into the top rule, top left. */
+/** A titled group: the heading above, its rows on a soft panel. */
 export function TermBox({
   label,
-  labelAs: Label = "span",
+  labelAs: Label = "h2",
   children,
   className = "",
 }: {
@@ -20,26 +15,20 @@ export function TermBox({
   className?: string;
 }) {
   return (
-    <section className={`relative border px-4 pb-4 pt-5 ${className}`} style={{ borderColor: "var(--paper-faint)" }}>
-      <Label
-        className={`absolute -top-[0.6em] left-3 px-1.5 leading-none ${LABEL}`}
-        style={{ background: "var(--bg-app)", color: "var(--text-secondary)" }}
-      >
-        {label}
-      </Label>
-      {children}
+    <section className={className}>
+      <Label className="mb-2 block text-[13px] font-semibold">{label}</Label>
+      <div className="rounded-[10px] px-4 py-3" style={{ background: "var(--bg-card)" }}>
+        {children}
+      </div>
     </section>
   );
 }
 
-/** A label and value joined by a dotted leader: ROLE ........ UX DESIGNER. */
+/** One settings row: the name on the left, its value on the right. */
 export function FieldRow({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex items-baseline gap-2 py-1.5">
-      <dt className={`shrink-0 ${LABEL} text-[11px]`} style={{ color: "var(--text-tertiary)" }}>
-        {label}
-      </dt>
-      <span aria-hidden className="min-w-4 flex-1 border-b border-dotted" style={{ borderColor: "var(--paper-faint)" }} />
+    <div className="flex items-baseline justify-between gap-4 border-b py-2.5 text-[13px] first:pt-0.5 last:border-b-0 last:pb-0.5" style={{ borderColor: "var(--border-subtle)" }}>
+      <dt className="shrink-0">{label}</dt>
       <dd className="min-w-0 text-right">{children}</dd>
     </div>
   );
@@ -51,14 +40,5 @@ export function ImagePlaceholder({ label = "No image", className = "" }: { label
     <div className={`img-placeholder ${className}`}>
       <span className="img-placeholder-label">{label}</span>
     </div>
-  );
-}
-
-/** A keyboard-menu index: [01]. */
-export function MenuIndex({ n, className = "" }: { n: number; className?: string }) {
-  return (
-    <span aria-hidden className={`shrink-0 font-mono text-[11px] font-medium tabular-nums ${className}`} style={{ color: "var(--text-tertiary)" }}>
-      [{String(n).padStart(2, "0")}]
-    </span>
   );
 }

@@ -1,124 +1,238 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { Icon } from "@/components/Icon";
 import { useTheme } from "@/components/ThemeProvider";
+import { browserImageUrl, type CmsEntry, type GalleryImageData } from "@/lib/cms";
 import { albumIds } from "@/lib/data";
 import { fetchAlbumById } from "@/lib/deezer";
-import { useXp } from "@/lib/xp";
+import { describeWeather, type JakartaWeather } from "@/lib/weather";
 
 type LoadedAlbum = NonNullable<Awaited<ReturnType<typeof fetchAlbumById>>>;
+type OpenSurface = (appId: string, origin?: DOMRect) => void;
 
-const MODES = [
-  { id: "day", label: "Day", swatch: "linear-gradient(160deg, #fbf8f1, #d3cbbb)" },
-  { id: "night", label: "Night", swatch: "linear-gradient(160deg, #4a4239, #0f0f10)" },
-] as const;
+const SLIDE_MS = 6000;
 
-/** One record from the shelf, with a 30 second preview of its opening tracks. */
-function OnRepeat({ onOpenShelf }: { onOpenShelf: () => void }) {
+/** Stands in for a picture that isn't there. */
+function EmptyArt({ image, label }: { image: string; label: string }) {
+  return (
+    <span className="flex h-full w-full flex-col items-center justify-center gap-1.5 text-[11px] font-medium">
+      <img src={image} alt="" className="size-[84px]" draggable={false} />
+      {label}
+    </span>
+  );
+}
+
+/** The first record on the shelf: its cover, with the track and its controls on top. Plays 30 second previews. */
+function NowPlaying({ onOpen }: { onOpen: OpenSurface }) {
   const [album, setAlbum] = useState<LoadedAlbum | null>(null);
   const [track, setTrack] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const [failed, setFailed] = useState(false);
   const audioRef = useRef<HTMLAudioElement>(null);
+
+  // Deezer turns requests away now and then: ask again shortly, then each minute until it answers.
+  useEffect(() => {
+    let cancelled = false;
+    let timer = 0;
+    let wait = 3_000;
+    const load = async () => {
+      const found = await fetchAlbumById(albumIds[0]);
+      if (cancelled) return;
+      setAlbum(found);
+      setFailed(!found);
+      if (found) return;
+      timer = window.setTimeout(load, wait);
+      wait = 60_000;
+    };
+    void load();
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, []);
+
+  const songs = album?.songs.filter((song) => song.audioUrl) ?? [];
+  const song = songs[track];
+
+  const play = (index: number) => {
+    const audio = audioRef.current;
+    if (!audio || !songs[index]) return;
+    if (index !== track || !audio.src) audio.src = songs[index].audioUrl;
+    setTrack(index);
+    void audio.play().catch(() => setPlaying(false));
+  };
+  const next = () => play((track + 1) % songs.length);
+
+  return (
+    <section className="widget" aria-label="Now playing">
+      <button type="button" className="widget-art" aria-label="Open my shelf" onClick={(event) => onOpen("shelf", event.currentTarget.getBoundingClientRect())}>
+        {album && <img src={album.cover} alt="" className="h-full w-full object-cover" draggable={false} />}
+        {failed && <EmptyArt image="/objects/shelf.webp" label="My Shelf" />}
+      </button>
+      {song && (
+        <div className="now-playing">
+          <p className="min-w-0 flex-1 text-[11px] leading-[1.25]">
+            <span className="block truncate font-semibold">{song.title}</span>
+            <span className="block truncate" style={{ color: "rgb(255 255 255 / 0.82)" }}>{song.artist || album?.artist}</span>
+          </p>
+          <button type="button" className="now-playing-button" aria-label={playing ? "Pause preview" : `Play a preview of ${song.title}`} onClick={() => (playing ? audioRef.current?.pause() : play(track))}>
+            <Icon name={playing ? "Pause" : "Play"} size={11} className="fill-current" />
+          </button>
+          <button type="button" className="now-playing-button" aria-label="Next track" onClick={next}>
+            <Icon name="FastForward" size={12} className="fill-current" />
+          </button>
+        </div>
+      )}
+      <audio ref={audioRef} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={next} />
+    </section>
+  );
+}
+
+/** The gallery, one picture at a time. It waits while pointed at or focused, and holds still under reduced motion. */
+function PhotoSlides({ onOpen }: { onOpen: OpenSurface }) {
+  const { motionPaused } = useTheme();
+  const [photos, setPhotos] = useState<{ id: string; src: string }[]>([]);
+  const [index, setIndex] = useState(0);
+  const [held, setHeld] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
-    void fetchAlbumById(albumIds[0]).then((found) => !cancelled && setAlbum(found));
+    fetch("/api/content?type=gallery")
+      .then((response) => (response.ok ? response.json() : null))
+      .then((payload: { entries?: CmsEntry<GalleryImageData>[] } | null) => {
+        if (cancelled || !payload?.entries) return;
+        // The tile is small: ask the image host for a small copy.
+        setPhotos(
+          payload.entries
+            .filter((entry) => entry.data.src)
+            .map((entry) => ({ id: entry.id, src: browserImageUrl(entry.data.src).replace("/f_auto,q_auto/", "/f_auto,q_auto,w_480/") }))
+        );
+      })
+      .catch(() => {});
     return () => {
       cancelled = true;
     };
   }, []);
 
-  if (!album || album.songs.length === 0) return null;
-  const songs = album.songs.slice(0, 4);
+  const count = photos.length;
+  useEffect(() => {
+    if (count < 2 || held || motionPaused) return;
+    const id = window.setInterval(() => setIndex((current) => current + 1), SLIDE_MS);
+    return () => window.clearInterval(id);
+  }, [count, held, motionPaused]);
 
-  const play = (index: number) => {
-    const audio = audioRef.current;
-    if (!audio || !songs[index]?.audioUrl) return;
-    if (index === track && playing) return audio.pause();
-    if (index !== track || !audio.src) audio.src = songs[index].audioUrl;
-    setTrack(index);
-    void audio.play().catch(() => setPlaying(false));
-  };
+  const photo = count > 0 ? photos[index % count] : null;
+  // Fetched ahead, so the change never fades into an empty tile.
+  const upcoming = count > 1 ? photos[(index + 1) % count].src : null;
+  useEffect(() => {
+    if (upcoming) new Image().src = upcoming;
+  }, [upcoming]);
 
   return (
-    <section className="desk-widget p-[13px]" aria-label="On repeat">
-      <h2 className="widget-label">On repeat</h2>
-      <div className="mt-2 rounded-xl bg-[#1d1c1a] p-3 text-[#f4f0e8]">
-        <div className="flex gap-3">
-          <img src={album.cover} alt="" className="size-[82px] flex-shrink-0 rounded-md object-cover" draggable={false} />
-          <ol className="min-w-0 flex-1">
-            {songs.map((song, index) => (
-              <li key={song.id}>
-                <button type="button" onClick={() => play(index)} className="flex h-[21px] w-full items-center gap-2 text-left text-[11px]" aria-label={`Play a preview of ${song.title}`}>
-                  <span className="w-2 opacity-55">{index + 1}</span>
-                  <span className={`truncate ${index === track && playing ? "font-semibold text-[#ff9a5c]" : ""}`}>{song.title}</span>
-                </button>
-              </li>
-            ))}
-          </ol>
-        </div>
-        <div className="mt-2.5 flex items-center justify-between gap-3">
-          <p className="min-w-0 text-[12px] leading-tight">
-            <span className="block truncate font-medium">{album.title}</span>
-            <span className="block truncate text-[11px] opacity-65">{album.artist}</span>
-          </p>
-          <button type="button" onClick={() => play(track)} aria-label={playing ? "Pause preview" : "Play preview"} className="flex size-[30px] flex-shrink-0 items-center justify-center rounded-full bg-[#f4f0e8] text-[#1d1c1a]">
-            <Icon name={playing ? "Pause" : "Play"} size={13} />
-          </button>
-        </div>
-        <audio ref={audioRef} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} />
-      </div>
-      <button type="button" onClick={onOpenShelf} className="mt-1.5 text-[10px] opacity-70 hover:underline">
-        open my shelf →
-      </button>
-    </section>
+    <button
+      type="button"
+      className="widget"
+      aria-label="Open Photos"
+      onClick={(event) => onOpen("photos", event.currentTarget.getBoundingClientRect())}
+      onPointerEnter={() => setHeld(true)}
+      onPointerLeave={() => setHeld(false)}
+      onFocus={() => setHeld(true)}
+      onBlur={() => setHeld(false)}
+    >
+      <span className="widget-art">
+        {photo ? (
+          <AnimatePresence initial={false}>
+            <motion.img
+              key={photo.id}
+              src={photo.src}
+              alt=""
+              draggable={false}
+              className="absolute inset-0 h-full w-full object-cover"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.9, ease: "easeInOut" }}
+              onError={() => setPhotos((current) => current.filter((item) => item.id !== photo.id))}
+            />
+          </AnimatePresence>
+        ) : (
+          <EmptyArt image="/objects/camera.webp" label="Photos" />
+        )}
+      </span>
+    </button>
   );
 }
 
-/** The column at the top right: light, local time, progress and a record. */
-export default function DeskWidgets({ time, onOpenShelf }: { time: string; onOpenShelf: () => void }) {
-  const { mode, setMode } = useTheme();
-  const { xp, level, progress, toNext } = useXp();
+/** Jakarta now and the six hours after. Leads to the source, as its licence asks. */
+function Weather() {
+  const [weather, setWeather] = useState<JakartaWeather | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    const load = () =>
+      fetch("/api/weather")
+        .then((response) => (response.ok ? response.json() : Promise.reject()))
+        .then((found: JakartaWeather) => {
+          if (cancelled) return;
+          setWeather(found);
+          setFailed(false);
+        })
+        .catch(() => !cancelled && setFailed(true));
+    void load();
+    const id = window.setInterval(load, 15 * 60 * 1000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(id);
+    };
+  }, []);
+
+  const now = weather && describeWeather(weather.code, weather.isDay);
   return (
-    <aside aria-label="Widgets" className="absolute right-3.5 top-12 z-20 hidden w-[300px] flex-col gap-3 lg:flex">
-      <div className="desk-widget flex h-11 items-center justify-between px-[13px]">
-        <h2 className="widget-label">Choose the light</h2>
-        <div className="flex gap-1.5">
-          {MODES.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setMode(item.id)}
-              aria-label={item.label}
-              aria-pressed={mode === item.id}
-              title={item.label}
-              className="size-[26px] rounded-full"
-              style={{ background: item.swatch, boxShadow: mode === item.id ? "0 0 0 2px var(--signal)" : "0 0 0 1px rgb(120 110 95 / 0.5)" }}
-            />
-          ))}
+    <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" title="Weather data by Open-Meteo.com" className="widget widget-wide">
+      <div className="flex items-start justify-between">
+        <div>
+          <h2 className="text-[13px] font-semibold">Jakarta</h2>
+          <p className="mt-0.5 text-[36px] leading-none tracking-[-0.03em]">{weather ? `${weather.temperature}°` : "--°"}</p>
         </div>
-      </div>
-      <div className="grid grid-cols-2 gap-2.5">
-        <section className="desk-widget flex h-[130px] flex-col justify-between p-[11px]">
-          <h2 className="text-[11px] font-bold">Jakarta</h2>
-          <p className="text-[34px] font-bold leading-none tracking-[-0.03em]">
-            <time suppressHydrationWarning>{time || "--:--"}</time>
-          </p>
-          <p className="text-[10.5px]" style={{ color: "var(--text-secondary)" }}>GMT+7</p>
-        </section>
-        <section className="desk-widget flex h-[130px] flex-col justify-between p-[11px]">
-          <h2 className="text-[11px] font-bold">Your level</h2>
-          <p className="text-[34px] font-bold leading-none tracking-[-0.03em]">{level}</p>
-          <div>
-            <div className="h-1 overflow-hidden rounded-full" style={{ background: "color-mix(in srgb, var(--paper) 14%, transparent)" }}>
-              <div className="h-full rounded-full" style={{ width: `${Math.round(progress * 100)}%`, background: "var(--signal)" }} />
-            </div>
-            <p className="mt-1.5 text-[10.5px]" style={{ color: "var(--text-secondary)" }}>{toNext > 0 ? `${toNext} XP to go` : `${xp} XP`}</p>
+        {weather && now ? (
+          <div className="flex flex-col items-end text-right text-[12px] font-medium leading-[1.35]">
+            <Icon name={now.icon} size={17} className="mb-1 fill-current" />
+            <span>{now.label}</span>
+            <span>{weather.low}° to {weather.high}°</span>
           </div>
-        </section>
+        ) : (
+          <p className="text-[12px]">{failed ? "Weather unavailable" : "Loading"}</p>
+        )}
       </div>
-      <OnRepeat onOpenShelf={onOpenShelf} />
+      {weather && (
+        <ol className="mt-3 flex justify-between text-center text-[11px] font-medium">
+          {weather.hours.map((item) => {
+            const sky = describeWeather(item.code, item.isDay);
+            return (
+              <li key={item.hour} className="flex w-9 flex-col items-center gap-1.5">
+                <span style={{ color: "rgb(255 255 255 / 0.82)" }}>{item.hour}</span>
+                <Icon name={sky.icon} size={16} className="fill-current" />
+                <span className="sr-only">{sky.label}</span>
+                <span>{item.temperature}°</span>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+    </a>
+  );
+}
+
+/** The column at the top right: the weather, what is playing and the photos, sized like Mac widgets. */
+export default function DeskWidgets({ onOpen }: { onOpen: OpenSurface }) {
+  return (
+    <aside aria-label="Widgets" className="absolute right-4 top-[50px] z-20 hidden w-[336px] grid-cols-2 gap-3 lg:grid">
+      <Weather />
+      <NowPlaying onOpen={onOpen} />
+      <PhotoSlides onOpen={onOpen} />
     </aside>
   );
 }

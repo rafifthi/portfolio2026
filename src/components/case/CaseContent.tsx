@@ -33,7 +33,7 @@ const PROJECT_LINK_LABEL = "Project Link";
 
 /** Shared trigger/link styling so the gated button looks identical to the live link. */
 const PROJECT_LINK_CLASS =
-  "flex w-full min-w-0 items-center gap-2 rounded-none border px-4 py-2.5 transition-colors duration-150 hover:bg-[var(--bg-hover)]";
+  "flex w-full min-w-0 items-center gap-2 rounded-[10px] border px-4 py-2.5 transition-colors duration-150 hover:bg-[var(--bg-hover)]";
 
 const PROJECT_LINK_STYLE: CSSProperties = {
   borderColor: "var(--border-hover)",
@@ -113,7 +113,7 @@ function PasscodeModal({
     >
       <form
         onSubmit={submit}
-        className="window-glass w-full max-w-sm rounded-none p-5"
+        className="window-glass w-full max-w-sm p-5"
       >
         {/* The standard title bar: controls left, title centred. */}
         <div className="panel-strip -mx-5 -mt-5 mb-5 grid h-7 grid-cols-[1fr_minmax(0,max-content)_1fr] items-center">
@@ -282,14 +282,14 @@ export function ProjectLinkButton({
   );
 }
 
-export function Block({ block, id, onDemoUse }: { block: NotionBlock; id?: string; onDemoUse?: (demo: string) => void }) {
+export function Block({ block, id }: { block: NotionBlock; id?: string }) {
   if (block.type === "heading") {
     const Tag = block.level === 1 ? "h1" : block.level === 2 ? "h2" : "h3";
     return (
       <Tag
         id={id}
-        className={block.level === 1 ? "mt-14 scroll-mt-24 font-display text-[clamp(2rem,4vw,2.75rem)] font-semibold leading-[1.05]" : block.level === 2 ? "mt-14 scroll-mt-24 font-display text-[1.875rem] font-semibold leading-[1.1]" : "mt-9 text-[12px] font-semibold uppercase tracking-[0.1em]"}
-        style={{ color: block.level === 3 ? "var(--text-secondary)" : "var(--text-primary)" }}
+        className={block.level === 1 ? "mt-14 scroll-mt-24 font-display text-[clamp(2rem,4vw,2.75rem)] font-semibold leading-[1.05]" : block.level === 2 ? "mt-14 scroll-mt-24 font-display text-[1.875rem] font-semibold leading-[1.1]" : "mt-9 text-[1.0625rem] font-semibold leading-[1.3]"}
+        style={{ color: "var(--text-primary)" }}
       >
         {renderInline(block.text)}
       </Tag>
@@ -302,7 +302,7 @@ export function Block({ block, id, onDemoUse }: { block: NotionBlock; id?: strin
 
   if (block.type === "blockquote") {
     return (
-      <blockquote className="my-10 border-l-2 pl-5 font-display text-[1.5rem] italic leading-[1.35]" style={{ color: "var(--text-primary)", borderColor: "var(--signal)", textWrap: "balance" }}>
+      <blockquote className="my-10 border-l-2 pl-5 font-display text-[1.5rem] font-medium leading-[1.35]" style={{ color: "var(--text-primary)", borderColor: "var(--signal)", textWrap: "balance" }}>
         {renderInline(block.text)}
       </blockquote>
     );
@@ -414,7 +414,7 @@ export function Block({ block, id, onDemoUse }: { block: NotionBlock; id?: strin
       <div className="my-10 grid gap-3 sm:grid-cols-2">
         {([["Problem", block.problem, "var(--accent-red)"], ["Solution", block.solution, "var(--accent-green)"]] as const).map(([label, text, color]) => (
           <section key={label} className="rounded-2xl p-5" style={{ background: "var(--bg-card)" }}>
-            <h3 className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.1em]" style={{ color: "var(--text-secondary)" }}>
+            <h3 className="flex items-center gap-2 text-[13px] font-semibold">
               <span aria-hidden className="size-2 rounded-full" style={{ background: color }} />
               {label}
             </h3>
@@ -427,7 +427,7 @@ export function Block({ block, id, onDemoUse }: { block: NotionBlock; id?: strin
 
   if (block.type === "compare") return <CompareBlock tabs={block.tabs} />;
 
-  if (block.type === "demo") return <DemoBlock demo={block.demo} caption={block.caption} onUse={onDemoUse} />;
+  if (block.type === "demo") return <DemoBlock demo={block.demo} caption={block.caption} />;
 
   return null;
 }

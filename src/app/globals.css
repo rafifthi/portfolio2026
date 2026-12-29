@@ -1,70 +1,83 @@
 @import "tailwindcss";
 
 /*
- * Design tokens — "Desk" (see DESIGN.md).
- * The home screen is a physical desk seen from above: a matte surface, real
- * objects with soft contact shadows, and things you open that keep their own
- * material (paper, notebook, prints, a device screen).
+ * Design tokens: a Mac desktop under a bright sky, in black, white and one blue (see DESIGN.md).
  *
- * Older component code reads --ink (the ground), --paper (the lettering) and the
- * --bg-* / --text-* names, so they stay and point at the desk's values.
+ * Older component code reads --ink (the ground), --ink-panel (a window) and
+ * --paper (the lettering), so those names stay and hold the new values.
  */
 :root {
   color-scheme: light;
-  /* Day: a warm stone desk under daylight. */
-  --desk-top: #f2eee6;
-  --desk-mid: #e4ded2;
-  --desk-edge: #d3cbbb;
-  --ink: #e9e4da;
-  --ink-panel: #fbf9f4;
-  --paper: #1f1c18;
-  --paper-dim: #4d4840;
-  --paper-faint: #6f695e;
+  /* Deep enough behind the icons for white names, bright at the horizon. */
+  --sky-top: #1565c4;
+  --sky-deep: #2a76cf;
+  --sky-horizon: #d9edfd;
+  /* Lettering on the sky and on glass: white, day and night. */
+  --sky-ink: #ffffff;
+  --sky-ink-dim: rgb(255 255 255 / 0.86);
+  /* Glass: one smoky fill, a bright rim lit from the top left, a dark hairline outside. */
+  --glass: linear-gradient(180deg, rgb(48 54 66 / 0.42), rgb(38 44 56 / 0.5));
+  --glass-menu: rgb(38 44 56 / 0.74);
+  --glass-low: linear-gradient(180deg, rgb(28 62 116 / 0.8), rgb(24 56 108 / 0.84));
+  --glass-solid: #3a4454;
+  --glass-rim: rgb(255 255 255 / 0.7);
+  --glass-rim-low: rgb(255 255 255 / 0.32);
+  --glass-rim-dim: rgb(255 255 255 / 0.08);
+  --glass-edge: rgb(0 24 60 / 0.34);
+  --glass-glow: rgb(255 255 255 / 0.12);
+
+  --ink: #f8f8f8;
+  --ink-panel: #ffffff;
+  --paper: #000000;
+  --paper-dim: #333333;
+  --paper-faint: #646464;
   --flash: #ffffff;
   --cream: var(--paper);
 
   --font-title: "Helvetica Neue", Helvetica, Arial, sans-serif;
-  --font-text: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif;
-  /* Headlines: an editorial serif, like type printed on the things on the desk. */
-  --font-headline: var(--font-newsreader), Georgia, serif;
+  --font-text: var(--font-geist), -apple-system, system-ui, sans-serif;
+  --font-headline: var(--font-text);
+  --font-title-serif: var(--font-garamond), Georgia, serif;
   --font-label: var(--font-text);
 
   --bg-base: var(--ink);
   --bg-app: var(--ink-panel);
   --bg-window: var(--ink-panel);
-  --bg-titlebar: var(--ink-panel);
-  --bg-sidebar: #f3efe7;
+  --bg-titlebar: var(--bg-sidebar);
+  --bg-sidebar: #f8f8f8;
   --bg-input: #ffffff;
-  --bg-hover: #ebe6dc;
-  --bg-card: #f5f1ea;
-  --bg-dock: #f5f1ea;
+  --bg-hover: #efefef;
+  --bg-card: #f3f3f3;
+  --bg-dock: #f3f3f3;
 
   --text-primary: var(--paper);
   --text-secondary: var(--paper-dim);
   --text-tertiary: var(--paper-faint);
   --text-inverse: var(--ink-panel);
 
-  --border-subtle: #d6cfc2;
-  --border-hover: var(--paper-faint);
+  --border-subtle: #e4e4e4;
+  --border-hover: #9b9b9b;
 
   --accent: var(--text-primary);
-  /* One warm accent (a desk lamp's orange), plus amber and teal for status. */
-  --signal: #b8400c;
+  /* Links are blue. The one main button is the ink colour, lettered in the ground colour. */
+  --signal: #0069b7;
+  --accent-fill: #000000;
+  --accent-on: #ffffff;
   --sodium: #855a06;
   --coolant: #0f6573;
-  --accent-red: #b3372a;
+  --accent-red: #c4261d;
   --accent-yellow: #8a6412;
-  --accent-green: #3f6b46;
+  --accent-green: #2b7a3d;
 
-  --select-bg: var(--paper);
-  --select-fg: var(--ink-panel);
+  --select-bg: rgb(0 0 0 / 0.07);
+  --select-fg: #000000;
 
   --menubar-bg: transparent;
   --menubar-text: var(--paper);
-  --dropdown-shadow: 0 12px 32px rgb(40 30 15 / 0.18);
-  --window-shadow: 0 30px 80px rgb(40 30 15 / 0.28), 0 4px 14px rgb(40 30 15 / 0.14);
-  /* Contact shadow under an object resting on the desk. */
-  --object-shadow: rgb(60 45 20 / 0.32);
+  --dropdown-shadow: 0 12px 32px rgb(15 30 60 / 0.2);
+  --window-shadow: 0 40px 100px rgb(10 20 45 / 0.45), 0 0 0 1px rgb(10 20 45 / 0.12);
+  /* Contact shadow under an object. */
+  --object-shadow: rgb(15 30 60 / 0.32);
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --dur-fast: 150ms;
@@ -72,32 +85,46 @@
   --dur-slow: 600ms;
 }
 
-/* Night: the same desk under one warm lamp. */
+/* Night: the same sky after dark, and windows go dark with it. */
 html[data-mode="night"] {
   color-scheme: dark;
-  --desk-top: #2b2824;
-  --desk-mid: #1b1a18;
-  --desk-edge: #0f0f10;
-  --ink: #171614;
-  --ink-panel: #211f1c;
-  --paper: #f1ece3;
-  --paper-dim: #c2bbae;
-  --paper-faint: #958e82;
-  --bg-sidebar: #1b1a17;
-  --bg-input: #2a2723;
-  --bg-hover: #322e29;
-  --bg-card: #282521;
-  --bg-dock: #282521;
-  --border-subtle: #3d3933;
-  --signal: #ff8f52;
+  --sky-top: #06090f;
+  --sky-deep: #0b2032;
+  --sky-horizon: #1c567f;
+  --glass: linear-gradient(180deg, rgb(120 150 176 / 0.3), rgb(70 98 122 / 0.3));
+  --glass-menu: rgb(28 32 37 / 0.84);
+  --glass-low: linear-gradient(180deg, rgb(22 34 50 / 0.72), rgb(18 30 46 / 0.76));
+  --glass-solid: #242424;
+  --glass-rim: rgb(255 255 255 / 0.5);
+  --glass-rim-low: rgb(255 255 255 / 0.22);
+  --glass-rim-dim: rgb(255 255 255 / 0.05);
+  --glass-edge: rgb(2 6 16 / 0.6);
+  --glass-glow: rgb(255 255 255 / 0.06);
+  --ink: #0f0f0f;
+  --ink-panel: #171717;
+  --paper: #f5f5f5;
+  --paper-dim: #cacaca;
+  --paper-faint: #9b9b9b;
+  --bg-sidebar: #1f1f1f;
+  --bg-input: #242424;
+  --bg-hover: #2e2e2e;
+  --bg-card: #242424;
+  --bg-dock: #242424;
+  --border-subtle: #333333;
+  --border-hover: #646464;
+  --signal: #55c4ff;
+  --accent-fill: #ffffff;
+  --accent-on: #000000;
+  --select-bg: rgb(255 255 255 / 0.12);
+  --select-fg: #ffffff;
   --sodium: #f2b547;
   --coolant: #6cc9d8;
-  --accent-red: #f0857a;
+  --accent-red: #ff8a80;
   --accent-yellow: #e6c06a;
-  --accent-green: #9fc7a3;
+  --accent-green: #7fd193;
   --dropdown-shadow: 0 12px 32px rgb(0 0 0 / 0.5);
-  --window-shadow: 0 30px 90px rgb(0 0 0 / 0.6), 0 4px 14px rgb(0 0 0 / 0.4);
-  --object-shadow: rgb(0 0 0 / 0.6);
+  --window-shadow: 0 40px 100px rgb(0 0 0 / 0.65), 0 0 0 1px rgb(255 255 255 / 0.1);
+  --object-shadow: rgb(0 0 0 / 0.55);
 }
 
 @theme inline {
@@ -107,6 +134,20 @@ html[data-mode="night"] {
   --font-serif: var(--font-headline);
   --font-mono: var(--font-label);
   --font-display: var(--font-headline);
+}
+/* Geist reads heavier than its number: headings are medium, the strongest is semibold. */
+@theme {
+  --font-weight-semibold: 500;
+  --font-weight-bold: 600;
+}
+
+/* The one flourish: a large italic title. One per window or page. */
+.display-serif {
+  font-family: var(--font-title-serif);
+  font-style: italic;
+  font-weight: 400;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
 }
 
 .title-print {
@@ -125,8 +166,8 @@ body {
 }
 
 ::selection {
-  background: var(--paper);
-  color: var(--ink-panel);
+  background: #77ccff;
+  color: #000;
 }
 
 :focus-visible {
@@ -150,46 +191,53 @@ body {
   border-radius: 8px;
 }
 
-/* ── The desk ─────────────────────────────────────────────────────────────── */
+/* ── The desktop ──────────────────────────────────────────────────────────── */
 
 .desk {
-  background:
-    radial-gradient(120% 85% at 50% 0%, var(--desk-top) 0%, var(--desk-mid) 58%, var(--desk-edge) 100%);
+  background: linear-gradient(
+      180deg,
+      var(--sky-top) 0%,
+      var(--sky-deep) 64%,
+      color-mix(in oklab, var(--sky-deep) 80%, var(--sky-horizon)) 75%,
+      color-mix(in oklab, var(--sky-deep) 42%, var(--sky-horizon)) 86%,
+      var(--sky-horizon) 100%
+    )
+    fixed;
 }
-/* A fine, still grain so the surface reads as a material and not a flat fill. */
+/* A fine, still grain so the sky never bands. */
 .desk::before {
   content: "";
   position: fixed;
   inset: 0;
   pointer-events: none;
-  opacity: 0.35;
+  opacity: 0.55;
   mix-blend-mode: soft-light;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 1.6 -0.4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
 }
-/* Night: a pool of lamp light falls on the desk from the top. */
-html[data-mode="night"] .desk {
-  background:
-    radial-gradient(70% 55% at 50% 6%, rgb(255 190 120 / 0.16) 0%, transparent 70%),
-    radial-gradient(120% 85% at 50% 0%, var(--desk-top) 0%, var(--desk-mid) 58%, var(--desk-edge) 100%);
-}
-
-/* An object on the desk; its shadow is cast from the render itself. */
+/* An icon: its picture lifts on hover; keyboard focus reverses its name. */
 .desk-object {
   -webkit-tap-highlight-color: transparent;
 }
-.desk-object-label {
-  transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease;
+.desk-object-label,
+.desk-bar {
+  text-shadow: 0 1px 3px rgb(0 20 56 / 0.4);
 }
-.desk-object:hover .desk-object-label,
+.desk-object-label {
+  color: var(--sky-ink);
+}
 .desk-object:focus-visible .desk-object-label {
-  background: var(--paper);
-  color: var(--ink-panel);
+  background: #fff;
+  color: #000;
+  text-shadow: none;
+}
+.desk :focus-visible {
+  outline-color: var(--sky-ink);
 }
 
-/* Top-bar and inline controls: quiet at rest, a soft wash on hover. */
+/* Menu bar and inline controls: quiet at rest, a soft wash on hover. */
 .ink-control {
   color: var(--text-primary);
-  border-radius: 8px;
+  border-radius: 7px;
   transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease;
 }
 .ink-control:hover,
@@ -197,38 +245,234 @@ html[data-mode="night"] .desk {
   background: color-mix(in srgb, var(--paper) 10%, transparent);
 }
 
-/* The tools tray at the foot of the desk. */
-.tools-tray {
-  background: color-mix(in srgb, var(--ink-panel) 72%, transparent);
-  border: 1px solid color-mix(in srgb, var(--paper) 12%, transparent);
-  box-shadow: 0 10px 30px rgb(40 30 15 / 0.14), inset 0 1px 0 rgb(255 255 255 / 0.35);
-  backdrop-filter: blur(14px);
+/*
+ * Glass, after iOS 27: it diffuses what is behind it more than it shows it, a
+ * dark hairline sets it apart, and a highlight runs along the rim. Only for what
+ * sits straight on the sky.
+ */
+.desk-bar,
+.widget,
+.tools-tray,
+.tour-trigger,
+.menu-panel {
+  --paper: var(--sky-ink);
+  --text-primary: var(--sky-ink);
+  --text-secondary: var(--sky-ink-dim);
+  --text-tertiary: var(--sky-ink-dim);
+  color: var(--sky-ink);
 }
-html[data-mode="night"] .tools-tray {
-  box-shadow: 0 10px 30px rgb(0 0 0 / 0.4), inset 0 1px 0 rgb(255 255 255 / 0.06);
+/* The menu bar is clear: only its menus are glass. */
+.widget,
+.tools-tray,
+.tour-trigger,
+.menu-panel {
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(28px) saturate(1.15);
+  backdrop-filter: blur(28px) saturate(1.15);
 }
-.tool-chip {
-  box-shadow: 0 2px 5px rgb(0 0 0 / 0.22), inset 0 0 0 1px rgb(255 255 255 / 0.16);
+.widget,
+.tools-tray,
+.tour-trigger,
+.menu-panel {
+  position: relative;
+  box-shadow: 0 0 0 0.5px var(--glass-edge), inset 0 0 16px var(--glass-glow), 0 12px 32px rgb(15 30 60 / 0.2);
+}
+.widget::after,
+.tools-tray::after,
+.tour-trigger::after,
+.menu-panel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1.25px;
+  border-radius: inherit;
+  background: linear-gradient(135deg, var(--glass-rim), var(--glass-rim-dim) 38%, var(--glass-rim-dim) 62%, var(--glass-rim-low));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  pointer-events: none;
+}
+.menu-panel {
+  position: absolute;
+  top: calc(100% + 7px);
+  left: 0;
+  min-width: 208px;
+  padding: 5px;
+  border-radius: 13px;
+  background: var(--glass-menu);
+  animation: menu-in 140ms var(--ease-out);
+}
+@keyframes menu-in {
+  from { opacity: 0; transform: translateY(-4px); }
+}
+.menu-item {
+  display: flex;
+  width: 100%;
+  min-height: 28px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  border-radius: 8px;
+  text-align: left;
+}
+.menu-item[data-divided] {
+  position: relative;
+  margin-top: 11px;
+}
+.menu-item[data-divided]::before {
+  content: "";
+  position: absolute;
+  inset: -6px 10px auto;
+  height: 1px;
+  background: color-mix(in srgb, var(--sky-ink) 16%, transparent);
+}
+.menu-item:hover,
+.menu-item:focus-visible {
+  background: color-mix(in srgb, var(--sky-ink) 10%, transparent);
+  outline: none;
+}
+@media (hover: none) {
+  .menu-item[data-mouse] {
+    display: none;
+  }
+}
+.ink-control[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--paper) 14%, transparent);
+}
+@media (pointer: coarse) {
+  .menu-item {
+    min-height: 42px;
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .widget,
+  .tools-tray,
+  .tour-trigger,
+  .menu-panel {
+    background: var(--glass-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+/* The menu bar's icons, dimmed on hover. */
+.bar-icon {
+  width: 32px;
+  height: 26px;
+  align-items: center;
+  justify-content: center;
+}
+.bar-icon:hover {
+  background: none;
+  opacity: 0.7;
+}
+/* The narrowest phones have no room for Help; the question mark below does the same. */
+@media (max-width: 359px) {
+  .desk-bar div:has(> [data-menu="help"]) {
+    display: none;
+  }
+}
+@media (min-width: 640px) {
+  .menu-item[data-phone] {
+    display: none;
+  }
+}
+@media (pointer: coarse) {
+  .bar-icon {
+    width: 38px;
+    height: 36px;
+  }
 }
 
-/* The bar across the top, and the cards in the widget column. */
-.desk-bar {
-  background: color-mix(in srgb, var(--ink-panel) 62%, transparent);
-  border-bottom: 1px solid color-mix(in srgb, var(--paper) 9%, transparent);
-  backdrop-filter: blur(14px);
+/* Widgets, after macOS: the same glass for all, with any picture filling it. */
+.widget {
+  display: block;
+  aspect-ratio: 1;
+  border-radius: 22px;
 }
-.desk-widget {
+.widget-wide {
+  grid-column: 1 / -1;
+  aspect-ratio: auto;
+  min-height: 152px;
+  padding: 14px 16px;
+}
+.widget-art {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+}
+/* Dark enough for white text over any cover. */
+.now-playing {
+  position: absolute;
+  inset: auto 8px 8px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 5px 5px 5px 9px;
   border-radius: 14px;
-  background: color-mix(in srgb, var(--ink-panel) 68%, transparent);
-  border: 1px solid color-mix(in srgb, var(--paper) 9%, transparent);
-  box-shadow: 0 6px 18px rgb(40 30 15 / 0.08);
-  backdrop-filter: blur(14px);
+  background: var(--glass-menu);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
+  backdrop-filter: blur(18px) saturate(1.5);
+  color: #fff;
 }
-.widget-label {
-  font-size: 9px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--text-secondary);
+.now-playing-button {
+  display: flex;
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.2);
+  transition: background-color var(--dur-fast) ease;
+}
+.now-playing-button:hover {
+  background: rgb(255 255 255 / 0.34);
+}
+.desk .now-playing :focus-visible {
+  outline-color: #fff;
+  outline-offset: 1px;
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .now-playing {
+    background: var(--glass-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* The Dock: the tools in use. A tile rises a little and shows its name. */
+.tools-tray {
+  border-radius: 22px;
+}
+.tool-chip {
+  box-shadow: 0 4px 12px rgb(15 30 60 / 0.28), inset 0 0 0 1px rgb(255 255 255 / 0.16);
+  transform-origin: 50% 100%;
+  transition: transform 220ms var(--ease-out);
+}
+.dock-item:hover .tool-chip {
+  transform: translateY(-4px) scale(1.1);
+}
+.dock-name {
+  position: absolute;
+  bottom: calc(100% + 18px);
+  left: 50%;
+  padding: 4px 10px;
+  border-radius: 7px;
+  background: var(--accent-fill);
+  color: var(--accent-on);
+  box-shadow: 0 6px 18px rgb(15 30 60 / 0.28);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translate(-50%, 4px);
+  pointer-events: none;
+  transition: opacity 120ms ease-out, transform 160ms var(--ease-out);
+}
+.dock-item:hover .dock-name {
+  opacity: 1;
+  transform: translate(-50%, 0);
 }
 
 /*
@@ -261,137 +505,112 @@ html[data-mode="night"] .tools-tray {
   }
 }
 
-/* ── Surfaces: what an object opens into ──────────────────────────────────── */
+/* ── Windows: what an object opens into ───────────────────────────────────── */
 
-/*
- * A surface keeps its own material whatever the time of day, so its tokens are
- * declared on it and everything inside reads them without knowing the mode.
- * Derived tokens are declared again because custom properties resolve where
- * they are set.
- */
 .surface,
 .window-glass {
   background: var(--bg-window);
   color: var(--text-primary);
-}
-.window-glass {
-  border: 1px solid var(--border-subtle);
-  border-radius: 14px;
+  border-radius: 12px;
   box-shadow: var(--window-shadow);
 }
-.surface {
-  border-radius: 14px;
-  box-shadow: var(--window-shadow);
-}
-
-.surface[data-material="paper"],
-.surface[data-material="notebook"],
-.surface[data-material="prints"] {
-  color-scheme: light;
-  --ink: #fbf9f4;
-  --ink-panel: #fbf9f4;
-  --paper: #1f1c18;
-  --paper-dim: #4d4840;
-  --paper-faint: #6f695e;
-  --cream: var(--paper);
-  --bg-base: var(--ink);
-  --bg-app: var(--ink);
-  --bg-window: var(--ink);
-  --bg-titlebar: var(--ink);
-  --bg-sidebar: #f2eee5;
-  --bg-input: #ffffff;
-  --bg-hover: #ebe6dc;
-  --bg-card: #f4f0e8;
-  --bg-dock: #f4f0e8;
-  --text-primary: var(--paper);
-  --text-secondary: var(--paper-dim);
-  --text-tertiary: var(--paper-faint);
-  --text-inverse: var(--ink);
-  --border-subtle: #d6cfc2;
-  --border-hover: var(--paper-faint);
-  --accent: var(--text-primary);
-  --signal: #b8400c;
-  --sodium: #855a06;
-  --coolant: #0f6573;
-  --select-bg: var(--paper);
-  --select-fg: var(--ink);
-}
-/* Paper: a sheet, nearly square at the corners. */
-.surface[data-material="paper"] {
-  border-radius: 4px;
-}
-/* Notebook: cream stock with a bound left edge. */
-.surface[data-material="notebook"] {
-  --ink: #f8f1de;
-  --ink-panel: #f8f1de;
-  --bg-sidebar: #efe6cf;
-  --bg-hover: #e9dfc6;
-  --bg-card: #f1e8d2;
-  --border-subtle: #d8cbac;
-  border-radius: 6px 14px 14px 6px;
-  border-left: 10px solid #2a2622;
-}
-/* Prints: bright white photo stock. */
-.surface[data-material="prints"] {
-  --ink: #ffffff;
-  --ink-panel: #ffffff;
-  --bg-sidebar: #f4f4f2;
-  --bg-hover: #ececea;
-  --bg-card: #f4f4f2;
-  --border-subtle: #dcdcd8;
-  border-radius: 6px;
-}
-/* Screen: a lit display in a dark bezel. */
-.surface[data-material="screen"] {
+/* Music and the watchlist stay dark by day too: the covers are the content. */
+.surface[data-tone="dark"],
+.window-glass[data-tone="dark"] {
   color-scheme: dark;
-  --ink: #0e0f12;
-  --ink-panel: #0e0f12;
-  --paper: #f1eee8;
-  --paper-dim: #b9b5ad;
-  --paper-faint: #8d897f;
+  --ink: #171717;
+  --ink-panel: #171717;
+  --paper: #f5f5f5;
+  --paper-dim: #cacaca;
+  --paper-faint: #9b9b9b;
   --cream: var(--paper);
   --bg-base: var(--ink);
   --bg-app: var(--ink);
   --bg-window: var(--ink);
-  --bg-titlebar: #17181c;
-  --bg-sidebar: #0a0b0d;
-  --bg-input: #1c1d22;
-  --bg-hover: #24262c;
-  --bg-card: #17181c;
-  --bg-dock: #17181c;
+  --bg-titlebar: var(--bg-sidebar);
+  --bg-sidebar: #1f1f1f;
+  --bg-input: #242424;
+  --bg-hover: #2e2e2e;
+  --bg-card: #1f1f1f;
+  --bg-dock: #1f1f1f;
   --text-primary: var(--paper);
   --text-secondary: var(--paper-dim);
   --text-tertiary: var(--paper-faint);
   --text-inverse: var(--ink);
-  --border-subtle: #2c2e35;
-  --border-hover: var(--paper-faint);
+  --border-subtle: #333333;
+  --border-hover: #646464;
   --accent: var(--text-primary);
-  --signal: #ff8f52;
+  --signal: #55c4ff;
   --sodium: #f2b547;
   --coolant: #6cc9d8;
-  --select-bg: #f1eee8;
-  --select-fg: #0e0f12;
-  --progress: #ff8f52;
-  border-radius: 18px;
-  border: 8px solid #1d1e22;
-  box-shadow: var(--window-shadow), inset 0 0 0 1px rgb(255 255 255 / 0.06);
+  --progress: #00aaff;
+  --accent-fill: #ffffff;
+  --accent-on: #000000;
+  --select-bg: rgb(255 255 255 / 0.12);
+  --select-fg: #ffffff;
 }
 @media (max-width: 639px) {
-  .surface[data-material] {
+  .surface:not([data-dialog]) {
     border-radius: 18px 18px 0 0;
-    border-width: 0;
   }
 }
 
-/* The round close chip that floats on a surface's corner. */
-.surface-close {
-  background: var(--paper);
-  color: var(--ink-panel);
-  box-shadow: 0 4px 12px rgb(0 0 0 / 0.25);
-  transition: transform var(--dur-fast) var(--ease-out);
+.surface-window {
+  transition: width var(--dur-base) var(--ease-out), height var(--dur-base) var(--ease-out);
 }
-.surface-close:hover {
-  transform: scale(1.08);
+.title-bar {
+  position: relative;
+  display: flex;
+  height: 44px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-titlebar);
+  border-bottom: 1px solid var(--border-subtle);
+  user-select: none;
+}
+/* 12px dots, 20px apart, each with a 20px target. */
+.window-buttons {
+  position: absolute;
+  left: 12px;
+  display: flex;
+}
+.window-button {
+  display: flex;
+  width: 20px;
+  height: 24px;
+  align-items: center;
+  justify-content: center;
+}
+.window-button > span {
+  display: flex;
+  width: 12px;
+  height: 12px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--dot, var(--border-hover));
+  box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 0.2);
+  color: rgb(0 0 0 / 0.65);
+}
+.window-button svg {
+  opacity: 0;
+}
+.window-buttons:hover svg,
+.window-button:focus-visible svg {
+  opacity: 1;
+}
+.window-button:focus-visible {
+  outline-offset: -1px;
+  border-radius: 7px;
+}
+.window-button:active > span {
+  filter: brightness(0.82);
+}
+/* On a phone, one round button big enough to press. */
+.sheet-close {
+  background: color-mix(in srgb, var(--paper) 10%, transparent);
+  color: var(--text-primary);
 }
 
 .surface input[type="range"],
@@ -399,7 +618,7 @@ html[data-mode="night"] .tools-tray {
   accent-color: var(--progress, var(--signal));
 }
 
-/* ── Legacy print classes: neutral on the desk ────────────────────────────── */
+/* ── Legacy print classes: neutral ────────────────────────────── */
 
 /* Middle values are flat tints of the lettering colour. */
 .tone-10 { background-color: color-mix(in srgb, var(--paper) 8%, var(--ink)); }
@@ -463,6 +682,10 @@ html[data-mode="night"] .tools-tray {
   --paper-dim: #c4bfcf;
   --paper-faint: #8e8aac;
   --cream: var(--paper);
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  /* The game keeps its serif titles. */
+  --font-headline: var(--font-newsreader), Georgia, serif;
   --bg-base: var(--ink);
   --bg-app: var(--ink-panel);
   --bg-window: var(--ink-panel);
@@ -523,43 +746,50 @@ html.ball-cursor * {
 html.ball-cursor :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, [contenteditable="true"]) {
   cursor: text !important;
 }
-.ball-cursor-layer {
+.cursor-layer {
   position: fixed;
   left: 0;
   top: 0;
   z-index: 2147483000;
   pointer-events: none;
   opacity: 0;
-  mix-blend-mode: difference;
   transition: opacity var(--dur-fast) ease;
   will-change: transform;
 }
-.ball-cursor-ball {
-  width: 8px;
-  height: 8px;
-  margin: -4px 0 0 -4px;
-  border-radius: 9999px;
-  /* Difference blend: a pale ball reads dark on the day desk and light at night. */
-  background: #f3f1ec;
-  transition: transform 200ms var(--ease-out);
+.cursor-arrow,
+.cursor-hand {
+  position: absolute;
+  overflow: visible;
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.35));
+  transition: transform 140ms var(--ease-out);
+}
+.cursor-arrow {
+  left: -2px;
+  top: -2px;
+  transform-origin: 2px 2px;
+}
+.cursor-hand {
+  left: -9px;
+  top: -2px;
+  transform-origin: 9px 2px;
+}
+.cursor-layer[data-shape="arrow"] .cursor-hand,
+.cursor-layer[data-shape="hand"] .cursor-arrow {
+  visibility: hidden;
+}
+.cursor-layer[data-pressed] svg {
+  transform: scale(0.86);
 }
 
 /*
- * Day and night: the new light spreads as a circle from the press
- * (ThemeProvider sets --recolor-x/y and the mode-switch class). Scoped to that
- * class so route transitions keep their own animation.
+ * Day and night: the whole page crossfades in place. A wipe looked like the menu
+ * bar sliding. Scoped to the class ThemeProvider sets, so route transitions keep
+ * their own animation.
  */
 html.mode-switch::view-transition-old(root),
 html.mode-switch::view-transition-new(root) {
-  animation: none;
-  mix-blend-mode: normal;
-}
-html.mode-switch::view-transition-new(root) {
-  animation: recolor-spread 720ms cubic-bezier(0.65, 0, 0.35, 1) both;
-}
-@keyframes recolor-spread {
-  from { clip-path: circle(0 at var(--recolor-x, 100%) var(--recolor-y, 0)); }
-  to { clip-path: circle(150vmax at var(--recolor-x, 100%) var(--recolor-y, 0)); }
+  animation-duration: 260ms;
+  animation-timing-function: ease;
 }
 
 /* ── Shelf thumbnail → case hero ─────────────────────────────────────────
@@ -596,30 +826,148 @@ html[data-motion-paused]::view-transition-new(*) {
   cursor: pointer;
 }
 
-/* ── Companion ───────────────────────────────────────────────────────────── */
-.companion-toast {
-  background: var(--paper);
-  color: var(--ink-panel);
-  box-shadow: 0 8px 24px var(--object-shadow);
-  animation: companion-toast-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+/* ── The message window ──────────────────────────────────────────────────── */
+.mail-row {
+  display: flex;
+  height: 46px;
+  flex-shrink: 0;
+  align-items: center;
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 0 22px;
 }
-.companion-level {
-  background: var(--signal);
-  color: #fff;
-  box-shadow: 0 0 0 2px var(--ink);
+.mail-label {
+  width: 64px;
+  flex-shrink: 0;
+  color: var(--text-tertiary);
 }
-@keyframes companion-toast-in {
-  from {
-    opacity: 0;
-    transform: translateY(6px) scale(0.96);
-  }
+.mail-field {
+  background: transparent;
+  color: var(--text-primary);
 }
-html[data-covered="arcade"] .companion-button {
-  display: none;
+.mail-field::placeholder {
+  color: var(--text-tertiary);
+}
+/* The caret marks the field; the row lights up for the keyboard. */
+.mail-field:focus-visible {
+  outline: none;
+}
+.mail-row:focus-within {
+  box-shadow: inset 0 -1px 0 var(--signal);
+  border-color: var(--signal);
 }
 @media (max-width: 639px) {
-  html[data-covered] .companion-button {
+  .mail-field {
+    font-size: 16px;
+  }
+}
+.about-sheet {
+  background: linear-gradient(180deg, var(--bg-app), color-mix(in oklab, var(--sky-horizon) 38%, var(--bg-app)));
+}
+
+/* ── Guided tour ─────────────────────────────────────────────────────────── */
+.tour-trigger {
+  display: flex;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  transition: transform 200ms var(--ease-out);
+}
+/* Down on the pale horizon the glass is tinted, so it looks the same as the widgets do up on the blue. */
+.tools-tray,
+.tour-trigger {
+  background: var(--glass-low);
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .tools-tray,
+  .tour-trigger {
+    background: var(--glass-solid);
+  }
+}
+.tour-trigger:hover {
+  transform: translateY(-2px);
+}
+.tour-trigger:active {
+  transform: scale(0.96);
+}
+.tour-hint {
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: var(--ink-panel);
+  color: var(--paper);
+  box-shadow: 0 6px 18px var(--object-shadow);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms ease-out;
+}
+.group:hover > .tour-hint,
+.group:focus-within > .tour-hint {
+  opacity: 1;
+}
+@media (hover: none) {
+  .tour-hint {
     display: none;
+  }
+}
+/* The dimming is the hole's own shadow, so what it frames stays lit. */
+.tour-hole {
+  position: fixed;
+  border-radius: 16px;
+  box-shadow: 0 0 0 200vmax rgb(8 16 34 / 0.55);
+}
+.tour-tip {
+  position: fixed;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--ink-panel);
+  color: var(--paper);
+  box-shadow: 0 16px 40px rgb(0 0 0 / 0.3);
+}
+.tour-hole,
+.tour-tip {
+  transition: top 320ms var(--ease-out), left 320ms var(--ease-out), width 320ms var(--ease-out), height 320ms var(--ease-out);
+}
+.tour-arrow {
+  position: absolute;
+  top: -5px;
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  border-radius: 2px;
+  background: var(--ink-panel);
+  transform: rotate(45deg);
+}
+.tour-tip[data-side="above"] .tour-arrow {
+  top: auto;
+  bottom: -5px;
+}
+.tour-button {
+  min-height: 28px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--paper) 9%, transparent);
+  font-size: 12px;
+  font-weight: 500;
+}
+.tour-button[data-primary] {
+  background: var(--accent-fill);
+  color: var(--accent-on);
+}
+@media (pointer: coarse) {
+  .tour-button {
+    min-height: 40px;
+    padding: 0 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tour-hole,
+  .tour-tip,
+  .tour-trigger {
+    transition: none;
   }
 }
 
@@ -646,33 +994,9 @@ html[data-covered="arcade"] .companion-button {
   }
 }
 
-/* The cursor's badge over a case study ("View case"). */
-.ball-cursor-badge-layer {
-  position: fixed;
-  left: 0;
-  top: 0;
-  z-index: 2147483001;
-  pointer-events: none;
-  will-change: transform;
-}
-.ball-cursor-badge {
-  width: max-content;
-  padding: 0.4rem 0.75rem;
-  border-radius: 9999px;
-  background: var(--signal);
-  color: #fff;
-  font-size: 12px;
-  font-weight: 600;
-  opacity: 0;
-  transform: translate(14px, 14px) scale(0.6);
-  transform-origin: 0 0;
-  box-shadow: 0 6px 16px rgb(0 0 0 / 0.22);
-  transition: opacity 160ms ease, transform 220ms var(--ease-out);
-}
-
 /* A cover on My Shelf: the picked one stands a little proud of the row. */
 .shelf-cover {
-  box-shadow: 0 5px 12px rgb(40 30 15 / 0.22);
+  box-shadow: 0 5px 12px rgb(15 30 60 / 0.22);
   transition: transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out);
 }
 .shelf-cover:hover {
@@ -680,5 +1004,5 @@ html[data-covered="arcade"] .companion-button {
 }
 .shelf-cover[aria-pressed="true"] {
   transform: translateY(-9px);
-  box-shadow: 0 14px 22px rgb(40 30 15 / 0.34);
+  box-shadow: 0 14px 22px rgb(15 30 60 / 0.34);
 }

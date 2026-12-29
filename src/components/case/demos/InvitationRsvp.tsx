@@ -44,7 +44,7 @@ export default function InvitationRsvp() {
         {step === "cover" && (
           <>
             <p className="text-[11px] font-semibold uppercase tracking-[0.24em]" style={{ color: theme.accent }}>The wedding of</p>
-            <p className="mt-5 text-[2.75rem] italic leading-[1.05]" style={{ fontFamily: "var(--font-headline)" }}>
+            <p className="mt-5 text-[2.75rem] italic leading-[1.05]" style={{ fontFamily: "var(--font-newsreader)" }}>
               Laras
               <span className="block text-[1.5rem] not-italic" style={{ color: theme.accent }}>&amp;</span>
               Dimas
@@ -58,7 +58,7 @@ export default function InvitationRsvp() {
 
         {step === "details" && (
           <>
-            <p className="text-[1.5rem] italic leading-tight" style={{ fontFamily: "var(--font-headline)" }}>You are invited</p>
+            <p className="text-[1.5rem] italic leading-tight" style={{ fontFamily: "var(--font-newsreader)" }}>You are invited</p>
             <div className="mt-5 space-y-2.5 text-left">
               {[
                 ["Ceremony", "09:00, Taman Lembang"],
@@ -79,7 +79,7 @@ export default function InvitationRsvp() {
 
         {step === "rsvp" && (
           <div className="text-left">
-            <p className="text-center text-[1.5rem] italic leading-tight" style={{ fontFamily: "var(--font-headline)" }}>Will you join us?</p>
+            <p className="text-center text-[1.5rem] italic leading-tight" style={{ fontFamily: "var(--font-newsreader)" }}>Will you join us?</p>
             <div className="mt-5 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Attendance">
               {([["Yes, I'll come", true], ["Can't make it", false]] as const).map(([label, value]) => (
                 <button
@@ -139,7 +139,7 @@ export default function InvitationRsvp() {
         {step === "sent" && (
           <>
             <p aria-hidden className="mx-auto flex size-14 items-center justify-center rounded-full text-[24px]" style={{ background: theme.accent, color: theme.bg }}>✓</p>
-            <p className="mt-5 text-[1.5rem] italic leading-tight" style={{ fontFamily: "var(--font-headline)" }}>
+            <p className="mt-5 text-[1.5rem] italic leading-tight" style={{ fontFamily: "var(--font-newsreader)" }}>
               {attending ? "See you there" : "We'll miss you"}
             </p>
             <p className="mt-2 text-[13px]">
