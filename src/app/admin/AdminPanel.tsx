@@ -1,40 +1,29 @@
 "use client";
 
-import { DragEvent, FormEvent, ReactNode, RefObject, useEffect, useMemo, useRef, useState } from "react";
-import ReactCrop, { Crop, PixelCrop } from "react-image-crop";
-import "react-image-crop/dist/ReactCrop.css";
+import { DragEvent, FormEvent, ReactNode, useEffect, useMemo, useState } from "react";
 import {
   AboutData,
   CmsEntry,
   CmsEntryInput,
   CmsEntryType,
   CmsImageMetadata,
+  DesktopIconData,
   GalleryImageData,
   MusicData,
   NetflixTitleData,
   NoteData,
-  PortfolioEntryData,
   WifeData,
   browserImageUrl,
-  croppedCloudinaryUrl,
-  PORTFOLIO_CATEGORIES,
-  type PortfolioCategory,
   slugify,
-  uncroppedCloudinaryUrl,
 } from "@/lib/cms";
-import { NotionBlock } from "@/lib/types";
 import { Icon } from "@/components/Icon";
-import { BlockEditor, EditorBlock, fromEditorBlocks, toEditorBlocks } from "./BlockEditor";
 import { MusicForm, MusicManager } from "./MusicManager";
 import { inputClass, jsonFetch } from "./shared";
 
-type FormData = GalleryImageData | NoteData | PortfolioEntryData | AboutData | WifeData | NetflixTitleData | MusicData;
+type FormData = GalleryImageData | NoteData | AboutData | WifeData | NetflixTitleData | MusicData;
 type FormState = CmsEntryInput<FormData>;
 type UploadTarget =
   | "gallery"
-  | "portfolio-banner"
-  | "portfolio-icon"
-  | "portfolio-finder-icon"
   | "about-photo"
   | "about-finder-icon"
   | "about-desktop-icon"
@@ -47,7 +36,6 @@ type SuccessToast = { id: number; message: string };
 const tabs: { type: CmsEntryType; label: string; icon: string }[] = [
   { type: "gallery", label: "Gallery", icon: "Image" },
   { type: "notes", label: "Notes", icon: "StickyNote" },
-  { type: "portfolio", label: "Portfolio", icon: "BriefcaseBusiness" },
   { type: "about", label: "About Rafif", icon: "UserRound" },
   { type: "wife", label: "Wife", icon: "Heart" },
   { type: "netflix", label: "Netflix", icon: "Play" },
@@ -73,37 +61,6 @@ function emptyData(type: CmsEntryType): FormState {
         title: "",
         content: "",
         date: new Date().toISOString().slice(0, 10),
-      },
-    };
-  }
-
-  if (type === "portfolio") {
-    return {
-      type,
-      title: "",
-      slug: "",
-      status: "draft",
-      sortOrder: 0,
-      data: {
-        title: "",
-        banner: "",
-        projectUrl: "",
-        passcodeToAccess: false,
-        passcode: "",
-        meta: [
-          { label: "Role", value: "" },
-          { label: "Status", value: "" },
-        ],
-        blocks: [{ type: "paragraph", text: "" }],
-        desktop: {
-          label: "",
-          image: "",
-          x: 12,
-          y: 18,
-          width: 170,
-          icon: "BriefcaseBusiness",
-          color: "#3b82f6",
-        },
       },
     };
   }
@@ -200,20 +157,6 @@ function emptyData(type: CmsEntryType): FormState {
   };
 }
 
-function metaToText(meta: PortfolioEntryData["meta"]) {
-  return meta.map((item) => `${item.label}: ${item.value}`).join("\n");
-}
-
-function textToMeta(value: string) {
-  return value
-    .split("\n")
-    .map((line) => {
-      const [label, ...rest] = line.split(":");
-      return { label: label.trim(), value: rest.join(":").trim() };
-    })
-    .filter((item) => item.label);
-}
-
 function cmsInputFromEntry(
   entry: CmsEntry,
   overrides: Partial<CmsEntryInput> = {}
@@ -281,11 +224,6 @@ export default function AdminPanel() {
   const [message, setMessage] = useState("");
   const [successToast, setSuccessToast] = useState<SuccessToast | null>(null);
   const [busy, setBusy] = useState(false);
-  const [blocks, setBlocks] = useState<EditorBlock[]>(() => toEditorBlocks((emptyData("portfolio").data as PortfolioEntryData).blocks));
-  const [jsonMode, setJsonMode] = useState(false);
-  const [jsonDraft, setJsonDraft] = useState("");
-  const [jsonError, setJsonError] = useState("");
-  const [metaText, setMetaText] = useState(metaToText((emptyData("portfolio").data as PortfolioEntryData).meta));
 
   const filteredEntries = useMemo(
     () => entries.filter((entry) => entry.type === activeType),
@@ -340,12 +278,6 @@ export default function AdminPanel() {
     setSelectedId(null);
     setForm(next);
     setEditorOpen(true);
-    if (type === "portfolio") {
-      setBlocks(toEditorBlocks((next.data as PortfolioEntryData).blocks));
-      setJsonMode(false);
-      setJsonError("");
-      setMetaText(metaToText((next.data as PortfolioEntryData).meta));
-    }
   }
 
   function startNewNetflix(kind: NetflixTitleData["kind"]) {
@@ -387,13 +319,6 @@ export default function AdminPanel() {
     setActiveType(entry.type);
     setForm(next);
     setEditorOpen(true);
-    if (entry.type === "portfolio") {
-      const data = entry.data as PortfolioEntryData;
-      setBlocks(toEditorBlocks(data.blocks || []));
-      setJsonMode(false);
-      setJsonError("");
-      setMetaText(metaToText(data.meta || []));
-    }
   }
 
   async function showModule(type: CmsEntryType) {
@@ -471,31 +396,7 @@ export default function AdminPanel() {
 
     try {
       let payload = form;
-      if (form.type === "portfolio") {
-        let payloadBlocks: NotionBlock[];
-        if (jsonMode) {
-          try {
-            payloadBlocks = JSON.parse(jsonDraft) as NotionBlock[];
-          } catch {
-            throw new Error("Portfolio blocks must be valid JSON.");
-          }
-          if (!Array.isArray(payloadBlocks)) {
-            throw new Error("Portfolio blocks JSON must be an array.");
-          }
-        } else {
-          payloadBlocks = fromEditorBlocks(blocks);
-        }
-
-        payload = {
-          ...form,
-          data: {
-            ...(form.data as PortfolioEntryData),
-            title: form.title,
-            meta: textToMeta(metaText),
-            blocks: payloadBlocks,
-          },
-        };
-      } else if (form.type === "notes") {
+      if (form.type === "notes") {
         payload = {
           ...form,
           data: {
@@ -621,39 +522,6 @@ export default function AdminPanel() {
     }
   }
 
-  function switchBlocksMode(toJson: boolean) {
-    if (toJson) {
-      setJsonDraft(JSON.stringify(fromEditorBlocks(blocks), null, 2));
-      setJsonError("");
-      setJsonMode(true);
-      return;
-    }
-    try {
-      const parsed = JSON.parse(jsonDraft) as NotionBlock[];
-      if (!Array.isArray(parsed)) throw new Error("not an array");
-      setBlocks(toEditorBlocks(parsed));
-      setJsonError("");
-      setJsonMode(false);
-    } catch {
-      setJsonError("Invalid JSON — fix it (must be an array of blocks) before switching back.");
-    }
-  }
-
-  async function uploadInlineImage(file: File): Promise<string> {
-    setBusy(true);
-    setMessage("");
-    try {
-      const data = await uploadImageFile(file, "portfolio-banner");
-      setMessage("Image uploaded.");
-      return data.url;
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Upload failed.");
-      return "";
-    } finally {
-      setBusy(false);
-    }
-  }
-
   async function uploadImage(file: File, target: UploadTarget) {
     setBusy(true);
     setMessage("");
@@ -667,23 +535,6 @@ export default function AdminPanel() {
           src: data.url,
           media: data.media,
         }));
-      } else if (target === "portfolio-banner") {
-        setData<PortfolioEntryData>((current) => ({
-          ...current,
-          banner: data.url,
-          bannerMedia: data.media,
-        }));
-      } else if (target === "portfolio-icon") {
-        setData<PortfolioEntryData>((current) => ({
-          ...current,
-          desktop: { ...current.desktop, media: data.media },
-        }));
-      } else if (target === "portfolio-finder-icon") {
-        setData<PortfolioEntryData>((current) => ({
-          ...current,
-          finderIcon: data.url,
-          finderIconMedia: data.media,
-        }));
       } else if (target.startsWith("about-")) {
         const field = target === "about-photo" ? "photo" : target === "about-finder-icon" ? "finderIcon" : "desktop";
         setData<AboutData>((current) => field === "desktop"
@@ -695,7 +546,7 @@ export default function AdminPanel() {
           ? { ...current, desktop: { ...current.desktop, image: data.url, media: data.media } }
           : { ...current, [field]: data.url, [`${field}Media`]: data.media });
       }
-      setMessage(target === "portfolio-icon" ? "Icon uploaded. Adjust the crop, then apply it." : "Image uploaded.");
+      setMessage("Image uploaded.");
       return data.url;
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Upload failed.");
@@ -1184,26 +1035,6 @@ export default function AdminPanel() {
                 </label>
               </section>
 
-              {form.type === "portfolio" && (
-                <PortfolioForm
-                  data={form.data as PortfolioEntryData}
-                  setData={(updater) => setData<PortfolioEntryData>(updater)}
-                  blocks={blocks}
-                  setBlocks={setBlocks}
-                  jsonMode={jsonMode}
-                  jsonDraft={jsonDraft}
-                  setJsonDraft={setJsonDraft}
-                  jsonError={jsonError}
-                  switchBlocksMode={switchBlocksMode}
-                  metaText={metaText}
-                  setMetaText={setMetaText}
-                  uploadBanner={(file) => uploadImage(file, "portfolio-banner")}
-                  uploadIcon={(file) => uploadImage(file, "portfolio-icon")}
-                  uploadFinderIcon={(file) => uploadImage(file, "portfolio-finder-icon")}
-                  uploadInline={uploadInlineImage}
-                />
-              )}
-
               {form.type === "about" && (
                 <AboutForm
                   data={form.data as AboutData}
@@ -1252,14 +1083,7 @@ export default function AdminPanel() {
                 )}
               </div>
             </form>
-            ) : isSingletonType(activeType) ? null : (
-              <EntryTable
-                type={activeType}
-                entries={filteredEntries}
-                onCreate={() => startNew(activeType)}
-                onSelect={selectEntry}
-              />
-            )}
+            ) : null}
           </main>
         </div>
       </div>
@@ -1654,93 +1478,6 @@ function NetflixRankingBoard({
   );
 }
 
-function EntryTable({
-  type,
-  entries,
-  onCreate,
-  onSelect,
-}: {
-  type: Exclude<CmsEntryType, "gallery" | "notes">;
-  entries: CmsEntry[];
-  onCreate: () => void;
-  onSelect: (entry: CmsEntry) => void;
-}) {
-  const moduleName = tabs.find((tab) => tab.type === type)?.label || "Entries";
-
-  return (
-    <div className="mx-auto max-w-6xl space-y-5">
-      <div className="flex items-start gap-4">
-        <div>
-          <h1 className="text-xl font-semibold text-white">{moduleName}</h1>
-          <p className="mt-1 text-sm text-white/45">
-            {entries.length} {entries.length === 1 ? "entry" : "entries"}
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={onCreate}
-          className="ml-auto flex items-center gap-2 rounded-md bg-sky-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-sky-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"
-        >
-          <Icon name="Plus" size={16} />
-          New entry
-        </button>
-      </div>
-
-      {entries.length ? (
-        <div className="overflow-hidden rounded-lg border border-white/10">
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-left text-sm">
-              <thead className="bg-white/[0.035] text-xs font-medium uppercase tracking-wider text-white/35">
-                <tr>
-                  <th className="px-4 py-3">Title</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">Slug</th>
-                  <th className="px-4 py-3">Updated</th>
-                  <th className="w-12 px-4 py-3"><span className="sr-only">Open</span></th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/10">
-                {entries.map((entry) => (
-                  <tr
-                    key={entry.id}
-                    onClick={() => onSelect(entry)}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter" || event.key === " ") {
-                        event.preventDefault();
-                        onSelect(entry);
-                      }
-                    }}
-                    tabIndex={0}
-                    className="cursor-pointer bg-white/[0.015] text-white/65 transition hover:bg-white/[0.055] focus-visible:bg-sky-500/10 focus-visible:outline-none"
-                  >
-                    <td className="max-w-md px-4 py-3.5 font-medium text-white">{entry.title || "Untitled"}</td>
-                    <td className="px-4 py-3.5">
-                      <span className={`inline-flex rounded-full px-2 py-1 text-xs font-medium ${entry.status === "published" ? "bg-emerald-300/10 text-emerald-200" : "bg-white/[0.07] text-white/50"}`}>
-                        {entry.status}
-                      </span>
-                    </td>
-                    <td className="max-w-xs truncate px-4 py-3.5 font-mono text-xs text-white/40">{entry.slug}</td>
-                    <td className="whitespace-nowrap px-4 py-3.5 text-white/40">
-                      {new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(new Date(entry.updatedAt))}
-                    </td>
-                    <td className="px-4 py-3.5 text-white/35"><Icon name="ChevronRight" size={16} /></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      ) : (
-        <div className="rounded-lg border border-dashed border-white/10 py-16 text-center">
-          <Icon name="FilePlus2" size={24} className="mx-auto text-white/25" />
-          <p className="mt-3 text-sm font-medium text-white/65">No {moduleName.toLowerCase()} entries yet</p>
-          <p className="mt-1 text-sm text-white/35">Create the first entry to start managing this module.</p>
-        </div>
-      )}
-    </div>
-  );
-}
-
 function Shell({ children }: { children: ReactNode }) {
   return (
     <div className="h-screen bg-[#090d16] text-white">
@@ -1797,7 +1534,7 @@ function AssetField({ label, value, onChange, onFile, square = false }: {
   );
 }
 
-function DesktopAssetFields<TData extends { desktop: PortfolioEntryData["desktop"] }>({ data, setData, upload }: {
+function DesktopAssetFields<TData extends { desktop: DesktopIconData }>({ data, setData, upload }: {
   data: TData;
   setData: (updater: (data: TData) => TData) => void;
   upload: (file: File) => void;
@@ -2239,89 +1976,6 @@ function NetflixForm({ data, setData, setTitle }: {
           />
         </div>
       </section>
-    </div>
-  );
-}
-
-function CropModal({
-  source,
-  crop,
-  setCrop,
-  setCroppedArea,
-  imageRef,
-  canApply,
-  onApply,
-  onClose,
-}: {
-  source: string;
-  crop: Crop;
-  setCrop: (crop: Crop) => void;
-  setCroppedArea: (crop: PixelCrop) => void;
-  imageRef: RefObject<HTMLImageElement | null>;
-  canApply: boolean;
-  onApply: () => void;
-  onClose: () => void;
-}) {
-  useEffect(() => {
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", closeOnEscape);
-    return () => window.removeEventListener("keydown", closeOnEscape);
-  }, [onClose]);
-
-  return (
-    <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="crop-dialog-title"
-      onMouseDown={(event) => {
-        if (event.currentTarget === event.target) onClose();
-      }}
-    >
-      <div className="flex max-h-[calc(100vh-2rem)] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-white/15 bg-[#111722] shadow-2xl">
-        <div className="flex items-start gap-4 border-b border-white/10 px-5 py-4">
-          <div>
-            <h2 id="crop-dialog-title" className="text-base font-semibold text-white">Adjust portfolio crop</h2>
-            <p className="mt-1 text-xs text-white/45">Move and resize the selection. The saved crop is used by the portfolio thumbnail.</p>
-          </div>
-          <button type="button" autoFocus onClick={onClose} aria-label="Close crop dialog" className="ml-auto rounded-md p-2 text-white/55 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-sky-400">
-            <Icon name="X" size={17} />
-          </button>
-        </div>
-        <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto bg-black/25 p-5">
-          <ReactCrop
-            crop={crop}
-            onChange={(_pixelCrop, percentCrop) => setCrop(percentCrop)}
-            onComplete={(pixelCrop) => setCroppedArea(pixelCrop)}
-            minWidth={24}
-            minHeight={24}
-            ruleOfThirds
-          >
-            <img
-              ref={imageRef}
-              src={browserImageUrl(source)}
-              alt="Crop portfolio thumbnail"
-              className="max-h-[calc(100vh-13rem)] max-w-full object-contain"
-              onLoad={(event) => {
-                const image = event.currentTarget;
-                setCroppedArea({
-                  unit: "px",
-                  x: image.width * 0.1,
-                  y: image.height * 0.1,
-                  width: image.width * 0.8,
-                  height: image.height * 0.8,
-                });
-              }}
-            />
-          </ReactCrop>
-        </div>
-        <div className="flex flex-col-reverse gap-2 border-t border-white/10 px-5 py-4 sm:flex-row sm:justify-end">
-          <button type="button" onClick={onClose} className="rounded-md border border-white/10 px-4 py-2 text-sm font-medium text-white/65 hover:bg-white/10">Cancel</button>
-          <button type="button" disabled={!canApply} onClick={onApply} className="rounded-md bg-sky-500 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-400 disabled:cursor-not-allowed disabled:opacity-40">Apply crop</button>
-        </div>
-      </div>
     </div>
   );
 }
@@ -2844,243 +2498,5 @@ function NotesManager({
         </form>
       </div>
     </div>
-  );
-}
-
-function PortfolioForm({
-  data,
-  setData,
-  blocks,
-  setBlocks,
-  jsonMode,
-  jsonDraft,
-  setJsonDraft,
-  jsonError,
-  switchBlocksMode,
-  metaText,
-  setMetaText,
-  uploadBanner,
-  uploadIcon,
-  uploadFinderIcon,
-  uploadInline,
-}: {
-  data: PortfolioEntryData;
-  setData: (updater: (data: PortfolioEntryData) => PortfolioEntryData) => void;
-  blocks: EditorBlock[];
-  setBlocks: (blocks: EditorBlock[]) => void;
-  jsonMode: boolean;
-  jsonDraft: string;
-  setJsonDraft: (value: string) => void;
-  jsonError: string;
-  switchBlocksMode: (toJson: boolean) => void;
-  metaText: string;
-  setMetaText: (value: string) => void;
-  uploadBanner: (file: File) => void;
-  uploadIcon: (file: File) => Promise<string>;
-  uploadFinderIcon: (file: File) => Promise<string>;
-  uploadInline: (file: File) => Promise<string>;
-}) {
-  const [cropSource, setCropSource] = useState("");
-  const [crop, setCrop] = useState<Crop>({ unit: "%", x: 10, y: 10, width: 80, height: 80 });
-  const [croppedArea, setCroppedArea] = useState<PixelCrop | null>(null);
-  const cropImageRef = useRef<HTMLImageElement>(null);
-
-  async function beginIconCrop(file: File) {
-    const url = await uploadIcon(file);
-    if (!url) return;
-    setCropSource(url);
-    setCrop({ unit: "%", x: 10, y: 10, width: 80, height: 80 });
-    setCroppedArea(null);
-  }
-
-  function applyIconCrop() {
-    const image = cropImageRef.current;
-    if (!cropSource || !croppedArea || !image) return;
-    const scaleX = image.naturalWidth / image.width;
-    const scaleY = image.naturalHeight / image.height;
-    const cropMetadata = {
-      x: croppedArea.x * scaleX,
-      y: croppedArea.y * scaleY,
-      width: croppedArea.width * scaleX,
-      height: croppedArea.height * scaleY,
-    };
-    const url = croppedCloudinaryUrl(cropSource, cropMetadata);
-    setData((current) => ({
-      ...current,
-      desktop: {
-        ...current.desktop,
-        image: url,
-        media: current.desktop.media
-          ? { ...current.desktop.media, crop: cropMetadata }
-          : undefined,
-      },
-    }));
-    setCropSource("");
-  }
-
-  return (
-    <section className="space-y-4 rounded-lg border border-white/10 bg-white/[0.03] p-4">
-      <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_220px]">
-        <div className="space-y-4">
-          <label>
-            <span className="mb-1 block text-xs font-medium text-white/50">Banner URL</span>
-            <input value={data.banner} onChange={(event) => setData((current) => ({ ...current, banner: event.target.value }))} className={inputClass()} />
-          </label>
-          <FileInput label="Upload Banner" onFile={uploadBanner} />
-        </div>
-        <div className="h-32 overflow-hidden rounded-lg bg-white/[0.06]">
-          {data.banner ? <img src={data.banner} alt={data.title} className="h-full w-full object-cover" /> : null}
-        </div>
-      </div>
-
-      <div className="grid gap-4 md:grid-cols-2">
-        <div className="space-y-4">
-          <label className="block">
-            <span className="mb-1 block text-xs font-medium text-white/50">Meta, one per line: Label: Value</span>
-            <textarea value={metaText} onChange={(event) => setMetaText(event.target.value)} className={inputClass("min-h-32 font-mono")} />
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-xs font-medium text-white/50">Work ring</span>
-            <select
-              value={data.category || ""}
-              onChange={(event) => {
-                const value = event.target.value as PortfolioCategory | "";
-                setData((current) => ({ ...current, category: value || undefined }));
-              }}
-              className={inputClass()}
-            >
-              <option value="">None (shown under All only)</option>
-              {PORTFOLIO_CATEGORIES.map((item) => (
-                <option key={item.id} value={item.id}>{item.label}</option>
-              ))}
-            </select>
-            <span className="mt-1 block text-xs text-white/35">
-              Which group this project sits under on the case studies shelf.
-            </span>
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-xs font-medium text-white/50">Project URL</span>
-            <input
-              type="url"
-              value={data.projectUrl || ""}
-              onChange={(event) =>
-                setData((current) => ({ ...current, projectUrl: event.target.value }))
-              }
-              placeholder="https://live-app.example or https://figma.com/design/..."
-              className={inputClass()}
-            />
-            <span className="mt-1 block text-xs text-white/35">
-              Optional. Paste the live app or Figma prototype URL, including https://.
-            </span>
-          </label>
-          <label className="flex cursor-pointer items-center gap-3 rounded-md border border-white/10 bg-white/[0.035] px-3 py-2.5 transition hover:bg-white/[0.055]">
-            <input
-              type="checkbox"
-              checked={Boolean(data.passcodeToAccess)}
-              onChange={(event) => {
-                const checked = event.target.checked;
-                setData((current) => ({
-                  ...current,
-                  passcodeToAccess: checked,
-                }));
-              }}
-              className="h-4 w-4 shrink-0 accent-sky-500"
-            />
-            <span>
-              <span className="flex items-center gap-1.5 text-sm font-medium text-white">
-                <Icon name="Lock" size={14} className="text-sky-300" />
-                Passcode to access
-              </span>
-              <span className="mt-0.5 block text-xs text-white/40">
-                Visitors must enter the passcode before the Project Link opens.
-              </span>
-            </span>
-          </label>
-          {data.passcodeToAccess && (
-            <label className="block">
-              <span className="mb-1 block text-xs font-medium text-white/50">Passcode</span>
-              <input
-                value={data.passcode || ""}
-                onChange={(event) =>
-                  setData((current) => ({ ...current, passcode: event.target.value }))
-                }
-                placeholder="Site default"
-                className={inputClass()}
-              />
-              <span className="mt-1 block text-xs text-white/35">
-                Leave empty to use the site default. Visitors must type this exactly.
-              </span>
-            </label>
-          )}
-        </div>
-        <div className="grid gap-3 md:grid-cols-2">
-          <div className="space-y-2 md:col-span-2">
-            <label>
-              <span className="mb-1 block text-xs font-medium text-white/50">Finder App Icon (Square)</span>
-              <input value={data.finderIcon || ""} onChange={(event) => setData((current) => ({ ...current, finderIcon: event.target.value }))} className={inputClass()} />
-            </label>
-            <div className="flex items-center gap-3">
-              <AssetPreview src={data.finderIcon || ""} alt="Portfolio Finder icon preview" square />
-              <FileInput label="Upload square icon" onFile={uploadFinderIcon} />
-            </div>
-            <p className="text-xs text-white/35">Used only in Finder. The desktop artwork below remains separate.</p>
-          </div>
-          <label className="md:col-span-2">
-            <span className="mb-1 block text-xs font-medium text-white/50">Desktop Label</span>
-            <input value={data.desktop.label} onChange={(event) => setData((current) => ({ ...current, desktop: { ...current.desktop, label: event.target.value } }))} className={inputClass()} />
-          </label>
-          <label className="md:col-span-2">
-            <span className="mb-1 block text-xs font-medium text-white/50">Desktop Image</span>
-            <input value={data.desktop.image} onChange={(event) => setData((current) => ({ ...current, desktop: { ...current.desktop, image: event.target.value } }))} className={inputClass()} />
-          </label>
-          <div className="md:col-span-2 flex items-center gap-3">
-            <div className="h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-white/[0.06]">
-              {data.desktop.image && <img src={browserImageUrl(data.desktop.image)} alt="Portfolio desktop icon preview" className="h-full w-full object-cover" />}
-            </div>
-            <FileInput label="Upload icon image" onFile={beginIconCrop} />
-            {data.desktop.image && (
-              <button type="button" onClick={() => { setCropSource(uncroppedCloudinaryUrl(data.desktop.image)); setCrop({ unit: "%", x: 10, y: 10, width: 80, height: 80 }); setCroppedArea(null); }} className="rounded-md border border-white/10 px-3 py-2 text-sm text-white/65 hover:bg-white/10">
-                Adjust crop
-              </button>
-            )}
-          </div>
-
-          {cropSource && (
-            <CropModal
-              source={cropSource}
-              crop={crop}
-              setCrop={setCrop}
-              setCroppedArea={setCroppedArea}
-              imageRef={cropImageRef}
-              canApply={Boolean(croppedArea)}
-              onApply={applyIconCrop}
-              onClose={() => setCropSource("")}
-            />
-          )}
-        </div>
-      </div>
-
-      <div>
-        <div className="mb-2 flex items-center justify-between">
-          <span className="text-xs font-medium text-white/50">Content</span>
-          <button
-            type="button"
-            onClick={() => switchBlocksMode(!jsonMode)}
-            className="flex items-center gap-1.5 rounded-md border border-white/10 px-2 py-1 text-xs text-white/60 hover:bg-white/10"
-          >
-            <Icon name={jsonMode ? "LayoutList" : "Braces"} size={12} />
-            {jsonMode ? "Rich editor" : "Edit as JSON"}
-          </button>
-        </div>
-        {jsonMode ? (
-          <>
-            <textarea value={jsonDraft} onChange={(event) => setJsonDraft(event.target.value)} className={inputClass("min-h-96 font-mono text-xs leading-relaxed")} spellCheck={false} />
-            {jsonError && <div className="mt-2 text-xs text-rose-300">{jsonError}</div>}
-          </>
-        ) : (
-          <BlockEditor value={blocks} onChange={setBlocks} uploadImage={uploadInline} />
-        )}
-      </div>
-    </section>
   );
 }

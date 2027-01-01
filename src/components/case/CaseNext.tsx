@@ -1,26 +1,14 @@
 import { type ReactNode, ViewTransition } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
-import { caseTransitionName } from "@/lib/portfolio-slug";
+import { caseTransitionName } from "@/lib/cases";
 
 export interface CaseLink {
   id: string;
   title: string;
   href: string;
-  thumb?: string;
   /** Its opening picture, made small. */
-  cover?: ReactNode;
-}
-
-/** A case's picture, or a soft card with its initial when it has none. */
-export function CaseThumb({ item, className }: { item: Pick<CaseLink, "title" | "thumb">; className: string }) {
-  return item.thumb ? (
-    <img src={item.thumb} alt="" draggable={false} className={`${className} object-cover`} />
-  ) : (
-    <span aria-hidden className={`${className} flex items-center justify-center font-display font-semibold`} style={{ background: "var(--bg-card)", color: "var(--text-secondary)" }}>
-      {item.title.charAt(0)}
-    </span>
-  );
+  cover: ReactNode;
 }
 
 /** The way on to the next case study, whose picture grows into its hero. */
@@ -39,7 +27,7 @@ export default function CaseNext({ next }: { next: CaseLink }) {
         </span>
         <ViewTransition name={caseTransitionName(next.id)} share="case-morph">
           <span className="block aspect-[16/9] overflow-hidden rounded-2xl transition-transform duration-300 group-hover:-translate-y-1" style={{ boxShadow: "0 10px 24px var(--object-shadow)" }}>
-            {next.cover ?? <CaseThumb item={next} className="h-full w-full text-[2rem]" />}
+            {next.cover}
           </span>
         </ViewTransition>
       </Link>

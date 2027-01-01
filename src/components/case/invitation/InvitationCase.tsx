@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { type ReactNode, ViewTransition } from "react";
 import { ArrowRight, ArrowUpRight, CalendarDays, Copy, DoorOpen, Gift, Heart, Images, MailQuestion, MessageSquareHeart, UserRoundPlus, UsersRound, type LucideIcon } from "lucide-react";
-import { caseTransitionName } from "@/lib/portfolio-slug";
+import { caseTransitionName } from "@/lib/cases";
 import CaseHeader from "../CaseHeader";
 import CaseNext, { type CaseLink } from "../CaseNext";
 import Screen, { type Frame } from "../Screen";
@@ -17,11 +17,6 @@ import Prototype, { type Note, type PopupId } from "./Prototype";
  */
 export const INVITATION_TITLE = "Digital Invitation";
 export const INVITATION_LEAD = "Riuh Merekah is the invitation to my own wedding: a painted garden you explore by tapping. I designed it and built it myself, and it's still online.";
-
-/** The case in the CMS, and its stand-in when there is no database. */
-export function isInvitation(id: string) {
-  return id === "invitation-case" || id === "seed-portfolio-invitation-case";
-}
 
 const LIVE = "https://riuhmerekah.vercel.app";
 const ILLUSTRATOR = "https://instagram.com/lidwinazita";

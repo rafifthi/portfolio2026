@@ -12,7 +12,7 @@ import { isAdminSession } from "./admin-auth";
  */
 export const CASE_COOKIE_NAME = "portfolio_cases";
 /** Kept in this server-only file so it never ships in the site's JavaScript. */
-export const DEFAULT_PORTFOLIO_PASSCODE = "FIPTHECOIN";
+const DEFAULT_PORTFOLIO_PASSCODE = "FIPTHECOIN";
 const MAX_AGE = 60 * 60 * 24 * 7;
 
 function casePassword() {

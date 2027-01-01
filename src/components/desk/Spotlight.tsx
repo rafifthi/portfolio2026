@@ -7,7 +7,8 @@ import { buildAnswers } from "@/lib/answers";
 import type { AppAction, AppData } from "@/lib/apps";
 import type { AboutData, CmsEntry, NoteData } from "@/lib/cms";
 import { useMusicLibrary } from "@/lib/music-library";
-import { DESK_TOOLS, type CaseShortcut, type ShelfGroup } from "@/lib/desk";
+import { CASE_STUDIES, caseHref, caseIcon } from "@/lib/cases";
+import { DESK_TOOLS } from "@/lib/desk";
 import { useNotes } from "@/lib/use-notes";
 import AppIcon from "./AppIcon";
 
@@ -28,9 +29,7 @@ interface SpotlightProps {
   apps: AppData[];
   about: AboutData;
   noteEntries: CmsEntry<NoteData>[];
-  /** Null while the case studies are locked. */
-  caseGroups: ShelfGroup[] | null;
-  cases: CaseShortcut[];
+  casesLocked: boolean;
   titles: { id: string; title: string; year: number }[];
   onLaunch: (action: AppAction) => void;
   onOpenItem: (appId: string, item: string) => void;
@@ -48,7 +47,7 @@ function score(hit: Hit, query: string) {
 }
 
 /** Spotlight: one field that finds apps, notes, case studies, titles and answers. ⌘K opens it. */
-export default function Spotlight({ apps, about, noteEntries, caseGroups, cases, titles, onLaunch, onOpenItem, onClose }: SpotlightProps) {
+export default function Spotlight({ apps, about, noteEntries, casesLocked, titles, onLaunch, onOpenItem, onClose }: SpotlightProps) {
   const { albums } = useMusicLibrary();
   const router = useRouter();
   const notes = useNotes(noteEntries);
@@ -68,18 +67,16 @@ export default function Spotlight({ apps, about, noteEntries, caseGroups, cases,
 
   const everything = useMemo<Hit[]>(
     () => [
-      // Unlocked cases are listed below, with their facts.
-      ...apps.filter((app) => app.action.type !== "page" || !caseGroups).map((app) => ({ key: `app-${app.id}`, section: app.action.type === "page" ? "Case studies" : "Apps", title: app.name, detail: app.action.type === "page" ? "Case study, locked" : app.action.type === "link" ? "Opens in a new tab" : "Application", icon: app.id, photo: app.photo, extra: app.keywords, run: () => onLaunch(app.action) })),
-      ...(caseGroups ?? []).flatMap((group) =>
-        group.cases.map((item) => ({ item, own: cases.find((entry) => entry.href === item.href) })).map(({ item, own }) => ({ key: `case-${item.id}`, section: "Case studies", title: item.title, detail: group.label, icon: own?.id ?? "work", photo: own?.icon, extra: item.facts.join(" "), run: () => router.push(item.href) }))
-      ),
+      // Unlocked cases are listed below.
+      ...apps.filter((app) => app.action.type !== "page" || casesLocked).map((app) => ({ key: `app-${app.id}`, section: app.action.type === "page" ? "Case studies" : "Apps", title: app.name, detail: app.action.type === "page" ? "Case study, locked" : app.action.type === "link" ? "Opens in a new tab" : "Application", icon: app.id, photo: app.photo, extra: app.keywords, run: () => onLaunch(app.action) })),
+      ...(casesLocked ? [] : CASE_STUDIES).map((study) => ({ key: `case-${study.id}`, section: "Case studies", title: study.title, detail: "Case study", icon: caseIcon(study), run: () => router.push(caseHref(study)) })),
       ...notes.map((note) => ({ key: `note-${note.id}`, section: "Notes", title: note.title, detail: `${note.folder}, Notes`, icon: "notes", extra: `${note.folder} ${note.content}`, run: () => onOpenItem("notes", note.title) })),
       ...albums.map((album) => ({ key: `album-${album.id}`, section: "Music and films", title: album.title, detail: `Album by ${album.artist}`, icon: "music", extra: album.artist, run: () => onLaunch({ type: "surface", appId: "music" }) })),
       ...titles.map((title) => ({ key: `title-${title.id}`, section: "Music and films", title: title.title, detail: `${title.year}, Watchlist`, icon: "netflix", run: () => onLaunch({ type: "surface", appId: "netflix" }) })),
       ...DESK_TOOLS.map((tool) => ({ key: `tool-${tool.id}`, section: "Tools", title: tool.name, detail: tool.note, icon: "finder", run: () => onOpenItem("finder", "tools") })),
       ...buildAnswers(about, notes).map((answer) => ({ key: `ask-${answer.id}`, section: "Ask Rafif", title: answer.question, detail: "Answered in Messages", icon: "messages", run: () => onOpenItem("messages", answer.id) })),
     ],
-    [apps, about, notes, caseGroups, cases, titles, albums, onLaunch, onOpenItem, router]
+    [apps, about, notes, casesLocked, titles, albums, onLaunch, onOpenItem, router]
   );
 
   const sections = useMemo(() => {

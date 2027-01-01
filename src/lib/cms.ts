@@ -1,6 +1,6 @@
-import type { MusicSong, NotionBlock } from "./types";
+import type { MusicSong } from "./types";
 
-export type CmsEntryType = "gallery" | "notes" | "portfolio" | "about" | "wife" | "netflix" | "music";
+export type CmsEntryType = "gallery" | "notes" | "about" | "wife" | "netflix" | "music";
 export type CmsStatus = "draft" | "published";
 
 export interface CmsEntry<TData = unknown> {
@@ -51,12 +51,7 @@ export interface NoteData {
   date: string;
 }
 
-export interface PortfolioMetaItem {
-  label: string;
-  value: string;
-}
-
-export interface PortfolioDesktopData {
+export interface DesktopIconData {
   label: string;
   image: string;
   x: number;
@@ -70,33 +65,6 @@ export interface PortfolioDesktopData {
   mobile?: { x: number; y: number };
 }
 
-/** Case study groups on the shelf. A project sits in exactly one; unset lands under "More work". */
-export type PortfolioCategory = "product" | "design" | "build";
-
-export const PORTFOLIO_CATEGORIES: { id: PortfolioCategory; label: string }[] = [
-  { id: "product", label: "Product" },
-  { id: "design", label: "Design" },
-  { id: "build", label: "Build" },
-];
-
-export interface PortfolioEntryData {
-  title: string;
-  category?: PortfolioCategory;
-  banner: string;
-  projectUrl?: string;
-  /** When true, the public "Project Link" button is gated behind `passcode`. */
-  passcodeToAccess?: boolean;
-  /** Passcode required before the project link opens. Empty uses
-   *  the site default (lib/case-access). */
-  passcode?: string;
-  bannerMedia?: CmsImageMetadata;
-  finderIcon?: string;
-  finderIconMedia?: CmsImageMetadata;
-  meta: PortfolioMetaItem[];
-  blocks: NotionBlock[];
-  desktop: PortfolioDesktopData;
-}
-
 export interface AboutData {
   title: string;
   subtitle: string;
@@ -106,7 +74,7 @@ export interface AboutData {
   photoMedia?: CmsImageMetadata;
   finderIcon: string;
   finderIconMedia?: CmsImageMetadata;
-  desktop: PortfolioDesktopData;
+  desktop: DesktopIconData;
 }
 
 export interface WifeData {
@@ -116,7 +84,7 @@ export interface WifeData {
   photoMedia?: CmsImageMetadata;
   finderIcon: string;
   finderIconMedia?: CmsImageMetadata;
-  desktop: PortfolioDesktopData;
+  desktop: DesktopIconData;
 }
 
 export interface NetflixTitleData {
@@ -156,7 +124,7 @@ export interface CmsEntryInput<TData = unknown> {
   data: TData;
 }
 
-export const CMS_TYPES: CmsEntryType[] = ["gallery", "notes", "portfolio", "about", "wife", "netflix", "music"];
+export const CMS_TYPES: CmsEntryType[] = ["gallery", "notes", "about", "wife", "netflix", "music"];
 
 /** Entry types that may only exist once — edited through their own module. */
 export const SINGLETON_CMS_TYPES: CmsEntryType[] = ["about", "wife"];
@@ -201,26 +169,4 @@ export function browserImageUrl(value: string) {
   }
 
   return value.replace("/image/upload/", "/image/upload/f_auto,q_auto/");
-}
-
-export function uncroppedCloudinaryUrl(value: string) {
-  return value.replace(
-    /\/c_crop,x_-?\d+,y_-?\d+,w_\d+,h_\d+(?=\/)/g,
-    ""
-  );
-}
-
-export function croppedCloudinaryUrl(
-  value: string,
-  crop: { x: number; y: number; width: number; height: number }
-) {
-  if (!value.includes("/image/upload/")) return value;
-  const source = uncroppedCloudinaryUrl(value);
-  const transformation = `c_crop,x_${Math.round(crop.x)},y_${Math.round(crop.y)},w_${Math.round(crop.width)},h_${Math.round(crop.height)}`;
-
-  if (source.includes("/f_auto,q_auto/")) {
-    return source.replace("/f_auto,q_auto/", `/${transformation}/f_auto,q_auto/`);
-  }
-
-  return source.replace("/image/upload/", `/image/upload/${transformation}/f_auto,q_auto/`);
 }

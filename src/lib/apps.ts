@@ -1,6 +1,7 @@
 import type { WifeData } from "./cms";
 import { browserImageUrl } from "./cms";
-import type { CaseShortcut, ObjectAction } from "./desk";
+import { CASE_STUDIES, caseHref, caseIcon } from "./cases";
+import type { ObjectAction } from "./desk";
 import { siteConfig, siteLinks } from "./site";
 
 /** What opens from the Dock, Apps, Finder and Spotlight. */
@@ -22,7 +23,7 @@ export interface AppData {
 const surface = (id: string, name: string, keywords = "", photo?: string): AppData => ({ id, name, keywords, photo, action: { type: "surface", appId: id } });
 
 /** Everything there is to open, socials and case studies included, in alphabetical order. */
-export function appList({ wife, cases, casesLocked }: { wife: WifeData; cases: CaseShortcut[]; casesLocked: boolean }): AppData[] {
+export function appList({ wife, casesLocked }: { wife: WifeData; casesLocked: boolean }): AppData[] {
   const apps: AppData[] = [
     surface("about", `About ${siteConfig.shortName}`, "bio profile who"),
     surface("work", "Case Studies", "work projects portfolio"),
@@ -43,7 +44,7 @@ export function appList({ wife, cases, casesLocked }: { wife: WifeData; cases: C
     surface("netflix", "Watchlist", "films movies series netflix"),
     surface("wife", wife.name || "Wife", "wife family", browserImageUrl(wife.desktop?.image || wife.photo) || undefined),
     { id: "x", name: "X", keywords: "social twitter", action: { type: "link", href: siteLinks.twitter } },
-    ...cases.map((item): AppData => ({ id: item.id, name: item.title, keywords: "case study work project", photo: item.icon, locked: casesLocked, action: { type: "page", href: item.href } })),
+    ...CASE_STUDIES.map((study): AppData => ({ id: caseIcon(study), name: study.title, keywords: "case study work project", locked: casesLocked, action: { type: "page", href: caseHref(study) } })),
   ];
   return apps.sort((a, b) => a.name.localeCompare(b.name));
 }

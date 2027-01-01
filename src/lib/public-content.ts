@@ -1,6 +1,5 @@
-import type { CmsEntry, CmsEntryType, PortfolioEntryData } from "./cms";
+import type { CmsEntry, CmsEntryType } from "./cms";
 import { listPublishedCmsEntries } from "./cms-cache";
-import { withPortfolioFallback } from "./portfolio-source";
 
 /** Published entries of one CMS type; empty when the CMS is absent or down. */
 export async function getPublished<TData>(type: CmsEntryType): Promise<CmsEntry<TData>[]> {
@@ -11,9 +10,4 @@ export async function getPublished<TData>(type: CmsEntryType): Promise<CmsEntry<
     // Keep the public site usable when the CMS database is unavailable.
     return [];
   }
-}
-
-/** Published case studies, or the static set when the CMS has none. */
-export async function getPortfolio(): Promise<CmsEntry<PortfolioEntryData>[]> {
-  return withPortfolioFallback(await getPublished<PortfolioEntryData>("portfolio"));
 }

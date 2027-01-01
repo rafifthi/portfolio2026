@@ -11,9 +11,6 @@ CLOUDINARY_CLOUD_NAME="..."
 CLOUDINARY_API_KEY="..."
 CLOUDINARY_API_SECRET="..."
 CLOUDINARY_GALLERY_FOLDER="portfolio-cms/gallery"
-CLOUDINARY_PORTFOLIO_BANNER_FOLDER="portfolio-cms/portfolio-banners"
-CLOUDINARY_PORTFOLIO_ICON_FOLDER="portfolio-cms/portfolio-icons"
-CLOUDINARY_PORTFOLIO_FINDER_ICON_FOLDER="portfolio-cms/portfolio-finder-icons"
 CLOUDINARY_ABOUT_FOLDER="portfolio-cms/about"
 CLOUDINARY_WIFE_FOLDER="portfolio-cms/wife"
 ```
@@ -48,26 +45,20 @@ Notes and gallery entries are seeded as `published`: the Notes and Photos apps
 prefer CMS content when at least one published entry exists, and the seeded
 content is identical to the static fallback, so nothing changes visually.
 
-Portfolio entries are seeded as `draft` on purpose. `src/app/page.tsx` renders
-published CMS portfolio entries as *additional* desktop icons alongside the
-hardcoded MDX cases, so publishing the seeds now would duplicate the icons.
-Publish them (in `/admin` or with `--publish-portfolio`) only after removing
-the static case wiring from `page.tsx`. Re-running the migration overwrites
-seeded entries with the static content, including any edits made in `/admin`.
+The case studies are not in the CMS: their list is `src/lib/cases.ts` and their
+pages are in `src/components/case`. Old `portfolio` rows in the database are
+ignored, including any this script writes. Set `CASE_PASSWORD` to lock them, and
+`CASE_LIVE_URL` for the link to Meatty's shop, which must not be in the repository.
 
 Cloudinary uploads use fixed folders by upload target:
 
 - `gallery` -> `CLOUDINARY_GALLERY_FOLDER`
-- `portfolio-banner` -> `CLOUDINARY_PORTFOLIO_BANNER_FOLDER`
-- `portfolio-icon` -> `CLOUDINARY_PORTFOLIO_ICON_FOLDER`
-- `portfolio-finder-icon` -> `CLOUDINARY_PORTFOLIO_FINDER_ICON_FOLDER`
-- About assets -> `CLOUDINARY_ABOUT_FOLDER`
 - Wife assets -> `CLOUDINARY_WIFE_FOLDER`
 
-Uploads accept image files up to 20 MB. New gallery, banner, and portfolio icon
-uploads retain Cloudinary metadata in the entry JSON alongside the display URL:
+Uploads accept image files up to 20 MB. New uploads
+retain Cloudinary metadata in the entry JSON alongside the display URL:
 `publicId`, original URL, version, dimensions, format, byte size, resource type,
-original filename, and crop coordinates when applicable. Existing entries with
+and original filename. Existing entries with
 URL-only image data remain compatible.
 
 Gallery bulk upload runs at most three Cloudinary uploads concurrently, then

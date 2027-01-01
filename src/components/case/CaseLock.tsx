@@ -4,7 +4,7 @@ import { type FormEvent, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/Icon";
 import AppIcon from "@/components/desk/AppIcon";
-import type { CaseShortcut } from "@/lib/desk";
+import { caseHref, caseIcon, type CaseStudy } from "@/lib/cases";
 import { siteLinks } from "@/lib/site";
 
 /**
@@ -12,7 +12,7 @@ import { siteLinks } from "@/lib/site";
  * it, reloads the page's data so whatever was locked takes this card's place.
  * With a target it goes on to that case.
  */
-export default function CaseLock({ target, onCancel }: { target?: CaseShortcut; onCancel: () => void }) {
+export default function CaseLock({ target, onCancel }: { target?: CaseStudy; onCancel: () => void }) {
   const router = useRouter();
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -34,7 +34,7 @@ export default function CaseLock({ target, onCancel }: { target?: CaseShortcut; 
       if (response.ok) {
         startRefresh(() => {
           router.refresh();
-          if (target) router.push(target.href);
+          if (target) router.push(caseHref(target));
         });
       }
       else setError(response.status === 401 ? "That password isn't right. Try again." : "Something went wrong. Try again.");
@@ -48,7 +48,7 @@ export default function CaseLock({ target, onCancel }: { target?: CaseShortcut; 
   return (
     <form onSubmit={submit} className="flex h-full flex-col overflow-y-auto px-5 pb-5 pt-6 text-[13px]">
       <span aria-hidden className="relative mx-auto size-16 flex-shrink-0">
-        {target ? <AppIcon id={target.id} photo={target.icon} /> : <img src="/objects/folder.svg" alt="" draggable={false} className="h-full w-full object-contain" />}
+        {target ? <AppIcon id={caseIcon(target)} /> : <img src="/objects/folder.svg" alt="" draggable={false} className="h-full w-full object-contain" />}
         <span className="app-lock"><Icon name="Lock" size={10} /></span>
       </span>
       <h2 className="mt-3.5 text-center text-[15px] font-semibold leading-tight">{target ? `“${target.title}” is locked` : "The case studies are locked"}</h2>

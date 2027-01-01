@@ -9,9 +9,6 @@ export const dynamic = "force-dynamic";
 const MAX_IMAGE_BYTES = 20 * 1024 * 1024;
 const UPLOAD_TARGETS = [
   "gallery",
-  "portfolio-banner",
-  "portfolio-icon",
-  "portfolio-finder-icon",
   "about-photo",
   "about-finder-icon",
   "about-desktop-icon",
@@ -49,18 +46,6 @@ function normalizeUploadTarget(value: FormDataEntryValue | null): UploadTarget |
 }
 
 function fixedUploadFolder(target: UploadTarget) {
-  if (target === "portfolio-banner") {
-    return process.env.CLOUDINARY_PORTFOLIO_BANNER_FOLDER || "portfolio-cms/portfolio-banners";
-  }
-
-  if (target === "portfolio-icon") {
-    return process.env.CLOUDINARY_PORTFOLIO_ICON_FOLDER || "portfolio-cms/portfolio-icons";
-  }
-
-  if (target === "portfolio-finder-icon") {
-    return process.env.CLOUDINARY_PORTFOLIO_FINDER_ICON_FOLDER || "portfolio-cms/portfolio-finder-icons";
-  }
-
   if (target.startsWith("about-")) {
     return process.env.CLOUDINARY_ABOUT_FOLDER || "portfolio-cms/about";
   }
