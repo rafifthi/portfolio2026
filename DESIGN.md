@@ -217,7 +217,7 @@ Four levels, each with its own cue:
      blue by day and grey at night, `blur(20px) saturate(1.25)`, with a thin bright rim. The same
      fill for all. When a window is open, menus and settings get denser
      (`--glass-menu`), because white text may then sit over a white window.
-   - *Light* (`--glass-light`, dark at night), window text: Apps and Spotlight.
+   - *Light* (`--glass-light`, dark at night), window text: Apps, Spotlight and the password prompt.
    The menu bar has no glass: it is clear. With Reduce Transparency or Increase
    Contrast all of it turns solid. Never inside a window.
 4. **Windows:** opaque, a hairline ring and one long shadow.
@@ -345,6 +345,8 @@ shrinks back into it.
 - A phone gets the same window, smaller, never a bottom sheet. The desktop stays
   visible and live around it, and the window buttons get larger touch areas.
 - The password prompt is a dialog, not a window: no title bar, Cancel and Unlock.
+  It is light glass, 340px, all centred like a Mac alert: the icon of what is locked with its
+  padlock, one sentence, a pill field, a grey pill and the black one.
 
 The open window is kept in the address as `?view=<id>`, so Back from a case
 study returns to where it was opened.

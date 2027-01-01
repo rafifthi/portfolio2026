@@ -8,7 +8,7 @@ export default function LockedCasePage() {
   const router = useRouter();
   return (
     <main className="desk flex min-h-dvh items-center justify-center p-4">
-      <div className="surface relative h-[352px] w-full max-w-[360px] overflow-hidden" data-dialog>
+      <div className="glass-light relative h-[336px] w-full max-w-[340px] overflow-hidden">
         <CaseLock onCancel={() => router.push("/")} />
       </div>
     </main>
