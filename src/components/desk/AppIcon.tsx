@@ -36,9 +36,9 @@ export default function AppIcon({ id, photo }: { id: string; photo?: string }) {
   if (slug !== null && !art) return <CaseLetters slug={slug} />;
   const name = art ? `case-${art}` : ICONS.has(id) ? id : id === "wife" ? "about" : "readme";
   return (
-    <>
+    <span className="relative block h-full w-full">
       <img src={`/app-icons/${name}-light.webp`} alt="" draggable={false} className="app-icon app-icon-light" />
       <img src={`/app-icons/${name}-dark.webp`} alt="" draggable={false} className="app-icon app-icon-dark" />
-    </>
+    </span>
   );
 }

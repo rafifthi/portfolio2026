@@ -1,7 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useState, useCallback, useEffect } from "react";
-import { flushSync } from "react-dom";
+import React, { createContext, useContext, useState, useCallback, useEffect, useRef } from "react";
 import { setSoundEnabled, setSoundVolume } from "@/lib/sound";
 
 /** The sky and windows by day, or dark at night. */
@@ -112,28 +111,21 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, [mode, ready]);
 
   /**
-   * Switching day and night crossfades the page in place (a view transition). Instant when the browser has no view
-   * transitions or the visitor prefers reduced motion.
+   * Switching day and night fades the colour tokens in place (.mode-switch in globals.css). The page itself is never
+   * redrawn, so nothing moves. Instant when the visitor prefers reduced motion.
    */
+  const fading = useRef<number | undefined>(undefined);
   const setMode = useCallback((next: ColorMode) => {
     const root = document.documentElement;
-    const doc = document as Document & { startViewTransition?: (update: () => void) => unknown };
     const still =
       root.hasAttribute("data-motion-paused") || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (!doc.startViewTransition || still) {
-      setModeState(next);
-      return;
+    window.clearTimeout(fading.current);
+    if (!still) {
+      root.classList.add("mode-switch");
+      fading.current = window.setTimeout(() => root.classList.remove("mode-switch"), 320);
     }
-    root.classList.add("mode-switch");
-    const transition = doc.startViewTransition(() => {
-      flushSync(() => setModeState(next));
-      root.setAttribute("data-mode", next);
-    }) as { finished?: Promise<unknown>; ready?: Promise<unknown> } | undefined;
-    // A hidden tab aborts the transition; the mode has still changed.
-    transition?.ready?.catch(() => {});
-    const done = () => root.classList.remove("mode-switch");
-    if (transition?.finished) void transition.finished.then(done, done);
-    else window.setTimeout(done, 800);
+    root.setAttribute("data-mode", next);
+    setModeState(next);
   }, []);
 
   return (
