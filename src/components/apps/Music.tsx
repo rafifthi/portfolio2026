@@ -52,7 +52,13 @@ function Range({ label, value, max, onChange, text, className }: { label: string
 }
 
 /** Music: the albums and playlists from the CMS, played as 30 second previews from Deezer. */
-export default function Music({ isMobile = false }: { isMobile?: boolean }) {
+export default function Music({ isMobile = false, openList, turn }: {
+  isMobile?: boolean;
+  /** The playlist to open on. */
+  openList?: string;
+  /** Changes when it is opened again, so an open window goes to the playlist without stopping the song. */
+  turn?: number;
+}) {
   const { volume: siteVolume } = useTheme();
   const { albums: records, playlists } = useMusicLibrary();
   const audioRef = useRef<HTMLAudioElement>(null);
@@ -62,7 +68,7 @@ export default function Music({ isMobile = false }: { isMobile?: boolean }) {
   const [albums, setAlbums] = useState<Collection[] | null | undefined>(undefined);
   const [lists, setLists] = useState<Record<string, Collection | null>>({});
   const [attempt, setAttempt] = useState(0);
-  const [place, setPlace] = useState("albums");
+  const [place, setPlace] = useState(openList ?? "albums");
   const [albumId, setAlbumId] = useState<string | null>(null);
   const [levelOpen, setLevelOpen] = useState(false);
   const [searching, setSearching] = useState(false);
@@ -167,6 +173,12 @@ export default function Music({ isMobile = false }: { isMobile?: boolean }) {
     setQuery("");
     setSearching(false);
   };
+
+  const [shownTurn, setShownTurn] = useState(turn);
+  if (turn !== shownTurn) {
+    setShownTurn(turn);
+    if (openList) go(openList);
+  }
 
   const wanted = query.trim().toLowerCase();
   const collection = playlist ? lists[playlist.id] : albums?.find((album) => album.id === albumId);

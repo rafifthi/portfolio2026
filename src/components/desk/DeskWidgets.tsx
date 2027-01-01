@@ -5,10 +5,11 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Icon } from "@/components/Icon";
 import { useTheme } from "@/components/ThemeProvider";
 import { browserImageUrl, type CmsEntry, type GalleryImageData } from "@/lib/cms";
+import { useMusicLibrary } from "@/lib/music-library";
 import { describeWeather, type JakartaWeather } from "@/lib/weather";
 import { useNowPlaying } from "./NowPlaying";
 
-type OpenSurface = (appId: string, origin?: DOMRect) => void;
+type OpenSurface = (appId: string, origin?: DOMRect, item?: string) => void;
 
 const SLIDE_MS = 6000;
 
@@ -22,15 +23,16 @@ function EmptyArt({ image, label }: { image: string; label: string }) {
   );
 }
 
-/** The song playing: its cover, with the track and its controls on top. */
+/** The song playing: its cover, with the track and its controls on top. Opens its playlist in Music. */
 function NowPlaying({ onOpen }: { onOpen: OpenSurface }) {
   const { failed, song, playing, toggle, skip } = useNowPlaying();
+  const playlist = useMusicLibrary().playlists[0];
 
   return (
     <section className="widget" aria-label="Now playing">
-      <button type="button" className="widget-art" aria-label="Open my shelf" onClick={(event) => onOpen("shelf", event.currentTarget.getBoundingClientRect())}>
+      <button type="button" className="widget-art" aria-label={`Open ${playlist.name} in Music`} onClick={(event) => onOpen("music", event.currentTarget.getBoundingClientRect(), playlist.id)}>
         {song?.cover && <img src={song.cover} alt="" className="h-full w-full object-cover" draggable={false} />}
-        {failed && <EmptyArt image="/objects/shelf.webp" label="My Shelf" />}
+        {failed && <EmptyArt image="/app-icons/music-light.webp" label="Music" />}
       </button>
       {song && (
         <div className="now-playing">
