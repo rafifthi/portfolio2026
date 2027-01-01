@@ -282,9 +282,9 @@ plain tile.
 
 **Apps** (`Apps.tsx`). Everything that opens, social links and each case study included, in
 alphabetical order with a search field. Each case study has
-its own icon, with a small padlock while locked: the CMS Finder icon if there is one, then
-the artwork in `public/app-icons/case-*` (Lumona and Digital Invitation from the earlier
-site, Sakinah and Meat Plus drawn for this one as parody logos), then its initials on a colour taken from its name.
+its own icon, with a small padlock while locked: `public/app-icons/case-<id>-light`
+and `-dark` (Lumona and Digital Invitation from the earlier site, Sakinah and Meat Plus drawn
+for this one as parody logos).
 The folder stands only for the Case Studies group.
 
 **Finder** (`Finder.tsx`). Desktop, Case Studies, Applications, Tools and Trash. Medium
@@ -383,22 +383,19 @@ below. Under a rule: about it on the left, previews or cast on the right.
   Spotlight asks for the password in the same dialog as the folder, over the desktop, then goes on
   to that case. Only a direct link to a case shows the prompt on its own page.
 - *Folder* (`Finder.tsx`): opens Finder at Case Studies, each case as its own icon.
-- *Page* (`CasePage.tsx`): a full page, not a window, for reading. The thumbnail
-  travels into the hero (`caseTransitionName`). The other cases are on the right.
+- *List* (`src/lib/cases.ts`): titles, order and addresses, in code. The CMS has no case studies.
 - *Side nav* (`SectionNav.tsx`): on every case. From 1200px, a rail fixed in the left margin with one 3px bar
   per section, as long as the section is, filling as it's read. The 11px names fade in only while the rail is hovered or
   focused; the page gives up 14rem so they never land on a picture. Below that, a
   pill at the foot with back and next.
-- *Own page* (`src/components/case/sakinah`, `lumona`, `meatty`, `invitation`; shared layout in `story.tsx`, `ScreenPicker`,
-  `SectionNav`): a case can have a page of its own instead of the CMS
-  blocks, after Andreas's case studies; `OWN_PAGES` in `work/[slug]/page.tsx` picks it by entry id. White ground, text in
+- *Page* (`src/components/case/sakinah`, `lumona`, `meatty`, `invitation`; shared layout in `story.tsx`, `ScreenPicker`,
+  `SectionNav`): a full page each, not a window, after Andreas's case studies, picked by id in
+  `work/[slug]/page.tsx`. The next case's picture travels into its hero (`caseTransitionName`). White ground, text in
   one 42rem column, pictures at full width. Product screens are exact exports of their Figma frames (`Screen.tsx`, `public/images/cases`), never redrawn by hand, with client names replaced. They stand on the
   desktop's sky, in 28px corners; infographics sit on `--bg-card`. Section names live in the side nav, never above a heading.
   A section title lines up with the text under it, or is centred (`alone`) when a full-width picture comes first. Decisions show what was chosen, what was turned down
   and what it cost. Say only what is known: no invented research or results. The article stays a server component so its text never
   ships before the password.
-- *Demos* (`src/components/case/demos`): working mini-prototypes in a device frame.
-  They keep their own light palette and always say they are mocks.
 
 **Core Run** (`src/components/galaxy`). Full screen in its own dark palette. The
 engine loads only when the game is opened. Its dial is the `RunGauge` artboard in

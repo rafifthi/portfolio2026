@@ -26,7 +26,8 @@ import Readme from "@/components/apps/Readme";
 import Wife from "@/components/apps/Wife";
 import type { AboutData, CmsEntry, MusicData, NetflixTitleData, NoteData, WifeData } from "@/lib/cms";
 import { appList, type AppAction } from "@/lib/apps";
-import { deskObjects, LEGACY_VIEWS, type CaseShortcut, type DeskObjectData, type ShelfGroup } from "@/lib/desk";
+import { CASE_STUDIES, caseHref } from "@/lib/cases";
+import { deskObjects, LEGACY_VIEWS, type DeskObjectData } from "@/lib/desk";
 import { buildMusicLibrary, MusicLibraryProvider } from "@/lib/music-library";
 import { buildNetflixLists } from "@/lib/netflix-data";
 import { playOpen } from "@/lib/sound";
@@ -69,10 +70,7 @@ interface SurfaceConfig {
 }
 
 interface HomeClientProps {
-  /** The cases in their groups, or null while they are locked. */
-  caseGroups: ShelfGroup[] | null;
-  /** Every case by name and icon, locked or not. */
-  cases: CaseShortcut[];
+  casesLocked: boolean;
   initialNoteEntries: CmsEntry<NoteData>[];
   initialAboutEntry: CmsEntry<AboutData> | null;
   initialWifeEntry: CmsEntry<WifeData> | null;
@@ -81,8 +79,7 @@ interface HomeClientProps {
 }
 
 export default function HomeClient({
-  caseGroups,
-  cases,
+  casesLocked,
   initialNoteEntries,
   initialAboutEntry,
   initialWifeEntry,
@@ -111,7 +108,7 @@ export default function HomeClient({
   const musicLibrary = useMemo(() => buildMusicLibrary(initialMusicEntries), [initialMusicEntries]);
   const objects = useMemo(() => deskObjects({ about: aboutData, wife: wifeData }), [aboutData, wifeData]);
 
-  const apps = useMemo(() => appList({ wife: wifeData, cases, casesLocked: !caseGroups }), [wifeData, cases, caseGroups]);
+  const apps = useMemo(() => appList({ wife: wifeData, casesLocked }), [wifeData, casesLocked]);
   const titles = useMemo(() => [...netflixLists.movies, ...netflixLists.series], [netflixLists]);
 
   // ── Client-only state, resolved after hydration ──────────────────────────
@@ -147,7 +144,7 @@ export default function HomeClient({
       if (action.type === "link") window.open(action.href, "_blank", "noopener,noreferrer");
       else if (action.type === "page") {
         // A locked case asks for the password here, like the folder does.
-        if (caseGroups) router.push(action.href);
+        if (!casesLocked) router.push(action.href);
         else openSurface("work", origin, action.href);
       }
       else if (action.type === "arcade") {
@@ -155,7 +152,7 @@ export default function HomeClient({
         setRunOpen(true);
       } else openSurface(action.appId, origin);
     },
-    [openSurface, router, caseGroups]
+    [openSurface, router, casesLocked]
   );
   const openItem = useCallback((appId: string, item: string) => openSurface(appId, undefined, item), [openSurface]);
   const writeEmail = useCallback(
@@ -168,12 +165,12 @@ export default function HomeClient({
 
   const surfaceConfig = useCallback(
     ({ appId, item, turn }: OpenSurface): SurfaceConfig | null => {
-      const finder = (place?: string): SurfaceConfig => ({ title: "Finder", frame: "sidebar", width: 888, height: 555, render: () => <Finder key={turn} objects={objects} apps={apps.filter((app) => app.action.type !== "page")} caseGroups={caseGroups} cases={cases} initialPlace={place} onLaunch={launch} /> });
+      const finder = (place?: string): SurfaceConfig => ({ title: "Finder", frame: "sidebar", width: 888, height: 555, render: () => <Finder key={turn} objects={objects} apps={apps.filter((app) => app.action.type !== "page")} casesLocked={casesLocked} initialPlace={place} onLaunch={launch} /> });
       switch (appId) {
         case "work":
-          return caseGroups
+          return !casesLocked
             ? finder("work")
-            : { title: "Locked case studies", dialog: true, frame: "glass", width: 340, height: 336, render: () => <CaseLock target={cases.find((entry) => entry.href === item)} onCancel={closeSurface} /> };
+            : { title: "Locked case studies", dialog: true, frame: "glass", width: 340, height: 336, render: () => <CaseLock target={CASE_STUDIES.find((study) => caseHref(study) === item)} onCancel={closeSurface} /> };
         case "about":
           return { title: `About ${aboutData.title}`, width: 460, height: 740, render: () => <AboutRafif aboutData={aboutData} onOpenApp={openSurface} /> };
         case "cv":
@@ -218,7 +215,7 @@ export default function HomeClient({
       }
       return null;
     },
-    [caseGroups, cases, aboutData, wifeData, netflixLists, initialNoteEntries, compact, objects, apps, launch, writeEmail, openSurface, closeSurface]
+    [casesLocked, aboutData, wifeData, netflixLists, initialNoteEntries, compact, objects, apps, launch, writeEmail, openSurface, closeSurface]
   );
 
   const openObject = useCallback((object: DeskObjectData, origin: DOMRect) => launch(object.action, origin), [launch]);
@@ -236,7 +233,7 @@ export default function HomeClient({
 
   const config = open ? surfaceConfig(open) : null;
   // The case studies folder is a place in Finder, so it is the same window.
-  const windowId = open?.appId === "work" ? (caseGroups ? "finder" : "work-locked") : open?.appId ?? null;
+  const windowId = open?.appId === "work" ? (casesLocked ? "work-locked" : "finder") : open?.appId ?? null;
   // A window leaves the desktop live; a dialog and the game cover it.
   const covered = Boolean(config?.dialog) || runOpen;
 
@@ -262,10 +259,10 @@ export default function HomeClient({
     <MusicLibraryProvider value={musicLibrary}>
     <MotionConfig reducedMotion={motionPaused ? "always" : "user"}>
       <div inert={covered || tourOpen || searchOpen || undefined} aria-hidden={covered || tourOpen || searchOpen || undefined}>
-        <Desk about={aboutData} objects={objects} casesLocked={!caseGroups} onOpen={openObject} onOpenSurface={openSurface} onStartTour={startTour} apps={apps} openId={windowId} onLaunch={launch} onSearch={() => setSearchOpen(true)} onDismiss={closeSurface} />
+        <Desk about={aboutData} objects={objects} casesLocked={casesLocked} onOpen={openObject} onOpenSurface={openSurface} onStartTour={startTour} apps={apps} openId={windowId} onLaunch={launch} onSearch={() => setSearchOpen(true)} onDismiss={closeSurface} />
       </div>
 
-      {!config && !runOpen && <Tour open={tourOpen} casesLocked={!caseGroups} onOpenChange={setTourOpen} />}
+      {!config && !runOpen && <Tour open={tourOpen} casesLocked={casesLocked} onOpenChange={setTourOpen} />}
 
       {arcadeNote && (
         <p
@@ -297,7 +294,7 @@ export default function HomeClient({
       </AnimatePresence>
 
       {searchOpen && (
-        <Spotlight apps={apps} about={aboutData} noteEntries={initialNoteEntries} caseGroups={caseGroups} cases={cases} titles={titles} onLaunch={launch} onOpenItem={openItem} onClose={closeSearch} />
+        <Spotlight apps={apps} about={aboutData} noteEntries={initialNoteEntries} casesLocked={casesLocked} titles={titles} onLaunch={launch} onOpenItem={openItem} onClose={closeSearch} />
       )}
 
       {runOpen && (

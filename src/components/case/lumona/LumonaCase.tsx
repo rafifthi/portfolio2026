@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { type ReactNode, ViewTransition } from "react";
 import { ArrowDown, ArrowRight, Boxes, Check, ClipboardList, Factory, FileText, Landmark, LayoutGrid, MapPin, Percent, ShoppingCart, Store, Tags, Truck, Undo2, type LucideIcon } from "lucide-react";
-import { caseTransitionName } from "@/lib/portfolio-slug";
+import { caseTransitionName } from "@/lib/cases";
 import CaseHeader from "../CaseHeader";
 import CaseNext, { type CaseLink } from "../CaseNext";
 import ScreenPicker from "../ScreenPicker";
@@ -14,11 +14,6 @@ import Screen, { DeskScreen } from "../Screen";
 /* Lumona's own case page. A server component, like every article: see story.tsx. */
 export const LUMONA_TITLE = "Lumona ERP";
 export const LUMONA_LEAD = "Lumona is an ERP for small retailers, built around one record for every item. I ran the product and designed the screens. We finished the MVP, and it's now on hold.";
-
-/** The case in the CMS, and its stand-in when there is no database. */
-export function isLumona(id: string) {
-  return id === "lumona-case" || id === "seed-portfolio-lumona-case";
-}
 
 const INDIGO = "#4f46e5";
 

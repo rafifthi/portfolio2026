@@ -1,6 +1,4 @@
-import type { AboutData, CmsEntry, PortfolioCategory, PortfolioEntryData, WifeData } from "./cms";
-import { browserImageUrl, PORTFOLIO_CATEGORIES } from "./cms";
-import { caseSlug } from "./portfolio-slug";
+import { browserImageUrl, type AboutData, type WifeData } from "./cms";
 import type { TOOL_MARKS } from "./tool-marks";
 
 /**
@@ -72,66 +70,3 @@ export const DESK_TOOLS: DeskTool[] = [
   { id: "hermes", name: "Hermes Agent", note: "Agentic building", color: "var(--text-primary)" },
   { id: "jira", name: "Jira", note: "Planning and tickets", color: "#1868db" },
 ];
-
-// ── Case studies ───────────────────────────────────────────────────────────
-
-export interface ShelfCase {
-  id: string;
-  title: string;
-  href: string;
-  thumb?: string;
-  /** Short facts for the hover caption, e.g. role and year. */
-  facts: string[];
-}
-
-export interface ShelfGroup {
-  id: PortfolioCategory | "other";
-  label: string;
-  cases: ShelfCase[];
-}
-
-function metaValue(entry: CmsEntry<PortfolioEntryData>, ...labels: string[]) {
-  const wanted = labels.map((label) => label.toLowerCase());
-  return entry.data.meta?.find((item) => wanted.includes(item.label.trim().toLowerCase()))?.value;
-}
-
-/** A case as an icon in Apps. This much is sent even while the cases are locked. */
-export interface CaseShortcut {
-  /** `case-` and the slug, which also picks the icon (see AppIcon). */
-  id: string;
-  title: string;
-  /** The case's page, which asks for the password itself. */
-  href: string;
-  icon?: string;
-}
-
-export function caseShortcuts(entries: CmsEntry<PortfolioEntryData>[]): CaseShortcut[] {
-  return entries.map((entry) => ({
-    id: `case-${caseSlug(entry, entries)}`,
-    title: entry.data.title || entry.title,
-    href: `/work/${caseSlug(entry, entries)}`,
-    // The CMS decides; AppIcon has artwork or initials for the rest.
-    icon: browserImageUrl(entry.data.finderIcon || "") || undefined,
-  }));
-}
-
-/** Cases clustered by their group (the CMS `category`); ungrouped ones come last. */
-export function shelfGroups(entries: CmsEntry<PortfolioEntryData>[]): ShelfGroup[] {
-  const toCase = (entry: CmsEntry<PortfolioEntryData>): ShelfCase => ({
-    id: entry.id,
-    title: entry.data.title || entry.title,
-    href: `/work/${caseSlug(entry, entries)}`,
-    thumb: browserImageUrl(entry.data.desktop?.image || entry.data.banner || "") || undefined,
-    facts: [metaValue(entry, "role"), metaValue(entry, "year", "timeline", "period", "date")].filter((value): value is string => Boolean(value)),
-  });
-
-  const groups: ShelfGroup[] = PORTFOLIO_CATEGORIES.map((category) => ({
-    id: category.id,
-    label: category.label,
-    cases: entries.filter((entry) => entry.data.category === category.id).map(toCase),
-  }));
-  const known = new Set(PORTFOLIO_CATEGORIES.map((category) => category.id));
-  const rest = entries.filter((entry) => !entry.data.category || !known.has(entry.data.category)).map(toCase);
-  if (rest.length > 0) groups.push({ id: "other", label: groups.some((group) => group.cases.length > 0) ? "More work" : "Selected work", cases: rest });
-  return groups.filter((group) => group.cases.length > 0);
-}

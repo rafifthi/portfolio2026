@@ -102,32 +102,3 @@ export interface Playlist {
   deezerPlaylistId: number;
   songs?: MusicSong[];
 }
-
-export type NotionBlock =
-  | { type: "heading"; level: 1 | 2 | 3; text: string }
-  | { type: "paragraph"; text: string }
-  | { type: "blockquote"; text: string }
-  | { type: "bulleted_list"; items: string[] }
-  | { type: "numbered_list"; items: string[] }
-  | { type: "code"; language: string; code: string }
-  | { type: "callout"; icon: string; text: string }
-  | { type: "divider" }
-  | { type: "image"; src: string; caption?: string }
-  | { type: "todo_list"; items: { text: string; checked: boolean }[] }
-  | { type: "table"; header: string[]; rows: string[][] }
-  /** A working mini-prototype from the demo registry, shown in a device frame. */
-  | { type: "demo"; demo: string; caption?: string }
-  /** A row of headline numbers. */
-  | { type: "stats"; items: { value: string; label: string }[] }
-  /** Tabs the reader flips between (before/after, options considered). */
-  | { type: "compare"; tabs: { label: string; text: string; image?: string }[] }
-  /** The problem and the answer to it, side by side. */
-  | { type: "problem_solution"; problem: string; solution: string };
-
-export interface StudyCase {
-  id: string;
-  title: string;
-  banner: string;
-  meta: { label: string; value: string }[];
-  blocks: NotionBlock[];
-}

@@ -1,6 +1,6 @@
 import { type ReactNode, ViewTransition } from "react";
 import { ArrowDown, ArrowRight, Check, Minus, ShoppingBag, Star, TriangleAlert } from "lucide-react";
-import { caseTransitionName } from "@/lib/portfolio-slug";
+import { caseTransitionName } from "@/lib/cases";
 import CaseHeader from "../CaseHeader";
 import CaseNext, { type CaseLink } from "../CaseNext";
 import ScreenPicker from "../ScreenPicker";
@@ -17,11 +17,6 @@ import EarnCalculator from "./EarnCalculator";
  */
 export const SAKINAH_TITLE = "Sakinah Loyalty";
 export const SAKINAH_LEAD = "I designed a loyalty web app for a Malaysian modest fashion retailer, with three tiers, no download and every point accounted for. It's live, and its tiers still work the way I drew them.";
-
-/** The case in the CMS, and its stand-in when there is no database. */
-export function isSakinah(id: string) {
-  return id === "siti-case" || id === "seed-portfolio-siti-case";
-}
 
 const SECTIONS = [
   { id: "overview", name: "Overview" },

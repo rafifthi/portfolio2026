@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { type ReactNode, ViewTransition } from "react";
 import { ArrowDown, ArrowRight, ArrowUpRight, Bike, Check, CreditCard, MapPin, Package, ReceiptText, ShoppingBasket, ShoppingCart, TicketPercent, type LucideIcon } from "lucide-react";
-import { caseTransitionName } from "@/lib/portfolio-slug";
+import { caseTransitionName } from "@/lib/cases";
 import CaseHeader from "../CaseHeader";
 import CaseNext, { type CaseLink } from "../CaseNext";
 import Screen from "../Screen";
@@ -15,15 +15,10 @@ import { appFont, BLUSH, MAROON, ORDER, StatusCard, Tag } from "./StatusCard";
 /*
  * Meatty's own case page. A server component, like every article: see story.tsx.
  * Meatty is a stand-in name. This repository is public, so the client's name and
- * address must never be written here: the link to the shop comes from the CMS.
+ * address must never be written here: the link to the shop comes from CASE_LIVE_URL.
  */
 export const MEATTY_TITLE = "Meatty Quick Commerce";
 export const MEATTY_LEAD = "Meatty gets fresh meat from a store to someone's door the same day. I ran the product and designed its three apps: one to order, one to pack, one to deliver. All three are live.";
-
-/** The case in the CMS, and its stand-in when there is no database. Found by title, so its id isn't spelled out. */
-export function isMeatty(_id: string, title: string) {
-  return /^meat(ty)?\b/i.test(title);
-}
 
 const SECTIONS = [
   { id: "overview", name: "Overview" },

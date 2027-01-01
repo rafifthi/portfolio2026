@@ -8,7 +8,8 @@ import ObjectArt from "@/components/desk/ObjectArt";
 import ToolMark from "@/components/desk/ToolMark";
 import { SidebarRow, SidebarWindow } from "@/components/desk/WindowChrome";
 import type { AppAction, AppData } from "@/lib/apps";
-import { DESK_TOOLS, type CaseShortcut, type DeskObjectData, type ShelfGroup } from "@/lib/desk";
+import { CASE_STUDIES, caseHref, caseIcon } from "@/lib/cases";
+import { DESK_TOOLS, type DeskObjectData } from "@/lib/desk";
 import Trash from "./Trash";
 
 interface FinderFile {
@@ -25,9 +26,7 @@ interface FinderFile {
 interface FinderProps {
   objects: DeskObjectData[];
   apps: AppData[];
-  caseGroups: ShelfGroup[] | null;
-  /** The cases' own icons, by address. */
-  cases: CaseShortcut[];
+  casesLocked: boolean;
   initialPlace?: string;
   onLaunch: (action: AppAction, origin?: DOMRect) => void;
 }
@@ -41,12 +40,12 @@ const PLACES = [
 ];
 
 /** Finder: the desktop, the cases, the apps and the tools as medium icons, and the Trash as a list. One click opens. */
-export default function Finder({ objects, apps, caseGroups, cases, initialPlace = "desktop", onLaunch }: FinderProps) {
+export default function Finder({ objects, apps, casesLocked, initialPlace = "desktop", onLaunch }: FinderProps) {
   const [place, setPlace] = useState(initialPlace);
 
   // The case studies folder opens here; anything else, or the password, opens over it.
   const launch = (action: AppAction, origin: DOMRect) => {
-    if (caseGroups && action.type === "surface" && action.appId === "work") setPlace("work");
+    if (!casesLocked && action.type === "surface" && action.appId === "work") setPlace("work");
     else onLaunch(action, origin);
   };
 
@@ -54,14 +53,7 @@ export default function Finder({ objects, apps, caseGroups, cases, initialPlace 
     place === "desktop"
       ? objects.map((object) => ({ key: object.id, name: object.label, icon: <ObjectArt object={object} />, open: (origin) => launch(object.action, origin) }))
       : place === "work"
-        ? (caseGroups ?? []).flatMap((group) =>
-            group.cases.map((item) => ({ item, icon: cases.find((entry) => entry.href === item.href) })).map(({ item, icon }) => ({
-              key: item.id,
-              name: item.title,
-              icon: <AppIcon id={icon?.id ?? "work"} photo={icon?.icon} />,
-              href: item.href,
-            }))
-          )
+        ? CASE_STUDIES.map((study) => ({ key: study.id, name: study.title, icon: <AppIcon id={caseIcon(study)} />, href: caseHref(study) }))
         : place === "applications"
           ? apps.map((app) => ({ key: app.id, name: app.name, icon: <AppIcon id={app.id} photo={app.photo} />, open: (origin) => launch(app.action, origin) }))
           : DESK_TOOLS.map((tool) => ({
@@ -71,7 +63,7 @@ export default function Finder({ objects, apps, caseGroups, cases, initialPlace 
               icon: <span className={tool.background ? "app-tile" : "block h-full w-full"} style={{ background: tool.background, color: tool.color }}><ToolMark tool={tool} /></span>,
             }));
 
-  const locked = place === "work" && !caseGroups;
+  const locked = place === "work" && casesLocked;
   const label = PLACES.find((item) => item.id === place)?.label ?? "Finder";
 
   const body =
