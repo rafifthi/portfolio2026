@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import CasePage from "@/components/case/CasePage";
+import SakinahCase, { isSakinah, SAKINAH_LEAD, SAKINAH_TITLE } from "@/components/case/sakinah/SakinahCase";
 import LockedCasePage from "@/components/case/LockedCasePage";
 import { DEFAULT_PORTFOLIO_PASSCODE, hasCaseAccess } from "@/lib/case-access";
 import { browserImageUrl } from "@/lib/cms";
@@ -36,6 +37,7 @@ export async function generateMetadata({ params }: PageProps<"/work/[slug]">): P
   const { slug } = await params;
   const found = await findCase(slug);
   if (!found) return {};
+  if (isSakinah(found.entry.id)) return { title: SAKINAH_TITLE, description: SAKINAH_LEAD, alternates: { canonical: `/work/${slug}` } };
   const title = found.entry.data.title || found.entry.title;
   const lead = found.entry.data.blocks.find((block) => block.type === "paragraph");
   const banner = browserImageUrl(found.entry.data.banner || "");
@@ -54,6 +56,8 @@ export default async function WorkPage({ params }: PageProps<"/work/[slug]">) {
   const found = await findCase(slug);
   if (!found) notFound();
   if (!(await hasCaseAccess())) return <LockedCasePage />;
+  // Cases with a page of their own; the CMS still gives their place on the shelf.
+  if (isSakinah(found.entry.id)) return <SakinahCase id={found.entry.id} next={found.next} />;
   const { data } = found.entry;
   const entry = data.passcodeToAccess ? { ...found.entry, data: { ...data, passcode: data.passcode || DEFAULT_PORTFOLIO_PASSCODE } } : found.entry;
   return <CasePage entry={entry} position={found.position} next={found.next} cases={found.cases} />;

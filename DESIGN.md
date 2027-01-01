@@ -385,6 +385,13 @@ below. Under a rule: about it on the left, previews or cast on the right.
 - *Page* (`CasePage.tsx`): a full page, not a window, for reading. The thumbnail
   travels into the hero (`caseTransitionName`). A section list on the left
   follows the reader; the other cases are on the right.
+- *Own page* (`src/components/case/sakinah`): a case can have a page of its own instead of the CMS
+  blocks, after Andreas's case studies; `work/[slug]/page.tsx` picks it by entry id. White ground, text in
+  one 42rem column, pictures at full width. Product screens are rebuilt in code and stand on the
+  desktop's sky, in 28px corners; infographics sit on `--bg-card`. Section names live in a pill at the foot
+  with back and next, never above a heading. Decisions show what was chosen, what was turned down
+  and what it cost. Say only what is known: no invented research or results. The article stays a server component so its text never
+  ships before the password.
 - *Demos* (`src/components/case/demos`): working mini-prototypes in a device frame.
   They keep their own light palette and always say they are mocks.
 
