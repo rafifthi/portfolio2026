@@ -34,7 +34,6 @@ export const LEGACY_VIEWS: Record<string, string> = {
 };
 
 export function deskObjects(content: { about: AboutData; wife: WifeData }): DeskObjectData[] {
-  const wifeName = content.wife.name || "Wife";
   return [
     { id: "work", label: "Case Studies", description: "Open the case studies", image: "/objects/folder.svg", action: { type: "surface", appId: "work" } },
     { id: "notes", label: "Notes", description: "Open Notes: career, education and loose notes", image: "/objects/notebook.webp", action: { type: "surface", appId: "notes" } },
@@ -45,8 +44,8 @@ export function deskObjects(content: { about: AboutData; wife: WifeData }): Desk
     { id: "photos", label: "Photos", description: "Open Photos", image: "/objects/camera.webp", action: { type: "surface", appId: "photos" } },
     {
       id: "wife",
-      label: wifeName,
-      description: `Meet ${wifeName}`,
+      label: content.wife.desktop?.label || "wife",
+      description: "Meet my wife",
       photo: browserImageUrl(content.wife.desktop?.image || content.wife.photo) || undefined,
       action: { type: "surface", appId: "wife" },
     },

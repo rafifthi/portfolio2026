@@ -42,7 +42,7 @@ export function appList({ wife, casesLocked }: { wife: WifeData; casesLocked: bo
     surface("cv", "Resume", "cv experience"),
     surface("trash", "Trash", "bin old deleted"),
     surface("netflix", "Watchlist", "films movies series netflix"),
-    surface("wife", wife.name || "Wife", "wife family", browserImageUrl(wife.desktop?.image || wife.photo) || undefined),
+    surface("wife", wife.desktop?.label || "wife", `${wife.name} wife family`, browserImageUrl(wife.desktop?.image || wife.photo) || undefined),
     { id: "x", name: "X", keywords: "social twitter", action: { type: "link", href: siteLinks.twitter } },
     ...CASE_STUDIES.map((study): AppData => ({ id: caseIcon(study), name: study.title, keywords: "case study work project", locked: casesLocked, action: { type: "page", href: caseHref(study) } })),
   ];

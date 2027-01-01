@@ -1,5 +1,5 @@
 import cherishedSongs from "./cherished-songs.json";
-import type { Note, Photo, Playlist } from "./types";
+import type { Note, Playlist } from "./types";
 
 export const notes: Note[] = [
   {
@@ -82,17 +82,6 @@ export const notes: Note[] = [
       "Institution: Google (via Coursera)\nCertification: Foundation of UX Design\nYear: 2022\n\nDescription: Completed Google's Foundation of UX Design course, covering core UX principles, user research, wireframing, and prototyping.",
     date: "2022",
   },
-];
-
-export const photos: Photo[] = [
-  { id: "p1", src: "", title: "Tokyo Nights", date: "2025-11-20" },
-  { id: "p2", src: "", title: "Mountain Hike", date: "2025-09-15" },
-  { id: "p3", src: "", title: "Coffee Shop", date: "2025-08-10" },
-  { id: "p4", src: "", title: "Workspace", date: "2025-07-22" },
-  { id: "p5", src: "", title: "Beach Sunset", date: "2025-06-30" },
-  { id: "p6", src: "", title: "City Architecture", date: "2025-05-18" },
-  { id: "p7", src: "", title: "Street Food", date: "2025-04-05" },
-  { id: "p8", src: "", title: "Concert", date: "2025-03-12" },
 ];
 
 /** The record collection. Covers and tracks come from Deezer; the names are kept here so the shelf stands without it. */
