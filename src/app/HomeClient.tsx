@@ -50,7 +50,7 @@ interface OpenSurface {
   appId: string;
   /** Where the clicked object sat, so the surface grows out of it. */
   origin: DOMRect | null;
-  /** What to show inside it: a note, a Finder place, a question. */
+  /** What to show inside it: a note, a Finder place, a playlist, a question. */
   item?: string;
   /** Counts openings, so opening a folder again returns Finder to it. */
   turn?: number;
@@ -204,7 +204,7 @@ export default function HomeClient({
         case "apps":
           return { title: "Apps", frame: "glass", width: 668, height: 540, render: () => <Apps apps={apps} isMobile={compact} onLaunch={launch} onClose={closeSurface} /> };
         case "music":
-          return { title: "Music", frame: "sidebar", width: 900, height: 600, render: () => <Music isMobile={compact} /> };
+          return { title: "Music", frame: "sidebar", width: 900, height: 600, render: () => <Music isMobile={compact} openList={item} turn={turn} /> };
         case "netflix":
           return {
             title: "Watchlist",

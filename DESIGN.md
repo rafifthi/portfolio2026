@@ -359,8 +359,8 @@ headings. The cover and the photos fill their tile to the edge.
 - *Weather,* on top: Jakarta now and the next six hours (`api/weather`, refreshed every
   15 minutes). Open-Meteo's licence asks for credit, so the widget links there.
 - *Now playing:* the first playlist in Music (cherished music), each song with its own cover, and
-  track, play and next on a strip of glass. Plays 30 second previews, one after another. The cover opens My Shelf. When Deezer
-  refuses, the shelf's picture stands in and it asks again after 3 seconds, then each minute.
+  track, play and next on a strip of glass. Plays 30 second previews, one after another. A tap outside the buttons
+  opens that playlist in Music. When Deezer refuses, the Music icon stands in and it asks again after 3 seconds, then each minute.
 - *Photos:* the CMS gallery, one picture every 6 seconds in a crossfade. It waits while
   pointed at or focused, and holds still under reduced motion. Opens Photos. Without a
   database (local development) the gallery is read from the site in `CMS_SOURCE_URL`.

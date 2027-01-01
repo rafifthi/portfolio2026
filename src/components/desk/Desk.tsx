@@ -31,7 +31,7 @@ interface DeskProps {
   /** The case studies still need their password. */
   casesLocked: boolean;
   onOpen: (object: DeskObjectData, origin: DOMRect) => void;
-  onOpenSurface: (appId: string, origin?: DOMRect) => void;
+  onOpenSurface: (appId: string, origin?: DOMRect, item?: string) => void;
   onStartTour: () => void;
   apps: AppData[];
   /** The window that is open. */
