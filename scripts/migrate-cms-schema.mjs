@@ -21,6 +21,28 @@ const music = [
   ["playlist", 15289160423, "fip the car DJ"],
 ];
 
+/** What the cherished list holds from version 7 on, the same songs the site falls back to. */
+const cherished = JSON.parse(readFileSync(new URL("../src/lib/cherished-songs.json", import.meta.url), "utf8"));
+
+const duration = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+
+/** A list's songs from Deezer, in the shape of MusicData (src/lib/cms.ts). */
+async function fromDeezer({ kind, deezerId, artist }) {
+  const found = await (await fetch(`https://api.deezer.com/${kind}/${deezerId}`, { signal: AbortSignal.timeout(10_000) })).json();
+  if (found.error || !found.tracks?.data?.length) throw new Error(found.error?.message ?? "no songs");
+  const album = kind === "album" ? { title: found.title, cover_big: found.cover_big } : null;
+  const songs = found.tracks.data.map((track) => ({
+    deezerId: track.id,
+    title: track.title_short || track.title,
+    artist: track.artist?.name ?? "",
+    album: (album ?? track.album)?.title,
+    cover: (album ?? track.album)?.cover_big,
+    duration: duration(track.duration),
+  }));
+  if (!album) return { songs };
+  return { songs, artist: artist || found.artist?.name, genre: found.genres?.data?.[0]?.name ?? "", year: (found.release_date ?? "").slice(0, 4), cover: found.cover_big };
+}
+
 const quote = (value) => `'${String(value).replaceAll("'", "''")}'`;
 
 const migrations = [
@@ -127,6 +149,25 @@ const migrations = [
        ON CONFLICT (type, slug) DO NOTHING`,
     ],
   },
+  {
+    // Lists keep their own songs, so they are changed in /admin and no longer follow Deezer.
+    version: 7,
+    name: "store-music-songs",
+    statements: async (sql) => {
+      const rows = await sql`SELECT id, slug, title, data FROM cms_entries WHERE type = 'music' AND data->'songs' IS NULL`;
+      const statements = [];
+      for (const row of rows) {
+        try {
+          const own = row.slug === "playlist-15289137063" ? { songs: cherished, deezerId: 0 } : await fromDeezer(row.data);
+          statements.push([`UPDATE cms_entries SET data = data || $1::jsonb, updated_at = now() WHERE id = $2`, [JSON.stringify(own), row.id]]);
+        } catch (error) {
+          // It goes on following Deezer until it is opened and saved in /admin.
+          console.warn(`kept "${row.title}" on Deezer: ${error.message}`);
+        }
+      }
+      return statements;
+    },
+  },
 ];
 
 function loadEnvFile(name) {
@@ -171,8 +212,9 @@ for (const migration of migrations) {
     continue;
   }
 
+  const statements = typeof migration.statements === "function" ? await migration.statements(sql) : migration.statements;
   await sql.transaction((transaction) => [
-    ...migration.statements.map((statement) => transaction.query(statement)),
+    ...statements.map((statement) => (Array.isArray(statement) ? transaction.query(...statement) : transaction.query(statement))),
     transaction.query(
       "INSERT INTO cms_schema_migrations (version, name) VALUES ($1, $2)",
       [migration.version, migration.name]

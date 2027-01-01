@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { Icon } from "@/components/Icon";
 import AppIcon from "@/components/desk/AppIcon";
 import ObjectArt from "@/components/desk/ObjectArt";
@@ -14,9 +14,11 @@ import Trash from "./Trash";
 interface FinderFile {
   key: string;
   name: string;
-  kind: string;
+  /** A line under the name. */
+  note?: string;
   icon: React.ReactNode;
-  /** Opens it. Without one the row is only information. */
+  /** Its page, or what opens it. Without either it is only information. */
+  href?: string;
   open?: (origin: DOMRect) => void;
 }
 
@@ -34,38 +36,39 @@ const PLACES = [
   { id: "desktop", label: "Desktop", icon: "Monitor" },
   { id: "work", label: "Case Studies", icon: "Folder" },
   { id: "applications", label: "Applications", icon: "LayoutGrid" },
-  { id: "tools", label: "Tools I Use", icon: "Wrench" },
+  { id: "tools", label: "Tools", icon: "Wrench" },
   { id: "trash", label: "Trash", icon: "Trash2" },
 ];
 
-const KINDS: Record<string, string> = { work: "Folder", cv: "Document", wife: "Photo" };
-
-/** Finder: the desktop, the cases, the apps and the tools as lists or icons. One click opens. */
+/** Finder: the desktop, the cases, the apps and the tools as medium icons, and the Trash as a list. One click opens. */
 export default function Finder({ objects, apps, caseGroups, cases, initialPlace = "desktop", onLaunch }: FinderProps) {
-  const router = useRouter();
   const [place, setPlace] = useState(initialPlace);
-  const [view, setView] = useState<"list" | "icons">("list");
+
+  // The case studies folder opens here; anything else, or the password, opens over it.
+  const launch = (action: AppAction, origin: DOMRect) => {
+    if (caseGroups && action.type === "surface" && action.appId === "work") setPlace("work");
+    else onLaunch(action, origin);
+  };
 
   const files: FinderFile[] =
     place === "desktop"
-      ? objects.map((object) => ({ key: object.id, name: object.label, kind: KINDS[object.id] ?? "Application", icon: <ObjectArt object={object} />, open: (origin) => onLaunch(object.action, origin) }))
+      ? objects.map((object) => ({ key: object.id, name: object.label, icon: <ObjectArt object={object} />, open: (origin) => launch(object.action, origin) }))
       : place === "work"
         ? (caseGroups ?? []).flatMap((group) =>
             group.cases.map((item) => ({ item, icon: cases.find((entry) => entry.href === item.href) })).map(({ item, icon }) => ({
               key: item.id,
               name: item.title,
-              kind: group.label,
               icon: <AppIcon id={icon?.id ?? "work"} photo={icon?.icon} />,
-              open: () => router.push(item.href),
+              href: item.href,
             }))
           )
         : place === "applications"
-          ? apps.map((app) => ({ key: app.id, name: app.name, kind: app.action.type === "link" ? "Link" : "Application", icon: <AppIcon id={app.id} photo={app.photo} />, open: (origin) => onLaunch(app.action, origin) }))
+          ? apps.map((app) => ({ key: app.id, name: app.name, icon: <AppIcon id={app.id} photo={app.photo} />, open: (origin) => launch(app.action, origin) }))
           : DESK_TOOLS.map((tool) => ({
               key: tool.id,
               name: tool.name,
-              kind: tool.note,
-              icon: <span className="app-tile" style={{ background: tool.background, color: tool.color }}><ToolMark tool={tool} /></span>,
+              note: tool.note,
+              icon: <span className={tool.background ? "app-tile" : "block h-full w-full"} style={{ background: tool.background, color: tool.color }}><ToolMark tool={tool} /></span>,
             }));
 
   const locked = place === "work" && !caseGroups;
@@ -80,55 +83,36 @@ export default function Finder({ objects, apps, caseGroups, cases, initialPlace 
         <p>The case studies need a password.</p>
         <button type="button" onClick={() => onLaunch({ type: "surface", appId: "work" })} className="h-9 rounded-full px-5 font-semibold" style={{ background: "var(--accent-fill)", color: "var(--accent-on)" }}>Unlock</button>
       </div>
-    ) : view === "icons" ? (
-      <ul className="finder-icons">
-        {files.map((file) => (
-          <li key={file.key}>
-            {file.open ? (
-              <button type="button" className="app-grid-item" onClick={(event) => file.open?.(event.currentTarget.getBoundingClientRect())}>
-                <span className="size-16">{file.icon}</span>
-                <span className="max-w-full truncate text-[12px] font-medium">{file.name}</span>
-              </button>
-            ) : (
-              <span className="app-grid-item">
-                <span className="size-16">{file.icon}</span>
-                <span className="max-w-full truncate text-[12px] font-medium">{file.name}</span>
-              </span>
-            )}
-          </li>
-        ))}
-      </ul>
     ) : (
-      <div className="h-full overflow-auto px-3 pb-3">
-        <table className="file-list">
-          <thead><tr><th scope="col">Name</th><th scope="col">{place === "tools" ? "Used for" : place === "work" ? "Group" : "Kind"}</th></tr></thead>
-          <tbody>
-            {files.map((file) => (
-              <tr key={file.key} data-opens={file.open ? true : undefined}>
-                <td>
-                  {file.open ? (
-                    <button type="button" className="file-name" onClick={(event) => file.open?.(event.currentTarget.getBoundingClientRect())}><span className="size-[18px] flex-shrink-0">{file.icon}</span>{file.name}</button>
-                  ) : (
-                    <span className="file-name"><span className="size-[18px] flex-shrink-0">{file.icon}</span>{file.name}</span>
-                  )}
-                </td>
-                <td>{file.kind}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <ul className="finder-icons">
+        {files.map((file) => {
+          const { open } = file;
+          const face = (
+            <>
+              <span className="size-16 flex-shrink-0">{file.icon}</span>
+              <span className="w-full text-center text-[12px] leading-[1.3]">
+                <span className="line-clamp-2 font-medium [overflow-wrap:anywhere]">{file.name}</span>
+                {file.note && <span className="mt-0.5 block text-[11px]" style={{ color: "var(--text-tertiary)" }}>{file.note}</span>}
+              </span>
+            </>
+          );
+          return (
+            <li key={file.key}>
+              {file.href ? (
+                <Link href={file.href} className="app-grid-item">{face}</Link>
+              ) : open ? (
+                <button type="button" className="app-grid-item" onClick={(event) => open(event.currentTarget.getBoundingClientRect())}>{face}</button>
+              ) : (
+                <span className="app-grid-item">{face}</span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
     );
 
-  const views = place !== "trash" && !locked && (
-    <div className="segmented" role="group" aria-label="View">
-      <button type="button" aria-pressed={view === "icons"} aria-label="As icons" onClick={() => setView("icons")}><Icon name="LayoutGrid" size={15} /></button>
-      <button type="button" aria-pressed={view === "list"} aria-label="As a list" onClick={() => setView("list")}><Icon name="List" size={16} /></button>
-    </div>
-  );
-
   return (
-    <SidebarWindow label="Finder places" title={label} subtitle={place === "trash" || locked ? undefined : `${files.length} items`} actions={views} sidebar={PLACES.map((item) => <SidebarRow key={item.id} icon={item.icon} label={item.label} active={item.id === place} onClick={() => setPlace(item.id)} />)}>
+    <SidebarWindow label="Finder places" title={label} subtitle={place === "trash" || locked ? undefined : `${files.length} ${files.length === 1 ? "item" : "items"}`} sidebar={PLACES.map((item) => <SidebarRow key={item.id} icon={item.icon} label={item.label} active={item.id === place} onClick={() => setPlace(item.id)} />)}>
       {body}
     </SidebarWindow>
   );

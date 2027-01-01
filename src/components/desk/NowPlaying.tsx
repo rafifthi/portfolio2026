@@ -2,49 +2,50 @@
 
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { useTheme } from "@/components/ThemeProvider";
-import { fetchAlbumById } from "@/lib/deezer";
+import { fetchSongPreview, readyPreview, warmPreviews } from "@/lib/deezer";
 import { useExclusiveAudio } from "@/lib/exclusive-audio";
-import { useMusicLibrary } from "@/lib/music-library";
-
-type LoadedAlbum = NonNullable<Awaited<ReturnType<typeof fetchAlbumById>>>;
+import { loadPlaylist, useMusicLibrary } from "@/lib/music-library";
+import type { Song } from "@/lib/types";
 
 interface Player {
-  album: LoadedAlbum | null;
   /** Deezer did not answer. */
   failed: boolean;
-  song: LoadedAlbum["songs"][number] | null;
+  song: Song | null;
   playing: boolean;
   toggle: () => void;
-  /** 1 for the next track, -1 for the one before. */
+  /** 1 for the next song, -1 for the one before. */
   skip: (by: number) => void;
 }
 
-const PlayerContext = createContext<Player>({ album: null, failed: false, song: null, playing: false, toggle: () => {}, skip: () => {} });
+const PlayerContext = createContext<Player>({ failed: false, song: null, playing: false, toggle: () => {}, skip: () => {} });
 
-/** The first record on the shelf, in 30 second previews. The widget and the settings control the same player. */
+/** The first playlist in Music, in 30 second previews. The widget and the settings control the same player. */
 export function NowPlayingProvider({ children }: { children: React.ReactNode }) {
-  const [album, setAlbum] = useState<LoadedAlbum | null>(null);
-  const [track, setTrack] = useState(0);
+  const [songs, setSongs] = useState<Song[]>([]);
+  const [current, setCurrent] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState(false);
   const { volume } = useTheme();
-  const firstAlbum = useMusicLibrary().albums[0].id;
+  const playlist = useMusicLibrary().playlists[0];
   const audioRef = useRef<HTMLAudioElement>(null);
+  /** The song in the audio element, and the one last asked for. */
+  const loaded = useRef<string | null>(null);
+  const asked = useRef(0);
   useExclusiveAudio(audioRef);
 
   useEffect(() => {
     if (audioRef.current) audioRef.current.volume = volume;
   }, [volume]);
 
-  // Deezer turns requests away now and then: ask again shortly, then each minute until it answers.
+  // A list that follows Deezer can be turned away: ask again shortly, then each minute until it answers.
   useEffect(() => {
     let cancelled = false;
     let timer = 0;
     let wait = 3_000;
     const load = async () => {
-      const found = await fetchAlbumById(firstAlbum);
+      const found = await loadPlaylist(playlist);
       if (cancelled) return;
-      setAlbum(found);
+      setSongs(found?.songs ?? []);
       setFailed(!found);
       if (found) return;
       timer = window.setTimeout(load, wait);
@@ -55,22 +56,36 @@ export function NowPlayingProvider({ children }: { children: React.ReactNode }) 
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [firstAlbum]);
+  }, [playlist]);
 
-  const songs = album?.songs.filter((song) => song.audioUrl) ?? [];
+  const track = Math.max(0, songs.findIndex((song) => song.id === current));
 
-  const play = (index: number) => {
+  // This preview and the next at hand, so they start at once, which Safari insists on.
+  useEffect(() => (songs.length > 0 ? warmPreviews([songs[track], songs[(track + 1) % songs.length]]) : undefined), [songs, track]);
+
+  const play = async (index: number) => {
     const audio = audioRef.current;
-    if (!audio || !songs[index]) return;
-    if (index !== track || !audio.src) audio.src = songs[index].audioUrl;
-    setTrack(index);
-    void audio.play().catch(() => setPlaying(false));
+    if (!audio || songs.length === 0) return;
+    const turn = ++asked.current;
+    // A song without a preview is passed over.
+    for (let tried = 0; tried < songs.length; tried++) {
+      const song = songs[(index + tried) % songs.length];
+      setCurrent(song.id);
+      if (loaded.current !== song.id) {
+        const source = readyPreview(song) || (await fetchSongPreview(song));
+        if (turn !== asked.current) return;
+        if (!source) continue;
+        audio.src = source;
+        loaded.current = song.id;
+      }
+      return void audio.play().catch(() => setPlaying(false));
+    }
   };
-  const skip = (by: number) => play((track + by + songs.length) % songs.length);
-  const toggle = () => (playing ? audioRef.current?.pause() : play(track));
+  const skip = (by: number) => void play((track + by + songs.length) % songs.length);
+  const toggle = () => (playing ? audioRef.current?.pause() : void play(track));
 
   return (
-    <PlayerContext.Provider value={{ album, failed, song: songs[track] ?? null, playing, toggle, skip }}>
+    <PlayerContext.Provider value={{ failed, song: songs[track] ?? null, playing, toggle, skip }}>
       {children}
       <audio ref={audioRef} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => skip(1)} />
     </PlayerContext.Provider>

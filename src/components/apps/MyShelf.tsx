@@ -3,12 +3,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { albumColor } from "@/lib/data";
-import { fetchAlbumById } from "@/lib/deezer";
-import { useMusicLibrary } from "@/lib/music-library";
+import { fetchSongPreview, readyPreview, warmPreviews } from "@/lib/deezer";
+import { loadAlbum, useMusicLibrary } from "@/lib/music-library";
 import { posterUrl, type NetflixTitle } from "@/lib/netflix-data";
 import type { Song } from "@/lib/types";
 
-type LoadedAlbum = Awaited<ReturnType<typeof fetchAlbumById>>;
+type LoadedAlbum = Awaited<ReturnType<typeof loadAlbum>>;
 
 interface ShelfItem {
   id: string;
@@ -57,11 +57,17 @@ function Cover({ item }: { item: ShelfItem }) {
 function Tracks({ songs }: { songs: Song[] }) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState<string | null>(null);
-  const toggle = (song: Song) => {
+  const wanted = useRef<string | null>(null);
+  useEffect(() => warmPreviews(songs.slice(0, 5)), [songs]);
+  const toggle = async (song: Song) => {
     const audio = audioRef.current;
-    if (!audio || !song.audioUrl) return;
+    if (!audio) return;
+    wanted.current = song.id;
     if (playing === song.id) return audio.pause();
-    audio.src = song.audioUrl;
+    const source = readyPreview(song) || (await fetchSongPreview(song));
+    // Another song was picked meanwhile, or Deezer has no preview.
+    if (!source || wanted.current !== song.id) return;
+    audio.src = source;
     setPlaying(song.id);
     void audio.play().catch(() => setPlaying(null));
   };
@@ -70,7 +76,7 @@ function Tracks({ songs }: { songs: Song[] }) {
       <ol>
         {songs.slice(0, 5).map((song) => (
           <li key={song.id}>
-            <button type="button" disabled={!song.audioUrl} onClick={() => toggle(song)} aria-label={`${playing === song.id ? "Pause" : "Play a preview of"} ${song.title}`} className="flex h-[25px] w-full items-center gap-2 text-left text-[11px] disabled:opacity-50">
+            <button type="button" onClick={() => void toggle(song)} aria-label={`${playing === song.id ? "Pause" : "Play a preview of"} ${song.title}`} className="flex h-[25px] w-full items-center gap-2 text-left text-[11px]">
               <Icon name={playing === song.id ? "Pause" : "Play"} size={10} className="flex-shrink-0" style={{ color: "var(--signal)" }} />
               <span className={`min-w-0 flex-1 truncate ${playing === song.id ? "font-semibold" : ""}`}>{song.title}</span>
               <span style={{ color: "var(--text-tertiary)" }}>{song.duration}</span>
@@ -112,7 +118,7 @@ export default function MyShelf({ movies, series, onOpenApp }: MyShelfProps) {
 
   useEffect(() => {
     let cancelled = false;
-    void Promise.all(albums.map(async (album) => [album.id, await fetchAlbumById(album.id)] as const)).then((found) => {
+    void Promise.all(albums.map(async (album) => [album.id, await loadAlbum(album)] as const)).then((found) => {
       if (!cancelled) setLoaded(Object.fromEntries(found));
     });
     return () => {

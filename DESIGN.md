@@ -284,11 +284,12 @@ plain tile.
 alphabetical order with a search field. Each case study has
 its own icon, with a small padlock while locked: the CMS Finder icon if there is one, then
 the artwork in `public/app-icons/case-*` (Lumona and Digital Invitation from the earlier
-site, Siti Khadija drawn for this one), then its initials on a colour taken from its name.
+site, Sakinah and Meat Plus drawn for this one as parody logos), then its initials on a colour taken from its name.
 The folder stands only for the Case Studies group.
 
-**Finder** (`Finder.tsx`). Desktop, Case Studies, Applications, Tools I Use and Trash, as
-a list or icons. One click opens. No invented sizes or dates, Trash aside.
+**Finder** (`Finder.tsx`). Desktop, Case Studies, Applications, Tools and Trash. Medium
+icons in a grid, 64px with the name under each; only Trash is a list. One click opens. The case
+studies folder on the desktop opens Finder at Case Studies. No invented sizes or dates, Trash aside.
 
 **Trash** (`Trash.tsx`). Jokes: files that never existed, why each was thrown
 away, and silly sizes (`TRASH`). Nothing about real work or people. On a phone the reason sits under the name.
@@ -305,7 +306,8 @@ sidebar 8px inside the window that holds the window buttons and can be hidden, a
 60px toolbar with the title. On a phone the sidebar starts hidden, slides over the
 window and closes when a row is picked. Notes then shows the list, and the note on its own page.
 
-**Music** (`Music.tsx`). Albums and playlists from Deezer, played as short previews. The
+**Music** (`Music.tsx`). Albums and playlists from the CMS, which keeps each list's songs; Deezer
+supplies the short previews as they are played. The
 layout follows Apple Music: a large cover beside the title, Play and Shuffle; ruled song rows, with an artist
 column in playlists; a glass player pill over the list. Red (`--music`) marks what is
 chosen or pressable, here only. No Home, Radio, lyrics or downloads: nothing that would not work. Starting one player pauses the other (`exclusive-audio.ts`).
@@ -356,8 +358,8 @@ headings. The cover and the photos fill their tile to the edge.
 
 - *Weather,* on top: Jakarta now and the next six hours (`api/weather`, refreshed every
   15 minutes). Open-Meteo's licence asks for credit, so the widget links there.
-- *Now playing:* the cover of the first record on the shelf, with track, play and next
-  on a strip of glass. Plays 30 second previews. The cover opens My Shelf. When Deezer
+- *Now playing:* the first playlist in Music (cherished music), each song with its own cover, and
+  track, play and next on a strip of glass. Plays 30 second previews, one after another. The cover opens My Shelf. When Deezer
   refuses, the shelf's picture stands in and it asks again after 3 seconds, then each minute.
 - *Photos:* the CMS gallery, one picture every 6 seconds in a crossfade. It waits while
   pointed at or focused, and holds still under reduced motion. Opens Photos. Without a
@@ -380,8 +382,7 @@ below. Under a rule: about it on the left, previews or cast on the right.
   name, icon and address reach the browser, for its icon in Apps. Opening one from Apps or
   Spotlight asks for the password in the same dialog as the folder, over the desktop, then goes on
   to that case. Only a direct link to a case shows the prompt on its own page.
-- *Shelf* (`WorkShelf.tsx`): grouped by the CMS `category`. Hover lifts the
-  thumbnail and slides up role and date.
+- *Folder* (`Finder.tsx`): opens Finder at Case Studies, each case as its own icon.
 - *Page* (`CasePage.tsx`): a full page, not a window, for reading. The thumbnail
   travels into the hero (`caseTransitionName`). The other cases are on the right.
 - *Side nav* (`SectionNav.tsx`): on every case. From 1200px, a rail fixed in the left margin with one 3px bar

@@ -1,4 +1,4 @@
-import type { NotionBlock } from "./types";
+import type { MusicSong, NotionBlock } from "./types";
 
 export type CmsEntryType = "gallery" | "notes" | "portfolio" | "about" | "wife" | "netflix" | "music";
 export type CmsStatus = "draft" | "published";
@@ -137,9 +137,14 @@ export interface NetflixTitleData {
 /** A record or a playlist. The entry's title is what the site calls it. */
 export interface MusicData {
   kind: "album" | "playlist";
-  /** Covers and songs are read from Deezer with this. */
+  /** Where an album came from, 0 for a playlist made here. */
   deezerId: number;
   artist?: string;
+  genre?: string;
+  year?: string;
+  cover?: string;
+  /** In the order they show. Without them the list follows Deezer. */
+  songs?: MusicSong[];
 }
 
 export interface CmsEntryInput<TData = unknown> {

@@ -1,11 +1,9 @@
-import { Song } from "./types";
+import type { MusicSong, Song } from "./types";
 
 async function dz(path: string) {
   return fetch(`/api/deezer?path=${encodeURIComponent(path)}`);
 }
 
-const previewCache = new Map<string, string>();
-const trackCache = new Map<number, Song | null>();
 const albumCache = new Map<string, {
   artist: string;
   title: string;
@@ -40,49 +38,76 @@ function mapTrack(t: any): Song {
   };
 }
 
-export async function fetchPreview(artist: string, title: string): Promise<string> {
-  const key = `${artist}||${title}`;
-  if (previewCache.has(key)) return previewCache.get(key)!;
+/** What the API says about a song, as far as it is used here. */
+export interface DeezerTrack {
+  id: number;
+  title: string;
+  title_short?: string;
+  duration: number;
+  preview?: string;
+  artist?: { name: string };
+  /** Everyone on it. Only a single track has them. */
+  contributors?: { name: string }[];
+  album?: { title: string; cover_big?: string };
+}
 
+/** A song from Deezer, as the CMS keeps it. Songs in an album take its name and cover. */
+export function toMusicSong(track: DeezerTrack, album?: { title: string; cover: string }): MusicSong {
+  return {
+    deezerId: track.id,
+    title: track.title_short || track.title,
+    artist: track.contributors?.map((artist) => artist.name).join(", ") || track.artist?.name || "",
+    album: album?.title ?? track.album?.title,
+    cover: album?.cover ?? track.album?.cover_big,
+    duration: formatDuration(track.duration),
+  };
+}
+
+/** A song from the CMS, ready to list. */
+export function fromMusicSong(song: MusicSong, index: number): Song {
+  return { id: `dz-${song.deezerId}`, title: song.title, artist: song.artist, album: song.album, cover: song.cover, duration: song.duration, track: index + 1, audioUrl: "" };
+}
+
+/** Whether a preview link still works. Deezer writes the end of its life into it. */
+function isFresh(url: string) {
+  const end = url.match(/exp=(\d+)/);
+  return Boolean(url) && (!end || Number(end[1]) * 1000 > Date.now() + 30_000);
+}
+
+const previews = new Map<string, string>();
+
+/** The song's preview if it is at hand, so it can start inside the click itself. */
+export function readyPreview(song: Song): string {
+  return [song.audioUrl, previews.get(song.id) ?? ""].find(isFresh) ?? "";
+}
+
+/** The song's preview, asked for when it isn't at hand. Empty when Deezer has none. */
+export async function fetchSongPreview(song: Song): Promise<string> {
+  const ready = readyPreview(song);
+  if (ready) return ready;
   try {
-    const query = `track:"${title}" artist:"${artist}"`;
-    const res = await dz(`search?q=${encodeURIComponent(query)}&limit=1`);
-    if (!res.ok) {
-      previewCache.set(key, "");
-      return "";
-    }
-    const data = await res.json();
-    const preview: string = data?.data?.[0]?.preview || "";
-    previewCache.set(key, preview);
-    return preview;
+    const res = await dz(`track/${song.id.replace("dz-", "")}`);
+    const data = (await res.json()) as Partial<DeezerTrack>;
+    if (!data.preview) return "";
+    previews.set(song.id, data.preview);
+    return data.preview;
   } catch {
-    previewCache.set(key, "");
     return "";
   }
 }
 
-export async function fetchTrackById(id: number): Promise<Song | null> {
-  if (trackCache.has(id)) return trackCache.get(id)!;
-
-  try {
-    const res = await dz(`track/${id}`);
-    if (!res.ok) {
-      trackCache.set(id, null);
-      return null;
+/** Fetches previews ahead, one at a time: Deezer refuses bursts. Returns how to stop. */
+export function warmPreviews(songs: Song[]) {
+  let stopped = false;
+  void (async () => {
+    for (const song of songs) {
+      if (stopped) return;
+      await fetchSongPreview(song);
     }
-    const data = await res.json();
-    const song = mapTrack(data);
-    trackCache.set(id, song);
-    return song;
-  } catch {
-    trackCache.set(id, null);
-    return null;
-  }
-}
-
-export async function fetchTracksByIds(ids: number[]): Promise<Song[]> {
-  const results = await Promise.all(ids.map(fetchTrackById));
-  return results.filter((s): s is Song => s !== null);
+  })();
+  return () => {
+    stopped = true;
+  };
 }
 
 export async function fetchPlaylistById(playlistId: number): Promise<{

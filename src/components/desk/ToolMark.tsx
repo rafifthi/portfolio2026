@@ -1,7 +1,7 @@
 import type { DeskTool } from "@/lib/desk";
 import { TOOL_MARKS } from "@/lib/tool-marks";
 
-/** A tool's logo, drawn to fill its tile in the tray. */
+/** A tool's logo: inside its tile, or filling the box when it has none. */
 export default function ToolMark({ tool }: { tool: DeskTool }) {
   if (tool.id === "figma") {
     return (
@@ -15,7 +15,7 @@ export default function ToolMark({ tool }: { tool: DeskTool }) {
     );
   }
   return (
-    <svg viewBox="0 0 24 24" className="h-[60%] w-[60%]" fill="currentColor" aria-hidden>
+    <svg viewBox="0 0 24 24" className={tool.background ? "h-[60%] w-[60%]" : "h-full w-full"} fill="currentColor" fillRule="evenodd" aria-hidden>
       <path d={TOOL_MARKS[tool.id]} />
     </svg>
   );

@@ -360,7 +360,7 @@ export default function AdminPanel() {
 
   function startNewMusic(kind: MusicData["kind"]) {
     setSelectedId(null);
-    setForm({ ...emptyData("music"), data: { kind, deezerId: 0 } });
+    setForm({ ...emptyData("music"), data: { kind, deezerId: 0, songs: kind === "playlist" ? [] : undefined } });
     setEditorOpen(true);
   }
 
@@ -537,11 +537,13 @@ export default function AdminPanel() {
       }
 
       if (form.type === "music") {
-        const { kind, deezerId } = form.data as MusicData;
-        if (!deezerId) throw new Error(`Pick the ${kind} on Deezer first.`);
-        const slug = `${kind}-${deezerId}`;
+        const { kind, deezerId, songs } = form.data as MusicData;
+        if (kind === "album" && !deezerId) throw new Error("Find the album first.");
+        if (songs ? songs.length === 0 : !deezerId) throw new Error("Add at least one song.");
+        // A playlist keeps its address when it is renamed.
+        const slug = kind === "album" ? `album-${deezerId}` : selectedId ? form.slug : `playlist-${slugify(form.title) || Date.now()}`;
         const others = entries.filter((entry) => entry.type === "music" && entry.id !== selectedId);
-        if (others.some((entry) => entry.slug === slug)) throw new Error(`That ${kind} is already in the list.`);
+        if (others.some((entry) => entry.slug === slug)) throw new Error(kind === "album" ? "That album is already in the list." : "Another playlist has that name.");
         const last = others.filter((entry) => (entry.data as MusicData).kind === kind).reduce((highest, entry) => Math.max(highest, entry.sortOrder), -1);
         payload = { ...form, slug, sortOrder: selectedId ? form.sortOrder : last + 1 };
       }
@@ -1231,7 +1233,9 @@ export default function AdminPanel() {
 
               {form.type === "music" && (
                 <MusicForm
+                  key={selectedId ?? "new"}
                   data={form.data as MusicData}
+                  title={form.title}
                   setData={(updater) => setData<MusicData>(updater)}
                   setTitle={(title) => setCommon("title", title)}
                 />
