@@ -371,9 +371,12 @@ search and the Dock, one at a time, with the rest dimmed. It never starts by its
 keys move, Escape ends it, and focus returns to the button. Tips find their target
 by its `data-tour` name.
 
-**My Shelf** (`MyShelf.tsx`). 900 by 506px. Albums, films and series mixed on one
-row of 110 by 154px covers. The picked cover lifts and its caption sits centred
-below. Under a rule: about it on the left, previews or cast on the right.
+**My Shelf** (`MyShelf.tsx`). 900 by 560px. Two tabs, because the covers differ in shape and
+the facts in kind: *Music*, 154px square covers, and *Films and series*, 103 by 154px posters with
+films and series taking turns. Both rows are as tall, so nothing moves between them, and each
+remembers its pick. On a switch the tab highlight slides, and the covers come in from that side,
+reshaping from the other tab's size, one just after the other; the text follows. The picked cover lifts and its caption sits centred below. Under a rule: an
+album's facts and previews, or a title's story and details.
 
 **Case studies.**
 
