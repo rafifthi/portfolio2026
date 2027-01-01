@@ -292,6 +292,7 @@ body {
 }
 .glass-light {
   --text-tertiary: #474747;
+  --accent-red: #a01a12;
   background: var(--glass-light);
   -webkit-backdrop-filter: blur(24px) saturate(1.15);
   backdrop-filter: blur(24px) saturate(1.15);
@@ -301,6 +302,7 @@ body {
 }
 html[data-mode="night"] .glass-light {
   --text-tertiary: #c4c4c4;
+  --accent-red: #ff8a80;
 }
 .glass-field {
   background: transparent;
@@ -311,6 +313,36 @@ html[data-mode="night"] .glass-light {
 }
 .glass-field:focus-visible {
   outline: none;
+}
+/* The password prompt, a dialog on light glass. */
+.lock-field {
+  width: 100%;
+  height: 36px;
+  flex-shrink: 0;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.6);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--paper) 14%, transparent);
+  color: var(--text-primary);
+}
+html[data-mode="night"] .lock-field {
+  background: rgb(0 0 0 / 0.24);
+}
+.lock-field::placeholder {
+  color: var(--text-tertiary);
+}
+.lock-field:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--paper) 55%, transparent);
+}
+.lock-field[aria-invalid="true"] {
+  box-shadow: inset 0 0 0 1.5px var(--accent-red);
+}
+.lock-cancel {
+  background: color-mix(in srgb, var(--paper) 8%, transparent);
+}
+.lock-cancel:hover {
+  background: color-mix(in srgb, var(--paper) 14%, transparent);
 }
 .menu-panel {
   position: absolute;

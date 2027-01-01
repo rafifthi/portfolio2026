@@ -171,7 +171,7 @@ export default function HomeClient({
         case "work":
           return caseGroups
             ? { title: "Case studies", width: 900, height: caseGroups.every((group) => group.cases.length <= 1) ? 352 : 560, render: () => <WorkShelf groups={caseGroups} /> }
-            : { title: "Locked case studies", dialog: true, width: 360, height: 352, render: () => <CaseLock target={cases.find((entry) => entry.href === item)} onCancel={closeSurface} /> };
+            : { title: "Locked case studies", dialog: true, frame: "glass", width: 340, height: 336, render: () => <CaseLock target={cases.find((entry) => entry.href === item)} onCancel={closeSurface} /> };
         case "about":
           return { title: `About ${aboutData.title}`, width: 460, height: 740, render: () => <AboutRafif aboutData={aboutData} onOpenApp={openSurface} /> };
         case "cv":

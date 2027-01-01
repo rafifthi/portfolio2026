@@ -3,6 +3,8 @@
 import { type FormEvent, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/Icon";
+import AppIcon from "@/components/desk/AppIcon";
+import type { CaseShortcut } from "@/lib/desk";
 import { siteLinks } from "@/lib/site";
 
 /**
@@ -10,7 +12,7 @@ import { siteLinks } from "@/lib/site";
  * it, reloads the page's data so whatever was locked takes this card's place.
  * With a target it goes on to that case.
  */
-export default function CaseLock({ target, onCancel }: { target?: { title: string; href: string }; onCancel: () => void }) {
+export default function CaseLock({ target, onCancel }: { target?: CaseShortcut; onCancel: () => void }) {
   const router = useRouter();
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -44,20 +46,19 @@ export default function CaseLock({ target, onCancel }: { target?: { title: strin
   }
 
   return (
-    <form onSubmit={submit} className="flex h-full flex-col overflow-y-auto p-[22px]" style={{ background: "var(--bg-app)", color: "var(--text-primary)" }}>
-      <span aria-hidden className="mx-auto flex size-11 flex-shrink-0 items-center justify-center rounded-xl" style={{ background: "var(--paper)", color: "var(--ink-panel)" }}>
-        <Icon name="Lock" size={17} />
+    <form onSubmit={submit} className="flex h-full flex-col overflow-y-auto px-5 pb-5 pt-6 text-[13px]">
+      <span aria-hidden className="relative mx-auto size-16 flex-shrink-0">
+        {target ? <AppIcon id={target.id} photo={target.icon} /> : <img src="/objects/folder.svg" alt="" draggable={false} className="h-full w-full object-contain" />}
+        <span className="app-lock"><Icon name="Lock" size={10} /></span>
       </span>
-      <h2 className="mt-3 text-center text-[15px] font-semibold leading-tight">Locked · Case Studies</h2>
-      <p className="mt-1 text-center text-[12px]" style={{ color: "var(--text-tertiary)" }}>
-        Enter the password to view {target ? target.title : "these projects"}.
+      <h2 className="mt-3.5 text-center text-[15px] font-semibold leading-tight">{target ? `“${target.title}” is locked` : "The case studies are locked"}</h2>
+      <p className="mt-1.5 text-center leading-[1.45]" style={{ color: "var(--text-secondary)" }}>
+        Some of this work belongs to clients. If you&apos;re hiring or want to work together, say hello at{" "}
+        <a href={siteLinks.email} className="font-medium underline underline-offset-2" style={{ color: "var(--text-primary)" }}>
+          {siteLinks.email.replace("mailto:", "")}
+        </a>{" "}
+        and I&apos;ll share the password.
       </p>
-      <p className="mt-3 text-[12px] leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
-        Some of this work belongs to clients. If you&apos;re hiring or want to work together, say hello and I&apos;ll share the password.
-      </p>
-      <a href={siteLinks.email} className="mt-2 self-start text-[12px] underline underline-offset-4">
-        {siteLinks.email.replace("mailto:", "")}
-      </a>
       <input
         type="password"
         value={password}
@@ -71,17 +72,16 @@ export default function CaseLock({ target, onCancel }: { target?: { title: strin
         aria-describedby="case-lock-error"
         autoComplete="current-password"
         autoFocus
-        className="mt-4 h-[38px] w-full flex-shrink-0 rounded-[10px] border px-3 text-[13px] max-sm:text-[16px]"
-        style={{ background: "var(--bg-input)", borderColor: "var(--paper-faint)" }}
+        className="lock-field mt-4 max-sm:text-[16px]"
       />
-      <p id="case-lock-error" role="alert" className="min-h-[26px] pt-1.5 text-[12px]" style={{ color: "var(--accent-red)" }}>
+      <p id="case-lock-error" role="alert" className="min-h-[26px] pt-1.5 text-center text-[12px]" style={{ color: "var(--accent-red)" }}>
         {error}
       </p>
       <div className="mt-auto flex gap-2">
-        <button type="button" onClick={onCancel} className="h-9 flex-1 rounded-full border text-[13px] font-semibold" style={{ borderColor: "var(--border-subtle)" }}>
+        <button type="button" onClick={onCancel} className="lock-cancel h-9 flex-1 rounded-full font-semibold">
           Cancel
         </button>
-        <button type="submit" disabled={busy} className="h-9 flex-1 rounded-full text-[13px] font-semibold disabled:opacity-70" style={{ background: "var(--accent-fill)", color: "var(--accent-on)" }}>
+        <button type="submit" disabled={busy} className="h-9 flex-1 rounded-full font-semibold disabled:opacity-70" style={{ background: "var(--accent-fill)", color: "var(--accent-on)" }}>
           {busy ? "Opening…" : "Unlock"}
         </button>
       </div>
