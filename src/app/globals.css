@@ -548,8 +548,11 @@ body {
   -webkit-backdrop-filter: blur(18px) saturate(1.5);
   backdrop-filter: blur(18px) saturate(1.5);
   color: #fff;
+  /* A tap on the song reaches the cover behind it. */
+  pointer-events: none;
 }
 .now-playing-button {
+  pointer-events: auto;
   display: flex;
   flex-shrink: 0;
   width: 22px;
