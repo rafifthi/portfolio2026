@@ -187,7 +187,7 @@ export default function HomeClient({
             render: () => <MyShelf movies={netflixLists.movies} series={netflixLists.series} onOpenApp={openSurface} />,
           };
         case "wife":
-          return { title: wifeData.name || "Wife", width: 460, height: 660, render: () => <Wife wifeData={wifeData} /> };
+          return { title: wifeData.desktop?.label || "wife", width: 460, height: 660, render: () => <Wife wifeData={wifeData} /> };
         case "contact":
           return { title: "New Email", width: 540, height: 460, render: () => <SayHi photo={aboutData.photo} onClose={closeSurface} /> };
         case "photos":
