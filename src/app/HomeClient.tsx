@@ -183,7 +183,7 @@ export default function HomeClient({
           return {
             title: "My Shelf",
             width: 900,
-            height: 520,
+            height: 560,
             render: () => <MyShelf movies={netflixLists.movies} series={netflixLists.series} onOpenApp={openSurface} />,
           };
         case "wife":

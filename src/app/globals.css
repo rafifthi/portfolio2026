@@ -2010,6 +2010,61 @@ html[data-motion-paused]::view-transition-new(*) {
   }
 }
 
+/* My Shelf's two sides: music, and films and series. */
+.shelf-tabs {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  flex-shrink: 0;
+  align-self: center;
+  margin-top: 10px;
+  padding: 2px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--paper) 8%, transparent);
+}
+/* One highlight slides between the two, and gives a little when pressed. */
+.shelf-tabs::before {
+  content: "";
+  position: absolute;
+  inset: 2px 50% 2px 2px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--paper) 14%, transparent);
+  transition: transform 420ms var(--ease-out);
+}
+.shelf-tabs[data-side="video"]::before {
+  transform: translateX(100%);
+}
+.shelf-tabs:active::before {
+  scale: 0.96;
+}
+.shelf-tabs button {
+  position: relative;
+  min-height: 26px;
+  padding: 0 14px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease;
+}
+.shelf-tabs button:hover {
+  color: var(--text-primary);
+}
+.shelf-tabs button[aria-selected="true"] {
+  color: var(--text-primary);
+}
+@media (pointer: coarse) {
+  .shelf-tabs button {
+    min-height: 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shelf-tabs::before {
+    transition: none;
+  }
+}
+
 /* A cover on My Shelf: the picked one stands a little proud of the row. */
 .shelf-cover {
   box-shadow: 0 5px 12px rgb(15 30 60 / 0.22);
