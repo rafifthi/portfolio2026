@@ -85,10 +85,22 @@ export interface Song {
   cover?: string;
 }
 
+/** A song as a list in the CMS keeps it. Its preview is looked up when it plays: Deezer's links last 15 minutes. */
+export interface MusicSong {
+  deezerId: number;
+  title: string;
+  artist: string;
+  album?: string;
+  cover?: string;
+  duration: string;
+}
+
 export interface Playlist {
   id: string;
   name: string;
+  /** Read from Deezer only while the list has no songs of its own. */
   deezerPlaylistId: number;
+  songs?: MusicSong[];
 }
 
 export type NotionBlock =

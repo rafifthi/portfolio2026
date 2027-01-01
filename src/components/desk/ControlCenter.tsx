@@ -45,15 +45,15 @@ function Slider({ label, low, high, min, value, onChange, onDone, children }: { 
   );
 }
 
-/** The record on the shelf, with its controls. */
+/** The song in the widget, with its controls. */
 function Playing() {
-  const { album, song, playing, toggle, skip } = useNowPlaying();
+  const { song, playing, toggle, skip } = useNowPlaying();
   return (
     <section aria-label="Now playing" className="control-tile flex flex-col rounded-[26px] p-3.5">
-      {album ? <img src={album.cover} alt="" className="size-10 rounded-[8px] object-cover" draggable={false} /> : <span className="control-icon"><Icon name="Music" size={18} /></span>}
+      {song?.cover ? <img src={song.cover} alt="" className="size-10 rounded-[8px] object-cover" draggable={false} /> : <span className="control-icon"><Icon name="Music" size={18} /></span>}
       <p className="mt-2 text-[12px] leading-tight">
         <span className="block truncate font-semibold">{song?.title ?? "Not playing"}</span>
-        <span className="block truncate" style={{ color: "var(--sky-ink-dim)" }}>{song ? song.artist || album?.artist : "Music"}</span>
+        <span className="block truncate" style={{ color: "var(--sky-ink-dim)" }}>{song?.artist ?? "Music"}</span>
       </p>
       <div className="mt-auto flex justify-between">
         <button type="button" disabled={!song} className="control-play" aria-label="Previous track" onClick={() => skip(-1)}><Icon name="Rewind" size={17} className="fill-current" /></button>

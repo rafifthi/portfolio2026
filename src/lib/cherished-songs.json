@@ -1,0 +1,50 @@
+[
+  {
+    "deezerId": 3896751361,
+    "title": "Hollywood Forever",
+    "artist": "underscores",
+    "album": "U",
+    "cover": "https://cdn-images.dzcdn.net/images/cover/2b7ebf336f61c1aca52c0bfec0a4b30e/500x500-000000-80-0-0.jpg",
+    "duration": "4:54"
+  },
+  {
+    "deezerId": 4184073892,
+    "title": "Melayang",
+    "artist": "White Chorus",
+    "album": "Melayang",
+    "cover": "https://cdn-images.dzcdn.net/images/cover/f93bfb44a7cabf0314cd70fce1fcd5da/500x500-000000-80-0-0.jpg",
+    "duration": "3:50"
+  },
+  {
+    "deezerId": 4163913612,
+    "title": "Happiness Is So Sad",
+    "artist": "Swedish House Mafia, Lykke Li",
+    "album": "Happiness Is So Sad",
+    "cover": "https://cdn-images.dzcdn.net/images/cover/4ceb9caf4b4bfcf1112b443f6b63ac6c/500x500-000000-80-0-0.jpg",
+    "duration": "3:53"
+  },
+  {
+    "deezerId": 4142574891,
+    "title": "WannaCry",
+    "artist": "Ninajirachi, Porter Robinson",
+    "album": "WannaCry",
+    "cover": "https://cdn-images.dzcdn.net/images/cover/ef9348fff6f81bd56abdf08e81180597/500x500-000000-80-0-0.jpg",
+    "duration": "3:39"
+  },
+  {
+    "deezerId": 4146362372,
+    "title": "Brainrot",
+    "artist": "Tinashe",
+    "album": "Popstar",
+    "cover": "https://cdn-images.dzcdn.net/images/cover/562036c5d7129b7e917e3d444d6d4930/500x500-000000-80-0-0.jpg",
+    "duration": "2:22"
+  },
+  {
+    "deezerId": 1963162277,
+    "title": "A Friend",
+    "artist": "Galdive",
+    "album": "A Friend",
+    "cover": "https://cdn-images.dzcdn.net/images/cover/d3e1deda5b9cb6bd92f796890cbcac9b/500x500-000000-80-0-0.jpg",
+    "duration": "3:20"
+  }
+]

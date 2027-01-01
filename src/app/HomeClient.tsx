@@ -9,7 +9,6 @@ import Desk from "@/components/desk/Desk";
 import Spotlight from "@/components/desk/Spotlight";
 import Surface from "@/components/desk/Surface";
 import Tour from "@/components/desk/Tour";
-import WorkShelf from "@/components/desk/WorkShelf";
 import CaseLock from "@/components/case/CaseLock";
 import AboutRafif from "@/components/apps/AboutRafif";
 import SayHi, { startEmail } from "@/components/apps/SayHi";
@@ -53,6 +52,8 @@ interface OpenSurface {
   origin: DOMRect | null;
   /** What to show inside it: a note, a Finder place, a question. */
   item?: string;
+  /** Counts openings, so opening a folder again returns Finder to it. */
+  turn?: number;
 }
 
 interface SurfaceConfig {
@@ -121,7 +122,7 @@ export default function HomeClient({
     sync();
     query.addEventListener("change", sync);
     // /?view=work reopens what was open: coming back from a case lands on the
-    // shelf, and links from the earlier layout still resolve.
+    // case studies in Finder, and links from the earlier layout still resolve.
     const view = new URLSearchParams(window.location.search).get("view") ?? "";
     const appId = LEGACY_VIEWS[view] ?? (SURFACE_IDS.has(view) ? view : null);
     if (appId) setOpen({ appId, origin: null });
@@ -132,7 +133,7 @@ export default function HomeClient({
   // ── Surfaces (opened objects) ────────────────────────────────────────────
   const openSurface = useCallback((appId: string, origin?: DOMRect, item?: string) => {
     playOpen();
-    setOpen({ appId, origin: origin ?? null, item });
+    setOpen((current) => ({ appId, origin: origin ?? null, item, turn: (current?.turn ?? 0) + 1 }));
     writeView(appId);
   }, []);
   const closeSurface = useCallback(() => {
@@ -166,11 +167,12 @@ export default function HomeClient({
   );
 
   const surfaceConfig = useCallback(
-    (appId: string, item?: string): SurfaceConfig | null => {
+    ({ appId, item, turn }: OpenSurface): SurfaceConfig | null => {
+      const finder = (place?: string): SurfaceConfig => ({ title: "Finder", frame: "sidebar", width: 888, height: 555, render: () => <Finder key={turn} objects={objects} apps={apps.filter((app) => app.action.type !== "page")} caseGroups={caseGroups} cases={cases} initialPlace={place} onLaunch={launch} /> });
       switch (appId) {
         case "work":
           return caseGroups
-            ? { title: "Case studies", width: 900, height: caseGroups.every((group) => group.cases.length <= 1) ? 352 : 560, render: () => <WorkShelf groups={caseGroups} /> }
+            ? finder("work")
             : { title: "Locked case studies", dialog: true, frame: "glass", width: 340, height: 336, render: () => <CaseLock target={cases.find((entry) => entry.href === item)} onCancel={closeSurface} /> };
         case "about":
           return { title: `About ${aboutData.title}`, width: 460, height: 740, render: () => <AboutRafif aboutData={aboutData} onOpenApp={openSurface} /> };
@@ -196,7 +198,7 @@ export default function HomeClient({
         case "messages":
           return { title: "Messages", width: 620, height: 620, render: () => <Messages key={item} about={aboutData} noteEntries={initialNoteEntries} initialQuestion={item} onOpen={openSurface} onWrite={writeEmail} /> };
         case "finder":
-          return { title: "Finder", frame: "sidebar", width: 888, height: 555, render: () => <Finder key={item} objects={objects} apps={apps.filter((app) => app.action.type !== "page")} caseGroups={caseGroups} cases={cases} initialPlace={item} onLaunch={launch} /> };
+          return finder(item);
         case "trash":
           return { title: "Trash", width: 720, height: 420, render: () => <Trash /> };
         case "apps":
@@ -232,7 +234,9 @@ export default function HomeClient({
     return () => window.removeEventListener("keydown", onKey);
   }, [open, runOpen, searchOpen, tourOpen, closeSurface]);
 
-  const config = open ? surfaceConfig(open.appId, open.item) : null;
+  const config = open ? surfaceConfig(open) : null;
+  // The case studies folder is a place in Finder, so it is the same window.
+  const windowId = open?.appId === "work" ? (caseGroups ? "finder" : "work-locked") : open?.appId ?? null;
   // A window leaves the desktop live; a dialog and the game cover it.
   const covered = Boolean(config?.dialog) || runOpen;
 
@@ -258,7 +262,7 @@ export default function HomeClient({
     <MusicLibraryProvider value={musicLibrary}>
     <MotionConfig reducedMotion={motionPaused ? "always" : "user"}>
       <div inert={covered || tourOpen || searchOpen || undefined} aria-hidden={covered || tourOpen || searchOpen || undefined}>
-        <Desk about={aboutData} objects={objects} casesLocked={!caseGroups} onOpen={openObject} onOpenSurface={openSurface} onStartTour={startTour} apps={apps} openId={open?.appId ?? null} onLaunch={launch} onSearch={() => setSearchOpen(true)} onDismiss={closeSurface} />
+        <Desk about={aboutData} objects={objects} casesLocked={!caseGroups} onOpen={openObject} onOpenSurface={openSurface} onStartTour={startTour} apps={apps} openId={windowId} onLaunch={launch} onSearch={() => setSearchOpen(true)} onDismiss={closeSurface} />
       </div>
 
       {!config && !runOpen && <Tour open={tourOpen} casesLocked={!caseGroups} onOpenChange={setTourOpen} />}
@@ -276,7 +280,7 @@ export default function HomeClient({
       <AnimatePresence>
         {open && config && (
           <Surface
-            key={open.appId === "work" && !caseGroups ? "work-locked" : open.appId}
+            key={windowId}
             title={config.title}
             dark={config.dark}
             dialog={config.dialog}

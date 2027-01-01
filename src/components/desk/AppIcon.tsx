@@ -5,7 +5,7 @@
 const ICONS = new Set(["about", "apps", "arcade", "contact", "finder", "github", "instagram", "linkedin", "messages", "music", "netflix", "notes", "photos", "readme", "trash", "x"]);
 
 /** Case studies with artwork of their own, found by a word in the case's address. */
-const CASE_ART = ["lumona", "invitation", "siti"];
+const CASE_ART = ["lumona", "invitation", "siti", "meat"];
 
 /** Things that already have a picture on the desktop. */
 const OBJECTS: Record<string, string> = {

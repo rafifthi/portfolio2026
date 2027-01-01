@@ -60,8 +60,8 @@ export interface DeskTool {
   id: "figma" | keyof typeof TOOL_MARKS;
   name: string;
   note: string;
-  /** Tile and mark colours. */
-  background: string;
+  /** Tile and mark colours. Without a tile the logo stands on its own, filling the same box. */
+  background?: string;
   color: string;
 }
 
@@ -69,9 +69,8 @@ export const DESK_TOOLS: DeskTool[] = [
   { id: "figma", name: "Figma", note: "Design and prototyping", background: "#000000", color: "#ffffff" },
   { id: "rive", name: "Rive", note: "Interactive animation", background: "#1d1d1d", color: "#ffffff" },
   { id: "claude", name: "Claude Code", note: "Agentic building", background: "#d97757", color: "#ffffff" },
-  { id: "openai", name: "Codex", note: "Agentic building", background: "#ffffff", color: "#000000" },
-  { id: "nextjs", name: "Next.js", note: "This site", background: "#000000", color: "#ffffff" },
-  { id: "notion", name: "Notion", note: "Specs and docs", background: "#ffffff", color: "#000000" },
+  { id: "hermes", name: "Hermes Agent", note: "Agentic building", color: "var(--text-primary)" },
+  { id: "jira", name: "Jira", note: "Planning and tickets", color: "#1868db" },
 ];
 
 // ── Case studies ───────────────────────────────────────────────────────────

@@ -4,9 +4,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { SidebarRow, SidebarWindow } from "@/components/desk/WindowChrome";
 import { useTheme } from "@/components/ThemeProvider";
-import { fetchAlbumById, fetchPlaylistById, fetchPreview } from "@/lib/deezer";
+import { fetchSongPreview, readyPreview, warmPreviews } from "@/lib/deezer";
 import { useExclusiveAudio } from "@/lib/exclusive-audio";
-import { useMusicLibrary } from "@/lib/music-library";
+import { loadAlbum, loadPlaylist, useMusicLibrary } from "@/lib/music-library";
 import type { Song } from "@/lib/types";
 
 /** An album or a playlist, opened. */
@@ -51,7 +51,7 @@ function Range({ label, value, max, onChange, text, className }: { label: string
   );
 }
 
-/** Music: albums and playlists from Deezer, played as 30 second previews. */
+/** Music: the albums and playlists from the CMS, played as 30 second previews from Deezer. */
 export default function Music({ isMobile = false }: { isMobile?: boolean }) {
   const { volume: siteVolume } = useTheme();
   const { albums: records, playlists } = useMusicLibrary();
@@ -82,7 +82,7 @@ export default function Music({ isMobile = false }: { isMobile?: boolean }) {
 
   useEffect(() => {
     let cancelled = false;
-    void Promise.all(records.map((record) => fetchAlbumById(record.id))).then((found) => {
+    void Promise.all(records.map(loadAlbum)).then((found) => {
       if (cancelled) return;
       const loaded = found.flatMap((album, index) =>
         album ? [{ id: `album-${records[index].id}`, title: records[index].title, detail: [album.genre, album.year].filter(Boolean).join(" · "), artist: records[index].artist || album.artist, cover: album.cover, songs: album.songs }] : []
@@ -98,7 +98,7 @@ export default function Music({ isMobile = false }: { isMobile?: boolean }) {
   useEffect(() => {
     let cancelled = false;
     for (const item of playlists) {
-      void fetchPlaylistById(item.deezerPlaylistId).then((found) => {
+      void loadPlaylist(item).then((found) => {
         if (cancelled) return;
         const loaded = found && { id: item.id, title: item.name, detail: `${found.songs.length} song${found.songs.length === 1 ? "" : "s"}`, artist: "", cover: found.cover, songs: found.songs };
         setLists((current) => ({ ...current, [item.id]: loaded }));
@@ -127,10 +127,10 @@ export default function Music({ isMobile = false }: { isMobile?: boolean }) {
     setSong(next);
     setPosition(0);
     setLength(0);
-    let source = next.audioUrl;
+    let source = readyPreview(next);
     if (!source) {
       setFinding(true);
-      source = (await fetchPreview(next.artist || from.artist, next.title)) ?? "";
+      source = await fetchSongPreview(next);
       // Another song was picked meanwhile.
       if (id !== request.current) return;
       setFinding(false);
@@ -170,6 +170,11 @@ export default function Music({ isMobile = false }: { isMobile?: boolean }) {
 
   const wanted = query.trim().toLowerCase();
   const collection = playlist ? lists[playlist.id] : albums?.find((album) => album.id === albumId);
+
+  // Previews at hand start at once, which Safari insists on.
+  const opened = collection?.songs;
+  useEffect(() => (opened ? warmPreviews(opened.slice(0, 30)) : undefined), [opened]);
+
   const shownAlbums = albums?.filter((album) => !wanted || has(wanted, album.title, album.artist, ...album.songs.map((item) => item.title)));
   const shownSongs = collection?.songs.filter((item) => !wanted || has(wanted, item.title, item.artist, item.album ?? ""));
   const loading = playlist ? !listLoaded : albums === undefined;
@@ -232,7 +237,7 @@ export default function Music({ isMobile = false }: { isMobile?: boolean }) {
       <div className="music relative h-full">
         <div key={collection?.id ?? place} className="h-full overflow-auto px-8 pb-[92px] max-sm:px-4">
           {loading ? (
-            <p role="status" className="flex h-full items-center justify-center text-[13px]" style={{ color: "var(--text-secondary)" }}>Loading from Deezer…</p>
+            <p role="status" className="flex h-full items-center justify-center text-[13px]" style={{ color: "var(--text-secondary)" }}>Loading…</p>
           ) : failed ? (
             <div role="status" className="flex h-full flex-col items-center justify-center gap-3 text-[13px]">
               <p>Deezer didn&apos;t answer.</p>

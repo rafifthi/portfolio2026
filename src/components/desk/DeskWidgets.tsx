@@ -22,21 +22,21 @@ function EmptyArt({ image, label }: { image: string; label: string }) {
   );
 }
 
-/** The first record on the shelf: its cover, with the track and its controls on top. */
+/** The song playing: its cover, with the track and its controls on top. */
 function NowPlaying({ onOpen }: { onOpen: OpenSurface }) {
-  const { album, failed, song, playing, toggle, skip } = useNowPlaying();
+  const { failed, song, playing, toggle, skip } = useNowPlaying();
 
   return (
     <section className="widget" aria-label="Now playing">
       <button type="button" className="widget-art" aria-label="Open my shelf" onClick={(event) => onOpen("shelf", event.currentTarget.getBoundingClientRect())}>
-        {album && <img src={album.cover} alt="" className="h-full w-full object-cover" draggable={false} />}
+        {song?.cover && <img src={song.cover} alt="" className="h-full w-full object-cover" draggable={false} />}
         {failed && <EmptyArt image="/objects/shelf.webp" label="My Shelf" />}
       </button>
       {song && (
         <div className="now-playing">
           <p className="min-w-0 flex-1 text-[11px] leading-[1.25]">
             <span className="block truncate font-semibold">{song.title}</span>
-            <span className="block truncate" style={{ color: "rgb(255 255 255 / 0.82)" }}>{song.artist || album?.artist}</span>
+            <span className="block truncate" style={{ color: "rgb(255 255 255 / 0.82)" }}>{song.artist}</span>
           </p>
           <button type="button" className="now-playing-button" aria-label={playing ? "Pause preview" : `Play a preview of ${song.title}`} onClick={toggle}>
             <Icon name={playing ? "Pause" : "Play"} size={11} className="fill-current" />

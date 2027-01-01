@@ -1,3 +1,4 @@
+import cherishedSongs from "./cherished-songs.json";
 import type { Note, Photo, Playlist } from "./types";
 
 export const notes: Note[] = [
@@ -6,7 +7,7 @@ export const notes: Note[] = [
     folder: "Career",
     title: "UI/UX Designer",
     content:
-      "Company: Kredivo Group\nLocation: Jakarta, Indonesia (Hybrid)\nPeriod: Sep 2026 - Present\nType: Full-time",
+      "Company: Kredivo Group\nLocation: Jakarta, Indonesia (Hybrid)\nPeriod: Sep 2026 - Present\nType: Full-time\n\nDescription: Designing growth, promotion, gamification and loyalty features.",
     date: "September 2026",
   },
   {
@@ -119,12 +120,13 @@ export function albumColor(index: number) {
   return albumColors[index % albumColors.length];
 }
 
-/** The playlists while the CMS has none published. */
+/** The playlists while the CMS has none published. The first one also plays in the Now Playing widget. */
 export const playlists: Playlist[] = [
   {
     id: "cherished",
     name: "cherished music",
-    deezerPlaylistId: 15289137063,
+    deezerPlaylistId: 0,
+    songs: cherishedSongs,
   },
   {
     id: "19jul25",

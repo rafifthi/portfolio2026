@@ -13,6 +13,7 @@ const experience: Job[] = [
   {
     company: "Kredivo Group",
     role: "UI/UX Designer",
+    summary: "Designing growth, promotion, gamification and loyalty features.",
     period: "September 2026 - Present",
     place: "Jakarta, Indonesia",
   },
