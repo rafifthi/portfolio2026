@@ -1,4 +1,4 @@
-import { ViewTransition } from "react";
+import { type ReactNode, ViewTransition } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
 import { caseTransitionName } from "@/lib/portfolio-slug";
@@ -8,6 +8,8 @@ export interface CaseLink {
   title: string;
   href: string;
   thumb?: string;
+  /** Its opening picture, made small. */
+  cover?: ReactNode;
 }
 
 /** A case's picture, or a soft card with its initial when it has none. */
@@ -37,7 +39,7 @@ export default function CaseNext({ next }: { next: CaseLink }) {
         </span>
         <ViewTransition name={caseTransitionName(next.id)} share="case-morph">
           <span className="block aspect-[16/9] overflow-hidden rounded-2xl transition-transform duration-300 group-hover:-translate-y-1" style={{ boxShadow: "0 10px 24px var(--object-shadow)" }}>
-            <CaseThumb item={next} className="h-full w-full text-[2rem]" />
+            {next.cover ?? <CaseThumb item={next} className="h-full w-full text-[2rem]" />}
           </span>
         </ViewTransition>
       </Link>

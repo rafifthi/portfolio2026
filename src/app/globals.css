@@ -6,6 +6,56 @@
  * Older component code reads --ink (the ground), --ink-panel (a window) and
  * --paper (the lettering), so those names stay and hold the new values.
  */
+/*
+ * Every colour that differs between day and night is registered as a colour, so
+ * the switch can fade the token itself (see .mode-switch below).
+ */
+@property --sky-top { syntax: "<color>"; inherits: true; initial-value: #000; }
+@property --sky-deep { syntax: "<color>"; inherits: true; initial-value: #000; }
+@property --sky-horizon { syntax: "<color>"; inherits: true; initial-value: #000; }
+@property --glass { syntax: "<color>"; inherits: true; initial-value: #000; }
+@property --glass-rim { syntax: "<color>"; inherits: true; initial-value: #000; }
+@property --glass-menu { syntax: "<color>"; inherits: true; initial-value: #000; }
+@property --glass-solid { syntax: "<color>"; inherits: true; initial-value: #000; }
+@property --glass-light-solid { syntax: "<color>"; inherits: true; initial-value: #000; }
+@property --ink { syntax: "<color>"; inherits: true; initial-value: #000; }
+@property --ink-panel { syntax: "<color>"; inherits: true; initial-value: #000; }
+@property --paper { syntax: "<color>"; inherits: true; initial-value: #000; }
+@property --paper-dim { syntax: "<color>"; inherits: true; initial-value: #000; }
+@property --paper-faint { syntax: "<color>"; inherits: true; initial-value: #000; }
+@property --bg-sidebar { syntax: "<color>"; inherits: true; initial-value: #000; }
+@property --bg-input { syntax: "<color>"; inherits: true; initial-value: #000; }
+@property --bg-hover { syntax: "<color>"; inherits: true; initial-value: #000; }
+@property --bg-card { syntax: "<color>"; inherits: true; initial-value: #000; }
+@property --bg-dock { syntax: "<color>"; inherits: true; initial-value: #000; }
+@property --border-subtle { syntax: "<color>"; inherits: true; initial-value: #000; }
+@property --border-hover { syntax: "<color>"; inherits: true; initial-value: #000; }
+@property --signal { syntax: "<color>"; inherits: true; initial-value: #000; }
+@property --accent-fill { syntax: "<color>"; inherits: true; initial-value: #000; }
+@property --accent-on { syntax: "<color>"; inherits: true; initial-value: #000; }
+@property --sodium { syntax: "<color>"; inherits: true; initial-value: #000; }
+@property --coolant { syntax: "<color>"; inherits: true; initial-value: #000; }
+@property --accent-red { syntax: "<color>"; inherits: true; initial-value: #000; }
+@property --accent-yellow { syntax: "<color>"; inherits: true; initial-value: #000; }
+@property --accent-green { syntax: "<color>"; inherits: true; initial-value: #000; }
+@property --select-bg { syntax: "<color>"; inherits: true; initial-value: #000; }
+@property --select-fg { syntax: "<color>"; inherits: true; initial-value: #000; }
+@property --object-shadow { syntax: "<color>"; inherits: true; initial-value: #000; }
+@property --shade-glass { syntax: "<color>"; inherits: true; initial-value: #000; }
+@property --glass-light-top { syntax: "<color>"; inherits: true; initial-value: #000; }
+@property --glass-light-bottom { syntax: "<color>"; inherits: true; initial-value: #000; }
+@property --shade-dropdown { syntax: "<color>"; inherits: true; initial-value: #000; }
+@property --shade-window { syntax: "<color>"; inherits: true; initial-value: #000; }
+@property --edge-window { syntax: "<color>"; inherits: true; initial-value: #000; }
+@property --glass-tertiary { syntax: "<color>"; inherits: true; initial-value: #000; }
+@property --glass-red { syntax: "<color>"; inherits: true; initial-value: #000; }
+@property --lock-field { syntax: "<color>"; inherits: true; initial-value: #000; }
+@property --tile-top { syntax: "<color>"; inherits: true; initial-value: #000; }
+@property --tile-bottom { syntax: "<color>"; inherits: true; initial-value: #000; }
+@property --music { syntax: "<color>"; inherits: true; initial-value: #000; }
+@property --resume-soft { syntax: "<color>"; inherits: true; initial-value: #000; }
+@property --night { syntax: "<number>"; inherits: true; initial-value: 0; }
+
 :root {
   color-scheme: light;
   /* Deep enough behind the icons for white names, lighter at the horizon. */
@@ -20,9 +70,9 @@
   --glass-rim: rgb(190 224 255 / 0.5);
   --glass-menu: rgb(44 70 120 / 0.8);
   --glass-solid: #3a4454;
-  --glass-shadow: 0 8px 24px rgb(0 0 0 / 0.14);
+  --glass-shadow: 0 8px 24px var(--shade-glass);
   /* Glass for panels that hold dark text: Apps and Spotlight. */
-  --glass-light: linear-gradient(180deg, rgb(255 255 255 / 0.78), rgb(255 255 255 / 0.72) 45%, rgb(255 255 255 / 0.7));
+  --glass-light: linear-gradient(180deg, var(--glass-light-top), var(--glass-light-bottom));
   --glass-light-solid: #f1f4f8;
   /* A chosen row, and a sent message: white text on it. */
   --strong-blue: #2563eb;
@@ -75,10 +125,28 @@
 
   --menubar-bg: transparent;
   --menubar-text: var(--paper);
-  --dropdown-shadow: 0 12px 32px rgb(15 30 60 / 0.2);
-  --window-shadow: 0 40px 100px rgb(10 20 45 / 0.45), 0 0 0 1px rgb(10 20 45 / 0.12);
+  --dropdown-shadow: 0 12px 32px var(--shade-dropdown);
+  --window-shadow: 0 40px 100px var(--shade-window), 0 0 0 1px var(--edge-window);
   /* Contact shadow under an object. */
   --object-shadow: rgb(15 30 60 / 0.32);
+
+  /* The colours inside shadows, gradients and a few single places. */
+  --shade-glass: rgb(0 0 0 / 0.14);
+  --glass-light-top: rgb(255 255 255 / 0.78);
+  --glass-light-bottom: rgb(255 255 255 / 0.7);
+  --shade-dropdown: rgb(15 30 60 / 0.2);
+  --shade-window: rgb(10 20 45 / 0.45);
+  --edge-window: rgb(10 20 45 / 0.12);
+  --glass-tertiary: #474747;
+  --glass-red: #a01a12;
+  --lock-field: rgb(255 255 255 / 0.6);
+  --tile-top: #ffffff;
+  --tile-bottom: #e2e6ec;
+  /* Red as in Apple Music, dark enough by day to read on grey. */
+  --music: #d1123a;
+  --resume-soft: #757575;
+  /* 0 by day, 1 at night: fades the dark app icons in. */
+  --night: 0;
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --dur-fast: 150ms;
@@ -96,8 +164,6 @@ html[data-mode="night"] {
   --glass-menu: rgb(58 62 72 / 0.76);
   --glass-rim: rgb(255 255 255 / 0.24);
   --glass-solid: #2a2d33;
-  --glass-shadow: 0 8px 24px rgb(0 0 0 / 0.3);
-  --glass-light: linear-gradient(180deg, rgb(52 55 63 / 0.82), rgb(40 43 50 / 0.82));
   --glass-light-solid: #26282d;
   --ink: #0f0f0f;
   --ink-panel: #171717;
@@ -121,9 +187,37 @@ html[data-mode="night"] {
   --accent-red: #ff8a80;
   --accent-yellow: #e6c06a;
   --accent-green: #7fd193;
-  --dropdown-shadow: 0 12px 32px rgb(0 0 0 / 0.5);
-  --window-shadow: 0 40px 100px rgb(0 0 0 / 0.65), 0 0 0 1px rgb(255 255 255 / 0.1);
   --object-shadow: rgb(0 0 0 / 0.55);
+  --shade-glass: rgb(0 0 0 / 0.3);
+  --glass-light-top: rgb(52 55 63 / 0.82);
+  --glass-light-bottom: rgb(40 43 50 / 0.82);
+  --shade-dropdown: rgb(0 0 0 / 0.5);
+  --shade-window: rgb(0 0 0 / 0.65);
+  --edge-window: rgb(255 255 255 / 0.1);
+  --glass-tertiary: #c4c4c4;
+  --glass-red: #ff8a80;
+  --lock-field: rgb(0 0 0 / 0.24);
+  --tile-top: #34353a;
+  --tile-bottom: #1c1d20;
+  --music: #ff5470;
+  --resume-soft: #979797;
+  --night: 1;
+}
+
+/*
+ * Day and night fade by colour alone. A page snapshot (a view transition) redraws
+ * everything with different rounding, and edges moved by a pixel. Elements' own
+ * transitions are off meanwhile, or they would trail behind the tokens.
+ */
+html.mode-switch {
+  transition-property: --sky-top, --sky-deep, --sky-horizon, --glass, --glass-rim, --glass-menu, --glass-solid, --glass-light-solid, --ink, --ink-panel, --paper, --paper-dim, --paper-faint, --bg-sidebar, --bg-input, --bg-hover, --bg-card, --bg-dock, --border-subtle, --border-hover, --signal, --accent-fill, --accent-on, --sodium, --coolant, --accent-red, --accent-yellow, --accent-green, --select-bg, --select-fg, --object-shadow, --shade-glass, --glass-light-top, --glass-light-bottom, --shade-dropdown, --shade-window, --edge-window, --glass-tertiary, --glass-red, --lock-field, --tile-top, --tile-bottom, --music, --resume-soft, --night;
+  transition-duration: 260ms;
+  transition-timing-function: ease;
+}
+html.mode-switch *,
+html.mode-switch *::before,
+html.mode-switch *::after {
+  transition: none !important;
 }
 
 @theme inline {
@@ -291,18 +385,14 @@ body {
   background: var(--glass-menu);
 }
 .glass-light {
-  --text-tertiary: #474747;
-  --accent-red: #a01a12;
+  --text-tertiary: var(--glass-tertiary);
+  --accent-red: var(--glass-red);
   background: var(--glass-light);
   -webkit-backdrop-filter: blur(24px) saturate(1.15);
   backdrop-filter: blur(24px) saturate(1.15);
   border-radius: 28px;
   color: var(--text-primary);
   box-shadow: 0 24px 64px rgb(0 0 0 / 0.24), 0 4px 12px rgb(0 0 0 / 0.08);
-}
-html[data-mode="night"] .glass-light {
-  --text-tertiary: #c4c4c4;
-  --accent-red: #ff8a80;
 }
 .glass-field {
   background: transparent;
@@ -321,12 +411,9 @@ html[data-mode="night"] .glass-light {
   flex-shrink: 0;
   padding: 0 14px;
   border-radius: 999px;
-  background: rgb(255 255 255 / 0.6);
+  background: var(--lock-field);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--paper) 14%, transparent);
   color: var(--text-primary);
-}
-html[data-mode="night"] .lock-field {
-  background: rgb(0 0 0 / 0.24);
 }
 .lock-field::placeholder {
   color: var(--text-tertiary);
@@ -663,6 +750,7 @@ html[data-mode="night"] .lock-field {
   color: rgb(255 255 255 / 0.9);
 }
 .app-tile {
+  position: relative;
   display: flex;
   width: 100%;
   height: 100%;
@@ -687,22 +775,21 @@ html[data-mode="night"] .lock-field {
   box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
 }
 .app-tile[data-object] {
-  background: linear-gradient(180deg, #ffffff, #e2e6ec);
+  background: linear-gradient(180deg, var(--tile-top), var(--tile-bottom));
 }
 .app-icon {
   display: block;
   width: 100%;
   height: 100%;
 }
-.app-icon-dark,
-html[data-mode="night"] .app-icon-light {
-  display: none;
+/* The dark icon lies over the light one and fades with the switch. */
+.app-icon-light {
+  opacity: clamp(0, 2 - 2 * var(--night), 1);
 }
-html[data-mode="night"] .app-icon-dark {
-  display: block;
-}
-html[data-mode="night"] .app-tile[data-object] {
-  background: linear-gradient(180deg, #34353a, #1c1d20);
+.app-icon-dark {
+  position: absolute;
+  inset: 0;
+  opacity: var(--night);
 }
 .app-grid,
 .finder-icons {
@@ -1356,17 +1443,6 @@ html.ball-cursor :is(input:not([type="checkbox"]):not([type="radio"]):not([type=
   transform: scale(0.86);
 }
 
-/*
- * Day and night: the whole page crossfades in place. A wipe looked like the menu
- * bar sliding. Scoped to the class ThemeProvider sets, so route transitions keep
- * their own animation.
- */
-html.mode-switch::view-transition-old(root),
-html.mode-switch::view-transition-new(root) {
-  animation-duration: 260ms;
-  animation-timing-function: ease;
-}
-
 /* ── Shelf thumbnail → case hero ─────────────────────────────────────────
    The same picture travels from the shelf to the top of the case page. */
 ::view-transition-group(.case-morph) {
@@ -1478,15 +1554,6 @@ html[data-motion-paused]::view-transition-new(*) {
   background: var(--bg-input);
   color: var(--text-tertiary);
   box-shadow: 0 0 0 0.5px var(--border-subtle);
-}
-/* Red as in Apple Music, dark enough by day to read on grey. */
-.music,
-.music-search,
-.window-sidebar:has(+ div .music) {
-  --music: #d1123a;
-}
-html[data-mode="night"] :is(.music, .music-search, .window-sidebar:has(+ div .music)) {
-  --music: #ff5470;
 }
 .window-sidebar:has(+ div .music) .sidebar-row[aria-current],
 .music-tint {
@@ -1727,16 +1794,12 @@ html[data-mode="night"] :is(.music, .music-search, .window-sidebar:has(+ div .mu
 
 /* ── The resume: a typeset sheet on a grey desk, after Parinaz Kassemi's ──── */
 .resume-desk {
-  --resume-soft: #757575;
   height: 100%;
   overflow: auto;
   container-type: inline-size;
   padding: 22px 28px;
   background: color-mix(in srgb, var(--paper) 7%, var(--bg-app));
   color: var(--text-primary);
-}
-html[data-mode="night"] .resume-desk {
-  --resume-soft: #979797;
 }
 .resume-paper {
   display: grid;

@@ -383,13 +383,17 @@ below. Under a rule: about it on the left, previews or cast on the right.
 - *Shelf* (`WorkShelf.tsx`): grouped by the CMS `category`. Hover lifts the
   thumbnail and slides up role and date.
 - *Page* (`CasePage.tsx`): a full page, not a window, for reading. The thumbnail
-  travels into the hero (`caseTransitionName`). A section list on the left
-  follows the reader; the other cases are on the right.
-- *Own page* (`src/components/case/sakinah`): a case can have a page of its own instead of the CMS
-  blocks, after Andreas's case studies; `work/[slug]/page.tsx` picks it by entry id. White ground, text in
-  one 42rem column, pictures at full width. Product screens are rebuilt in code and stand on the
-  desktop's sky, in 28px corners; infographics sit on `--bg-card`. Section names live in a pill at the foot
-  with back and next, never above a heading. Decisions show what was chosen, what was turned down
+  travels into the hero (`caseTransitionName`). The other cases are on the right.
+- *Side nav* (`SectionNav.tsx`): on every case. From 1200px, a rail fixed in the left margin with one 3px bar
+  per section, as long as the section is, filling as it's read. The 11px names fade in only while the rail is hovered or
+  focused; the page gives up 14rem so they never land on a picture. Below that, a
+  pill at the foot with back and next.
+- *Own page* (`src/components/case/sakinah`, `lumona`, `meatty`, `invitation`; shared layout in `story.tsx`, `ScreenPicker`,
+  `SectionNav`): a case can have a page of its own instead of the CMS
+  blocks, after Andreas's case studies; `OWN_PAGES` in `work/[slug]/page.tsx` picks it by entry id. White ground, text in
+  one 42rem column, pictures at full width. Product screens are exact exports of their Figma frames (`Screen.tsx`, `public/images/cases`), never redrawn by hand, with client names replaced. They stand on the
+  desktop's sky, in 28px corners; infographics sit on `--bg-card`. Section names live in the side nav, never above a heading.
+  A section title lines up with the text under it, or is centred (`alone`) when a full-width picture comes first. Decisions show what was chosen, what was turned down
   and what it cost. Say only what is known: no invented research or results. The article stays a server component so its text never
   ships before the password.
 - *Demos* (`src/components/case/demos`): working mini-prototypes in a device frame.
@@ -400,8 +404,9 @@ engine loads only when the game is opened. Its dial is the `RunGauge` artboard i
 `public/rive/companion.riv`.
 
 **Motion.** 300 to 450ms, `cubic-bezier(0.16, 1, 0.3, 1)`. The window growing from
-its object is the one big move. Changing day to night is a 260ms crossfade: nothing
-travels. `prefers-reduced-motion` stops tilt, loops and travel.
+its object is the one big move. Changing day to night is a 260ms fade of the colour tokens on the
+live page: nothing travels, and nothing is redrawn from a snapshot. A new colour that
+differs at night goes in both token blocks and is registered with `@property`. `prefers-reduced-motion` stops tilt, loops and travel.
 
 ## Do's and Don'ts
 

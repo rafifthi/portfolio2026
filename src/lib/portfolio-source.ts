@@ -8,6 +8,7 @@ import { studyCases } from "./study-cases";
  */
 const FALLBACK_CATEGORY: Record<string, PortfolioCategory> = {
   "lumona-case": "product",
+  "meatty-case": "product",
   "siti-case": "build",
   "invitation-case": "design",
 };

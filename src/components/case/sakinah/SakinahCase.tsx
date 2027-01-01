@@ -1,13 +1,14 @@
 import { type ReactNode, ViewTransition } from "react";
-import { ArrowDown, ArrowRight, Check, Minus, ShoppingBag, Star, TriangleAlert, X } from "lucide-react";
+import { ArrowDown, ArrowRight, Check, Minus, ShoppingBag, Star, TriangleAlert } from "lucide-react";
 import { caseTransitionName } from "@/lib/portfolio-slug";
 import CaseHeader from "../CaseHeader";
 import CaseNext, { type CaseLink } from "../CaseNext";
-import { Coin, Gem, Qr, type Tier } from "./art";
+import ScreenPicker from "../ScreenPicker";
+import SectionNav from "../SectionNav";
+import { Decision, faint, Panel, Part, pill, quiet, Section, Sky, Text } from "../story";
+import Screen from "../Screen";
+import { Coin, Gem, POINT_STATES, Qr, type Tier, TIER_FACTS } from "./art";
 import EarnCalculator from "./EarnCalculator";
-import SectionBar from "./SectionBar";
-import { appFonts, HistoryScreen, HomeScreen, POINT_STATES, PointsScreen, ReviewCard, RewardsScreen, SignInScreen, TIER_FACTS, TierCard, UploadSheet, VoucherTicket } from "./screens";
-import TierPicker from "./TierPicker";
 
 /*
  * Sakinah's own case page. It stays a server component: the text is behind the
@@ -33,38 +34,9 @@ const SECTIONS = [
 ];
 
 const TIERS: Tier[] = ["white", "maroon", "black"];
-const quiet = { color: "var(--text-secondary)" };
-const faint = { color: "var(--text-tertiary)" };
 
-/** Running text keeps to one narrow column; pictures take the full width. */
-function Text({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`mx-auto max-w-[42rem] text-[17px] leading-[1.6] ${className}`}>{children}</div>;
-}
-
-function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
-  return (
-    <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-20 pt-24 sm:pt-32">
-      <Text><h2 id={`${id}-title`} className="max-w-[34rem] text-[1.75rem] font-semibold leading-[1.2] tracking-[-0.015em]" style={{ textWrap: "balance" }}>{title}</h2></Text>
-      {children}
-    </section>
-  );
-}
-
-function Part({ title, children }: { title: string; children: ReactNode }) {
-  return <Text className="pt-10"><h3 className="text-[19px] font-semibold">{title}</h3><div className="mt-1.5" style={quiet}>{children}</div></Text>;
-}
-
-/** The desktop's sky, behind every product picture. */
-function Sky({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return (
-    <div className={`relative isolate mt-10 overflow-hidden rounded-[28px] ${className}`} style={{ background: "linear-gradient(180deg, var(--sky-top), var(--sky-deep) 50%, var(--sky-horizon))" }}>
-      {children}
-    </div>
-  );
-}
-
-function Panel({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`mt-10 rounded-[28px] p-5 sm:p-8 ${className}`} style={{ background: "var(--bg-card)" }}>{children}</div>;
+function PointsScreen({ tier, eager }: { tier: Tier; eager?: boolean }) {
+  return <Screen frame={`sakinah/points-${tier}`} label={`My Points in the ${TIER_FACTS[tier].name} tier`} width={300} eager={eager} />;
 }
 
 function TierFacts({ tier }: { tier: Tier }) {
@@ -78,40 +50,13 @@ function TierFacts({ tier }: { tier: Tier }) {
   );
 }
 
-function Decision({ question, picture, chose, why, turned, turnedWhy, turnedPicture, cost }: { question: string; picture: ReactNode; chose: string; why: string; turned: string; turnedWhy: string; turnedPicture: ReactNode; cost: string }) {
-  return (
-    <Panel>
-      <h3 className="text-[19px] font-semibold">{question}</h3>
-      <div className="mt-5 grid gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-10">
-        <div className="rounded-[22px] p-2" style={{ background: "color-mix(in oklab, var(--signal) 13%, var(--bg-window))" }}>
-          <div className="relative h-[300px] overflow-hidden rounded-[16px]" style={{ background: "linear-gradient(180deg, var(--sky-deep), var(--sky-horizon))" }}>{picture}</div>
-          <div className="p-4 pt-5">
-            <p className="flex items-center gap-2 text-[15px] font-medium" style={{ color: "var(--signal)" }}><Check size={18} strokeWidth={2.5} />I chose</p>
-            <p className="mt-1 text-[19px] font-semibold leading-snug">{chose}</p>
-            <p className="mt-1.5 text-[15px] leading-[1.55]" style={quiet}>{why}</p>
-          </div>
-        </div>
-        <div className="lg:pt-10">
-          <p className="flex items-center gap-2 text-[15px] font-medium" style={faint}><X size={18} strokeWidth={2.5} />I turned down</p>
-          <div className="mt-3 flex h-[170px] items-center justify-center rounded-[16px]" style={{ background: "var(--bg-window)" }}>{turnedPicture}</div>
-          <p className="mt-4 text-[17px] font-medium">{turned}</p>
-          <p className="mt-1 text-[15px] leading-[1.55]" style={quiet}>{turnedWhy}</p>
-        </div>
-      </div>
-      <p className="mt-6 text-[15px] leading-[1.55]"><span className="mr-3 font-medium" style={faint}>What it cost</span>{cost}</p>
-    </Panel>
-  );
-}
-
-const pill = "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-medium";
-
 const LOOP: { title: string; text: string; picture: ReactNode; aside?: string }[] = [
   { title: "Buy something", text: "In a boutique or online. The phone number ties the order to the member.", picture: <span className="flex items-center gap-3"><ShoppingBag size={34} strokeWidth={1.5} /><span className="text-[22px] font-semibold">RM310</span></span> },
   { title: "Points arrive", text: "Spend times the rate of your tier. In Maroon, RM310 earns 620.", picture: <span className="flex items-center gap-2.5 text-[26px] font-semibold"><Coin size={34} />+620</span>, aside: "No points? Send the receipt" },
   { title: "The tier moves", text: "The bar on the card fills, and at the line the stone and the screen change.", picture: <span className="flex items-center gap-3"><Gem tier="white" size={34} /><ArrowRight size={16} /><Gem tier="maroon" size={48} /><ArrowRight size={16} /><Gem tier="black" size={34} /></span> },
-  { title: "Redeem", text: "A voucher or a piece of clothing, priced in points.", picture: <span className="flex items-center gap-4"><span className="rounded-xl px-5 py-3 text-[17px] font-medium" style={{ background: "#f5e6e8", color: "#972530" }}>20% off</span><span className="flex items-center gap-1.5 font-medium"><Coin size={18} />800</span></span> },
-  { title: "Show it at the till", text: "Each redeemed reward has its own QR code for the cashier.", picture: <span className="rounded-xl bg-white p-3"><Qr size={74} color="#111" /></span> },
-  { title: "Say how it fits", text: "Height, weight and fit, in return for 100 points. That starts the next round.", picture: <span className="flex gap-1">{[0, 1, 2, 3, 4].map((star) => <Star key={star} size={24} fill="#f0b03d" stroke="none" />)}</span> },
+  { title: "Redeem", text: "A voucher or a piece of clothing, priced in points.", picture: <span className="flex items-center gap-4"><span className="rounded-xl px-5 py-3 text-[17px] font-medium" style={{ background: "#f6e8ea", color: "#a7192f" }}>20% off</span><span className="flex items-center gap-1.5 font-medium"><Coin size={18} />800</span></span> },
+  { title: "Show it at the till", text: "Each redeemed reward has its own QR code for the cashier.", picture: <span className="rounded-xl bg-white p-3"><Qr size={74} /></span> },
+  { title: "Say how it fits", text: "Height, weight and fit, in return for 100 points. That starts the next round.", picture: <span className="flex gap-1">{[0, 1, 2, 3, 4].map((star) => <Star key={star} size={24} fill="#ffae00" stroke="none" />)}</span> },
 ];
 
 const SHIPPED = [
@@ -127,8 +72,8 @@ const SHIPPED = [
 export default function SakinahCase({ id, next }: { id: string; next: CaseLink | null }) {
   return (
     <div className="min-h-dvh" style={{ background: "var(--bg-window)", color: "var(--text-primary)" }}>
-      <CaseHeader ground="var(--bg-window)" />
-      <main className="mx-auto max-w-[72rem] px-4 pb-24 sm:px-8">
+      <CaseHeader title={SAKINAH_TITLE} ground="var(--bg-window)" />
+      <main className="mx-auto max-w-[72rem] min-[1200px]:max-w-[min(72rem,calc(100vw-14rem))] px-4 pb-24 sm:px-8">
         <div className="mx-auto max-w-[48rem] pt-14 sm:pt-24">
           <p className="flex items-center gap-2 text-[15px]" style={quiet}><Coin size={20} />{SAKINAH_TITLE}</p>
           <h1 className="display-serif mt-4 text-[clamp(2.75rem,6vw,4.25rem)]" style={{ textWrap: "balance" }}>A loyalty app that changes colour as you become a regular</h1>
@@ -143,15 +88,15 @@ export default function SakinahCase({ id, next }: { id: string; next: CaseLink |
         <ViewTransition name={caseTransitionName(id)} share="case-morph">
           <Sky className="h-[440px] sm:mt-14 sm:h-[600px]">
             <div className="absolute left-1/2 top-10 flex -translate-x-1/2 items-start gap-5 [zoom:0.72] sm:top-14 sm:gap-8 sm:[zoom:1]">
-              <div className="mt-16"><PointsScreen tier="white" /></div>
-              <PointsScreen tier="maroon" />
-              <div className="mt-16"><PointsScreen tier="black" /></div>
+              <div className="mt-16"><PointsScreen tier="white" eager /></div>
+              <PointsScreen tier="maroon" eager />
+              <div className="mt-16"><PointsScreen tier="black" eager /></div>
             </div>
           </Sky>
         </ViewTransition>
 
         <Section id="overview" title="How might we make a regular feel like one, without turning the shop into a game?">
-          <Part title="Context">Modest fashion runs on loyalty. People come back to the same shop for prayer wear, for Raya and for gifts. I was the product designer on this retailer&apos;s rewards programme, from the first screen a customer sees to the ones that bring them back. The work is under NDA, so Sakinah is a made-up name and every screen here is redrawn.</Part>
+          <Part title="Context">Modest fashion runs on loyalty. People come back to the same shop for prayer wear, for Raya and for gifts. I was the product designer on this retailer&apos;s rewards programme, from the first screen a customer sees to the ones that bring them back. The work is under NDA, so Sakinah is a made-up name, and it stands in for the real one on every screen.</Part>
           <Part title="Problem">The shop couldn&apos;t tell its best customers from strangers. Someone on their tenth order looked the same in the system as someone on their first. Nothing recognised a regular, nudged a person who had drifted away, or made coming back feel special.</Part>
           <Panel>
             <div aria-hidden className="flex items-center gap-4 text-[13px]" style={faint}><span>Too cold</span><span className="h-px flex-1" style={{ background: "var(--border-hover)" }} /><span>Too loud</span></div>
@@ -162,7 +107,7 @@ export default function SakinahCase({ id, next }: { id: string; next: CaseLink |
               </div>
               <div className="rounded-[24px] p-4" style={{ background: "var(--bg-window)", boxShadow: "0 12px 34px rgb(0 0 0 / 0.1)" }}>
                 <span className={pill} style={{ background: "var(--accent-fill)", color: "var(--accent-on)" }}>Where I aimed</span>
-                <div aria-hidden className={`${appFonts} mt-4 text-[11px] leading-[1.4]`}><TierCard tier="maroon" /></div>
+                <div aria-hidden className="mt-4"><Screen frame="sakinah/card-maroon" flat radius={0} /></div>
                 <h3 className="mt-4 text-[17px] font-semibold">Sakinah</h3><p className="mt-1 text-[15px] leading-[1.5]" style={quiet}>Three tiers, each with its own colour and stone, and no badges to collect.</p>
               </div>
               <div className="md:px-4">
@@ -179,7 +124,7 @@ export default function SakinahCase({ id, next }: { id: string; next: CaseLink |
             <ul>
               {[
                 { gap: "It couldn't recognise a regular", answer: "A tier you can see", text: "White, Maroon and Black, on the home screen and across My Points.", picture: <span className="flex gap-1.5">{TIERS.map((tier) => <Gem key={tier} tier={tier} size={30} />)}</span> },
-                { gap: "It couldn't nudge someone who drifted", answer: "Points with a date", text: "The card says how many points are about to expire, and when.", picture: <span className="whitespace-nowrap rounded-lg px-3 py-2 text-[12px] font-medium" style={{ background: "#f5e6e8", color: "#7a1d27" }}>50 points, 18 Nov</span> },
+                { gap: "It couldn't nudge someone who drifted", answer: "Points with a date", text: "The card says how many points are about to expire, and when.", picture: <span className="whitespace-nowrap rounded-lg px-3 py-2 text-[12px] font-medium" style={{ background: "#f6e8ea", color: "#a7192f" }}>50 points, 18 Nov</span> },
                 { gap: "It couldn't make coming back special", answer: "Something to come back for", text: "Vouchers and clothes from the shop, priced in points.", picture: <span className="flex items-center gap-1.5 text-[17px] font-semibold"><Coin size={22} />1,500</span> },
               ].map((row, index) => (
                 <li key={row.gap} className={`grid items-center gap-x-6 gap-y-3 py-6 md:grid-cols-[minmax(0,1fr)_1.5rem_minmax(0,1.3fr)_9rem] ${index ? "border-t" : ""}`} style={{ borderColor: "var(--border-subtle)" }}>
@@ -195,44 +140,44 @@ export default function SakinahCase({ id, next }: { id: string; next: CaseLink |
 
         <Section id="solution" title="A calm app in the shop's own maroon, where your tier is the room you're standing in">
           <Part title="Your tier changes the whole screen">White is pale and airy, Maroon is the brand at full strength, and Black is the quietest and darkest. The colour is there to say you&apos;ve moved up before you read a word.</Part>
-          <Sky><TierPicker options={TIERS.map((tier) => ({ id: tier, name: TIER_FACTS[tier].name, screen: <PointsScreen tier={tier} />, facts: <TierFacts tier={tier} /> }))} /></Sky>
+          <Sky><ScreenPicker legend="Pick a tier" start={1} options={TIERS.map((tier) => ({ id: tier, name: TIER_FACTS[tier].name, screen: <PointsScreen tier={tier} />, facts: <TierFacts tier={tier} /> }))} /></Sky>
 
           <Part title="In with a phone number, and nothing to install">The app opens at a web address, so a cashier can point someone to it at the till. A phone number and a code get you in. Name and email only come up the first time.</Part>
           <Sky className="pt-10 sm:pt-14">
-            <ol className="flex snap-x gap-6 overflow-x-auto px-6 [scrollbar-width:none] lg:justify-center" tabIndex={0} aria-label="Signing in, step by step">
+            <ol className="flex snap-x gap-6 overflow-x-auto px-6 [scrollbar-width:none] min-[1400px]:justify-center" tabIndex={0} aria-label="Signing in, step by step">
               {([["Your number", 1], ["The code", 2], ["First time only", 3]] as const).map(([name, step]) => (
-                <li key={step} className="flex-shrink-0 snap-center"><p className="mb-4 text-[15px] font-medium text-white">{step}. {name}</p><div className="h-[350px] overflow-hidden"><SignInScreen step={step} /></div></li>
+                <li key={step} className="flex-shrink-0 snap-center"><p className="mb-4 text-[15px] font-medium text-white">{step}. {name}</p><div className="h-[440px] overflow-hidden"><Screen frame={`sakinah/${(["phone", "code", "join"] as const)[step - 1]}`} label={`Signing in: ${name.toLowerCase()}`} width={300} /></div></li>
               ))}
             </ol>
           </Sky>
 
           <Part title="Every point has an explanation">Points that go missing make people stop trusting a programme. History lists everything earned, spent or lost. If a purchase never showed up, a photo of the receipt starts a claim, and the claim stays visible while it&apos;s checked.</Part>
-          <Sky className="h-[500px]">
-            <div className="absolute left-1/2 top-12 -translate-x-[58%] [zoom:0.82] sm:-translate-x-[95%] sm:[zoom:1]"><HistoryScreen /></div>
-            <div className="absolute left-1/2 top-[390px] -translate-x-[32%] [zoom:0.74] sm:top-[190px] sm:translate-x-[12%] sm:[zoom:1]"><UploadSheet /></div>
+          <Sky className="h-[560px]">
+            <div className="absolute left-1/2 top-12 -translate-x-[58%] [zoom:0.82] sm:-translate-x-[95%] sm:[zoom:1]"><Screen frame="sakinah/history" label="Points History, with every point earned, spent or lost" width={300} /></div>
+            <div className="absolute left-1/2 top-[390px] -translate-x-[32%] [zoom:0.74] sm:top-[190px] sm:translate-x-[12%] sm:[zoom:1]"><Screen frame="sakinah/upload" label="Upload a receipt to claim missing points" width={320} radius={20} /></div>
           </Sky>
           <ul className="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
             {POINT_STATES.map((state) => (
               <li key={state.name} className="rounded-[22px] p-4 sm:p-5" style={{ background: "var(--bg-card)" }}>
-                <span aria-hidden className="flex size-11 items-center justify-center rounded-xl" style={{ background: state.tint, color: state.color }}><state.icon size={21} /></span>
+                <Screen frame={`sakinah/row-${state.icon}`} width={44} radius={11} flat />
                 <p className="mt-4 text-[22px] font-semibold leading-none">{state.value}</p><p className="mt-1.5 text-[15px] font-medium">{state.name}</p><p className="mt-1 text-[14px] leading-[1.5]" style={quiet}>{state.text}</p>
               </li>
             ))}
           </ul>
 
           <Part title="Rewards that are the shop itself">Points buy the clothes people already came for, next to vouchers. A redeemed voucher becomes a ticket with a QR code. After a purchase, the review form asks how it fits, because that&apos;s the question about clothes that a star rating can&apos;t answer.</Part>
-          <Sky className="h-[500px]">
-            <div className="absolute left-1/2 top-12 -translate-x-1/2 sm:-translate-x-[110%]"><HomeScreen /></div>
-            <div className="absolute left-1/2 top-12 hidden translate-x-[10%] sm:block"><RewardsScreen /></div>
+          <Sky className="h-[740px]">
+            <div className="absolute left-1/2 top-12 -translate-x-1/2 sm:-translate-x-[110%]"><Screen frame="sakinah/home" label="The home screen, with points, tier, vouchers and clothes" width={300} /></div>
+            <div className="absolute left-1/2 top-12 hidden translate-x-[10%] sm:block"><Screen frame="sakinah/rewards" label="The rewards screen, with vouchers and clothes priced in points" width={300} /></div>
           </Sky>
           <div className="mt-4 grid gap-4 md:grid-cols-2">
-            {[["Redeemed, ready for the cashier", <VoucherTicket key="ticket" />], ["A review that helps the next person choose a size", <ReviewCard key="review" />]].map(([caption, card], index) => (
+            {[["Redeemed, ready for the cashier", <Screen key="ticket" frame="sakinah/ticket" label="A redeemed 20% voucher with a Show QR button" width={343} radius={12} flat className="!w-full max-w-[343px]" />], ["A review that helps the next person choose a size", <Screen key="review" frame="sakinah/review" label="A review with the buyer's age, height, weight and how it fits" radius={12} flat className="!w-full max-w-[361px]" />]].map(([caption, card], index) => (
               <figure key={index} className="flex flex-col rounded-[28px] p-5 sm:p-8" style={{ background: "var(--bg-card)" }}><div className="flex flex-1 items-center justify-center">{card}</div><figcaption className="mt-5 text-center text-[14px]" style={quiet}>{caption}</figcaption></figure>
             ))}
           </div>
         </Section>
 
-        <Section id="loop" title="One purchase sets off the whole loop">
+        <Section alone id="loop" title="One purchase sets off the whole loop">
           <ol className="mt-10 grid gap-x-10 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
             {LOOP.map((step, index) => (
               <li key={step.title} className="relative">
@@ -248,7 +193,7 @@ export default function SakinahCase({ id, next }: { id: string; next: CaseLink |
           <div className="mt-8 rounded-[28px] p-5 sm:p-8" style={{ boxShadow: "inset 0 0 0 1px var(--border-subtle)" }}><EarnCalculator /></div>
         </Section>
 
-        <Section id="decisions" title="Two calls shaped everything else">
+        <Section alone id="decisions" title="Two calls shaped everything else">
           <Decision
             question="How does someone know their tier?"
             picture={<div className="absolute left-1/2 top-8 flex -translate-x-1/2 gap-4 [zoom:0.62] sm:[zoom:0.78]">{TIERS.map((tier) => <PointsScreen key={tier} tier={tier} />)}</div>}
@@ -259,7 +204,7 @@ export default function SakinahCase({ id, next }: { id: string; next: CaseLink |
           />
           <Decision
             question="Where does the app live?"
-            picture={<div className="absolute left-1/2 top-8 -translate-x-1/2"><SignInScreen step={1} /></div>}
+            picture={<div className="absolute left-1/2 top-8 -translate-x-1/2"><Screen frame="sakinah/phone" label="Enter your phone number" width={300} /></div>}
             chose="At a web address" why="Open a link, type a number, enter a code. Someone can do that while they're still at the till."
             turned="An app to download" turnedWhy="A store visit, an install and a sign-up, all before the first point."
             turnedPicture={<ol aria-hidden className="space-y-2 text-[14px]" style={quiet}>{["Find it in the store", "Download", "Create an account", "Earn a point"].map((item, index) => <li key={item} className="flex items-center gap-2.5"><span className="flex size-5 items-center justify-center rounded-full text-[11px]" style={{ background: "var(--border-subtle)" }}>{index + 1}</span>{item}</li>)}</ol>}
@@ -290,7 +235,7 @@ export default function SakinahCase({ id, next }: { id: string; next: CaseLink |
           <Text className="pt-12"><p style={quiet}>I don&apos;t have the retailer&apos;s figures for sign-ups or repeat orders, so I can&apos;t tell you what it did for sales.</p></Text>
         </Section>
 
-        <Section id="reflection" title="Two things I'd go back to">
+        <Section alone id="reflection" title="Two things I'd go back to">
           <div className="mt-10 grid gap-4 md:grid-cols-2 [&>*]:min-w-0">
             <div className="rounded-[28px] p-5 sm:p-8" style={{ background: "var(--bg-card)" }}>
               <div aria-hidden className="grid h-40 grid-cols-[auto_1fr_1fr] content-center items-center gap-x-4 gap-y-2 text-[15px]">{TIERS.map((tier) => <div key={tier} className="contents"><Gem tier={tier} size={26} /><span className="rounded-lg py-1.5 text-center" style={{ background: "var(--bg-window)" }}>{TIER_FACTS[tier].low}</span><span className="rounded-lg py-1.5 text-center" style={{ background: "var(--bg-window)" }}>{TIER_FACTS[tier].high}</span></div>)}</div>
@@ -307,7 +252,7 @@ export default function SakinahCase({ id, next }: { id: string; next: CaseLink |
 
         {next && <div className="mt-24 sm:mt-32"><CaseNext next={next} /></div>}
       </main>
-      <SectionBar title={SAKINAH_TITLE} sections={SECTIONS} />
+      <SectionNav title={SAKINAH_TITLE} sections={SECTIONS} />
     </div>
   );
 }

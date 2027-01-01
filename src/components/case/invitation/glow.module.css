@@ -1,0 +1,21 @@
+/* The shimmer from the invitation's own animation files: 2.8 seconds, held for a moment at both ends. */
+.glow { animation: glow 2.8s infinite; animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1); opacity: 0; }
+@keyframes glow {
+  0%, 7.14% { opacity: 0; }
+  50%, 57.14% { opacity: var(--peak, 0.4); }
+  100% { opacity: 0; }
+}
+
+.help { animation: help 0.8s infinite; }
+@keyframes help {
+  0%, 25% { box-shadow: 0 0 0 0 transparent; }
+  62.5% { box-shadow: 0 0 10px 3px #fabf1d; }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+
+.spin { animation: spin 1.5s linear infinite; }
+@keyframes spin { to { transform: rotateY(1turn); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .glow, .help, .spin { animation: none; }
+}

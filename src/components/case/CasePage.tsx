@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState, ViewTransition } from "react";
+import { useMemo, ViewTransition } from "react";
 import Link from "next/link";
 import { browserImageUrl, type CmsEntry, PORTFOLIO_CATEGORIES, type PortfolioEntryData } from "@/lib/cms";
 import { caseTransitionName } from "@/lib/portfolio-slug";
 import CaseHeader from "./CaseHeader";
 import CaseNext, { CaseThumb, type CaseLink } from "./CaseNext";
+import SectionNav from "./SectionNav";
 import { Block, getProjectLink, ProjectLinkButton } from "./CaseContent";
 
 interface CasePageProps {
@@ -18,8 +19,8 @@ interface CasePageProps {
 
 /**
  * A case study as a page: the hero the shelf thumbnail grows into, the title
- * and facts, then the story with a section list on the left that follows the
- * reader and a rail of the other cases on the right.
+ * and facts, then the story with a rail of the other cases on the right.
+ * SectionNav follows the reader in the left margin.
  */
 export default function CasePage({ entry, position, next, cases }: CasePageProps) {
   const data = entry.data;
@@ -33,31 +34,15 @@ export default function CasePage({ entry, position, next, cases }: CasePageProps
 
   // Level-2 headings are the sections; their block index is their anchor.
   const sections = useMemo(
-    () => blocks.flatMap((block, index) => (block.type === "heading" && block.level === 2 ? [{ id: `section-${index}`, text: block.text }] : [])),
+    () => blocks.flatMap((block, index) => (block.type === "heading" && block.level === 2 ? [{ id: `section-${index}`, name: block.text }] : [])),
     [blocks]
   );
-  const [active, setActive] = useState<string | null>(sections[0]?.id ?? null);
-
-  // Follow the reader: the section whose heading last crossed the top third.
-  useEffect(() => {
-    const headings = sections.map((section) => document.getElementById(section.id)).filter((node): node is HTMLElement => node !== null);
-    if (headings.length === 0) return;
-    const sync = () => {
-      const line = window.innerHeight * 0.35;
-      let current = headings[0].id;
-      for (const heading of headings) if (heading.getBoundingClientRect().top <= line) current = heading.id;
-      setActive(current);
-    };
-    sync();
-    window.addEventListener("scroll", sync, { passive: true });
-    return () => window.removeEventListener("scroll", sync);
-  }, [sections]);
 
   return (
     <div className="min-h-dvh" style={{ background: "var(--bg-base)", color: "var(--text-primary)" }}>
-      <CaseHeader />
+      <CaseHeader title={title} />
 
-      <main className="mx-auto max-w-[76rem] px-4 sm:px-8">
+      <main className="mx-auto max-w-[76rem] px-4 sm:px-8 min-[1200px]:max-w-[min(76rem,calc(100vw-14rem))]">
         <ViewTransition name={caseTransitionName(entry.id)} share="case-morph">
           <div className="mt-6 aspect-[16/9] max-h-[34rem] w-full overflow-hidden rounded-3xl sm:mt-8" style={{ background: "var(--bg-card)" }}>
             {banner ? (
@@ -102,36 +87,8 @@ export default function CasePage({ entry, position, next, cases }: CasePageProps
           </dl>
         )}
 
-        <div className="grid gap-10 py-12 lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-14 lg:py-16 xl:grid-cols-[11rem_minmax(0,1fr)_3rem]">
-          {sections.length > 1 ? (
-            <nav aria-label="Sections" className="hidden lg:sticky lg:top-24 lg:block lg:self-start">
-              <ol className="space-y-0.5 border-l" style={{ borderColor: "var(--border-subtle)" }}>
-                {sections.map((section) => {
-                  const current = section.id === active;
-                  return (
-                    <li key={section.id}>
-                      <a
-                        href={`#${section.id}`}
-                        aria-current={current ? "location" : undefined}
-                        className="-ml-px block border-l-2 py-1.5 pl-4 text-[13px] leading-snug transition-colors"
-                        style={{
-                          borderColor: current ? "var(--signal)" : "transparent",
-                          color: current ? "var(--text-primary)" : "var(--text-tertiary)",
-                          fontWeight: current ? 600 : 400,
-                        }}
-                      >
-                        {section.text}
-                      </a>
-                    </li>
-                  );
-                })}
-              </ol>
-            </nav>
-          ) : (
-            <span aria-hidden className="hidden lg:block" />
-          )}
-
-          <article className="mx-auto w-full min-w-0 max-w-[42rem] [&>*:first-child]:mt-0">
+        <div className="grid gap-10 py-12 lg:py-16 xl:grid-cols-[3rem_minmax(0,1fr)_3rem]">
+          <article className="mx-auto w-full min-w-0 max-w-[42rem] [&>*:first-child]:mt-0 xl:col-start-2">
             {blocks.map((block, index) => (
               <Block
                 key={`${block.type}-${index}`}
@@ -168,6 +125,7 @@ export default function CasePage({ entry, position, next, cases }: CasePageProps
 
         {next && <CaseNext next={next} />}
       </main>
+      <SectionNav title={title} sections={sections} />
     </div>
   );
 }
